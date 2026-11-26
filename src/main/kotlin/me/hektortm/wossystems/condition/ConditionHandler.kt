@@ -201,7 +201,7 @@ class ConditionHandler(private val hub: DAOHub) {
             val id = condition.value
             if (Compare.`is`(condition.name)) return "'" + id + "' vs '" + condition.parameter + "'"
             return when (condition.name!!.lowercase()) {
-                "has_citem", "has_not_citem" -> "has " + citems.countCitem(player, id)
+                "has_citem", "has_not_citem" -> "has " + citems.countCitem(player, id!!)
                 "is_holding_citem", "is_not_holding_citem" -> {
                     val held = citems.heldCitemId(player)
                     if (held == null) "holds no custom item" else "holds $held"

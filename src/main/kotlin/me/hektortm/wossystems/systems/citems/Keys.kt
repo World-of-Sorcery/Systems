@@ -1,9 +1,9 @@
-package me.hektortm.wossystems.systems.citems;
+package me.hektortm.wossystems.systems.citems
 
-import me.hektortm.wossystems.WoSSystems;
-import org.bukkit.NamespacedKey;
+import me.hektortm.wossystems.WoSSystems
+import org.bukkit.NamespacedKey
 
-public enum Keys {
+enum class Keys(private val keyName: String) {
 
     ID("id"),
     UNUSABLE("unusable"),
@@ -22,19 +22,13 @@ public enum Keys {
     WAND_OWNER("wand_owner"),
     /** A custom item's magic component (JSON: slot and attributes, spec §6.3). */
     MAGIC("magic");
-    
 
-    private final String keyName;
-    private NamespacedKey key;
+    private var key: NamespacedKey? = null
 
-    Keys(String keyName) {
-        this.keyName = keyName;
-    }
-
-    public NamespacedKey get() {
+    fun get(): NamespacedKey {
         if (key == null) {
-            key = new NamespacedKey(WoSSystems.getPlugin(WoSSystems.class), keyName);
+            key = NamespacedKey(WoSSystems.getPlugin(WoSSystems::class.java), keyName)
         }
-        return key;
+        return key!!
     }
 }
