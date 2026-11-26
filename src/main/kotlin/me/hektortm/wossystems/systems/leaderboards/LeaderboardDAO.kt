@@ -6,7 +6,7 @@ import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentStore
 import me.hektortm.wossystems.content.Json
 import me.hektortm.wossystems.player.ApiServices
-import me.hektortm.wossystems.player.ApiWriter.seg
+import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSessions
 import me.hektortm.wossystems.systems.leaderboards.model.Leaderboard
 import java.util.UUID
@@ -23,21 +23,21 @@ import java.util.logging.Logger
  * every change made on this server or announced by another.
  */
 class LeaderboardDAO(s: ApiServices) {
-    private val api: WosApi = s.api()
-    private val sessions: PlayerSessions = s.sessions()
-    private val log: Logger = s.log()
-    private val store: ContentStore<Leaderboard> = s.content().register(
+    private val api: WosApi = s.api
+    private val sessions: PlayerSessions = s.sessions
+    private val log: Logger = s.log
+    private val store: ContentStore<Leaderboard> = s.content.register(
         ContentStore(
             "leaderboards", "Leaderboard",
             ApiSource.flat(
-                s.api(), "/v1/content/leaderboards", "id",
+                s.api, "/v1/content/leaderboards", "id",
                 { j ->
                     Leaderboard(
                         Json.str(j, "id"), Json.str(j, "source_type"), Json.str(j, "source_id"),
                         Json.integer(j, "size", 10), Json.str(j, "line_format"), Json.str(j, "empty_line"),
                     )
                 },
-                s.log(),
+                s.log,
             ),
         ),
     )

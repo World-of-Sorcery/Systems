@@ -2,7 +2,7 @@ package me.hektortm.wossystems.systems.profiles
 
 import me.hektortm.wossystems.player.ApiServices
 import me.hektortm.wossystems.player.ApiWriter
-import me.hektortm.wossystems.player.ApiWriter.body
+import me.hektortm.wossystems.player.ApiWriter.Companion.body
 import me.hektortm.wossystems.player.PlayerSession
 import me.hektortm.wossystems.player.PlayerSessions
 import java.util.SortedMap
@@ -15,8 +15,8 @@ import java.util.UUID
  * `PUT profile` writes; each showcase slot is its own resource.
  */
 class ProfileDAO(s: ApiServices) {
-    private val sessions: PlayerSessions = s.sessions()
-    private val writer: ApiWriter = s.writer()
+    private val sessions: PlayerSessions = s.sessions
+    private val writer: ApiWriter = s.writer
 
     /** The bio, or `null` if unset or blank. */
     fun getBio(uuid: UUID): String? {

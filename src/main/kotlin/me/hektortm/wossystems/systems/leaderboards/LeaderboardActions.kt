@@ -2,7 +2,7 @@ package me.hektortm.wossystems.systems.leaderboards
 
 import me.hektortm.wosCore.net.NetworkBus
 import me.hektortm.wossystems.player.ApiWriter
-import me.hektortm.wossystems.player.ApiWriter.seg
+import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSessions
 import me.hektortm.wossystems.systems.timers.TimerDAO
 import java.util.concurrent.Executor

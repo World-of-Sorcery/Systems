@@ -4,8 +4,8 @@ import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentStore
 import me.hektortm.wossystems.player.ApiServices
 import me.hektortm.wossystems.player.ApiWriter
-import me.hektortm.wossystems.player.ApiWriter.body
-import me.hektortm.wossystems.player.ApiWriter.seg
+import me.hektortm.wossystems.player.ApiWriter.Companion.body
+import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSession
 import me.hektortm.wossystems.player.PlayerSessions
 import me.hektortm.wossystems.systems.timers.model.Timer
@@ -26,10 +26,10 @@ class TimerDAO(s: ApiServices) {
     @JvmRecord
     data class StopResult(val millis: Long, val newBest: Boolean)
 
-    private val sessions: PlayerSessions = s.sessions()
-    private val writer: ApiWriter = s.writer()
-    private val store: ContentStore<Timer> = s.content().register(
-        ContentStore("timers", "Timer", ApiSource.flat(s.api(), "/v1/content/timers", "id", { Timer.fromJson(it) }, s.log())),
+    private val sessions: PlayerSessions = s.sessions
+    private val writer: ApiWriter = s.writer
+    private val store: ContentStore<Timer> = s.content.register(
+        ContentStore("timers", "Timer", ApiSource.flat(s.api, "/v1/content/timers", "id", { Timer.fromJson(it) }, s.log)),
     )
 
     @Volatile

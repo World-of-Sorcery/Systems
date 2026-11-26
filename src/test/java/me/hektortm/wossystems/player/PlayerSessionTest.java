@@ -83,4 +83,30 @@ class PlayerSessionTest {
         assertThat(s.cosmetics).isEmpty();
         assertThat(s.equippedCosmetics).isEmpty();
     }
+
+    /** A session document with only the player in it gives an empty session (every optional key absent). */
+    @Test
+    void aDocumentWithOnlyThePlayerGivesAnEmptySession() {
+        PlayerSession s = PlayerSession.fromJson(obj("{\"player\":{\"uuid\":\"" + UUID_STR + "\",\"username\":\"Steve\"}}"));
+        assertThat(s.uuid()).isEqualTo(UUID.fromString(UUID_STR));
+        assertThat(s.username()).isEqualTo("Steve");
+        assertThat(s.balances).isEmpty();
+        assertThat(s.stats).isEmpty();
+        assertThat(s.permanentUnlocks).isEmpty();
+        assertThat(s.tempUnlocks).isEmpty();
+        assertThat(s.cosmetics).isEmpty();
+        assertThat(s.equippedCosmetics).isEmpty();
+        assertThat(s.cooldowns).isEmpty();
+        assertThat(s.localCooldowns).isEmpty();
+        assertThat(s.timers).isEmpty();
+        assertThat(s.timerBests).isEmpty();
+        assertThat(s.quests).isEmpty();
+        assertThat(s.completedQuests).isEmpty();
+        assertThat(s.showcase).isEmpty();
+        assertThat(s.spells).isEmpty();
+        assertThat(s.nickname()).isNull();
+        assertThat(s.bio()).isNull();
+        assertThat(s.magic).isNull();
+        assertThat(s.spellProgress).isNull();
+    }
 }
