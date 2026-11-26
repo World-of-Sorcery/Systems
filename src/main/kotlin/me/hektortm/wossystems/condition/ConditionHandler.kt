@@ -6,12 +6,10 @@ import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.placeholder.Maths
 import me.hektortm.wossystems.systems.citems.CitemManager
-import me.hektortm.wossystems.systems.cooldowns.CooldownManager
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.cscreens.CscreenRules
 import me.hektortm.wossystems.systems.interactions.SpellHits
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
-import me.hektortm.wossystems.systems.magic.MagicData
 import me.hektortm.wossystems.systems.stats.StatsManager
 import me.hektortm.wossystems.systems.unlockables.UnlockableManager
 import org.bukkit.OfflinePlayer
@@ -43,8 +41,8 @@ class ConditionHandler(private val hub: DAOHub) {
     private val unlockables: UnlockableManager = plugin.unlockableManager
     private val stats: StatsManager = plugin.statsManager
 
-    @Suppress("unused") // kept as the Java version had it (read at construction)
-    private val cooldowns: CooldownManager = plugin.cooldownManager
+    private val magic = MagicConditions { plugin.magic }
+    private val quests = QuestConditions({ plugin.questEngine }, { hub.sessions })
 
     /**
      * Returns `true` only if *all* conditions in the list pass for the given player.
@@ -134,33 +132,33 @@ class ConditionHandler(private val hub: DAOHub) {
 
                 "in_world" -> player.world.name.equals(v!!, ignoreCase = true)
 
-                "is_on_quest" -> isOnQuest(player, v)
-                "is_not_on_quest" -> !isOnQuest(player, v)
-                "has_completed_quest" -> hasCompletedQuest(player, v)
-                "has_not_completed_quest" -> !hasCompletedQuest(player, v)
-                "is_on_quest_step" -> isOnQuestStep(player, v, condition.parameter)
-                "is_not_on_quest_step" -> !isOnQuestStep(player, v, condition.parameter)
+                "is_on_quest" -> quests.isOn(player, v)
+                "is_not_on_quest" -> !quests.isOn(player, v)
+                "has_completed_quest" -> quests.completed(player, v)
+                "has_not_completed_quest" -> !quests.completed(player, v)
+                "is_on_quest_step" -> quests.isOnStep(player, v, condition.parameter)
+                "is_not_on_quest_step" -> !quests.isOnStep(player, v, condition.parameter)
 
                 "is_sneaking" -> player.isSneaking
                 "is_not_sneaking" -> !player.isSneaking
 
                 // Magic (spec §9). Without magic data (magic off, not loaded yet) the "has" ones fail.
-                "has_spell" -> knows(player, v)
-                "has_not_spell" -> !knows(player, v)
-                "has_spell_level_greater_than" -> spellLevel(player, v).toDouble() > amount(condition)
-                "has_spell_level_less_than" -> spellLevel(player, v).toDouble() < amount(condition)
-                "has_spell_level_equal_to" -> spellLevel(player, v).toDouble() == amount(condition)
-                "has_spell_selected" -> v!!.equals(selectedSpell(player), ignoreCase = true)
-                "has_not_spell_selected" -> !v!!.equals(selectedSpell(player), ignoreCase = true)
-                "has_spell_cooldown" -> spellCooldownMs(player, v) > 0
-                "has_not_spell_cooldown" -> spellCooldownMs(player, v) <= 0
+                "has_spell" -> magic.knows(player, v)
+                "has_not_spell" -> !magic.knows(player, v)
+                "has_spell_level_greater_than" -> magic.level(player, v).toDouble() > amount(condition)
+                "has_spell_level_less_than" -> magic.level(player, v).toDouble() < amount(condition)
+                "has_spell_level_equal_to" -> magic.level(player, v).toDouble() == amount(condition)
+                "has_spell_selected" -> v!!.equals(magic.selected(player), ignoreCase = true)
+                "has_not_spell_selected" -> !v!!.equals(magic.selected(player), ignoreCase = true)
+                "has_spell_cooldown" -> magic.cooldownMs(player, v) > 0
+                "has_not_spell_cooldown" -> magic.cooldownMs(player, v) <= 0
                 // parseDouble ignores surrounding spaces itself, as the Java version's trim() did
-                "has_mana" -> mana(player) >= java.lang.Double.parseDouble(v!!)
-                "has_not_mana" -> mana(player) < java.lang.Double.parseDouble(v!!)
-                "has_wand" -> hasWand(player)
-                "has_not_wand" -> !hasWand(player)
-                "is_holding_wand" -> holdsWand(player)
-                "is_not_holding_wand" -> !holdsWand(player)
+                "has_mana" -> magic.mana(player) >= java.lang.Double.parseDouble(v!!)
+                "has_not_mana" -> magic.mana(player) < java.lang.Double.parseDouble(v!!)
+                "has_wand" -> magic.hasWand(player)
+                "has_not_wand" -> !magic.hasWand(player)
+                "is_holding_wand" -> magic.holdsWand(player)
+                "is_not_holding_wand" -> !magic.holdsWand(player)
                 // Only in an interaction's spell rows: the spell that hit it (SpellHits).
                 SpellHits.HIT_BY -> SpellHits.matches(v, SpellHits.spell(inputs))
                 SpellHits.NOT_HIT_BY -> SpellHits.spell(inputs) != null && !SpellHits.matches(v, SpellHits.spell(inputs))
@@ -222,23 +220,23 @@ class ConditionHandler(private val hub: DAOHub) {
                 }
                 "has_currency", "has_not_currency" -> "has " + hub.economyDAO.getPlayerCurrency(player.uniqueId, id)
                 "in_world" -> "in " + player.world.name
-                "is_on_quest", "is_not_on_quest" -> if (isOnQuest(player, id)) "on it" else "not on it"
-                "has_completed_quest", "has_not_completed_quest" -> if (hasCompletedQuest(player, id)) "completed" else "not completed"
-                "is_on_quest_step", "is_not_on_quest_step" -> questSteps(player, id)
-                "has_spell", "has_not_spell" -> if (knows(player, id)) "knows it" else "doesn't know it"
+                "is_on_quest", "is_not_on_quest" -> if (quests.isOn(player, id)) "on it" else "not on it"
+                "has_completed_quest", "has_not_completed_quest" -> if (quests.completed(player, id)) "completed" else "not completed"
+                "is_on_quest_step", "is_not_on_quest_step" -> quests.steps(player, id)
+                "has_spell", "has_not_spell" -> if (magic.knows(player, id)) "knows it" else "doesn't know it"
                 "has_spell_level_greater_than", "has_spell_level_less_than", "has_spell_level_equal_to" ->
-                    "level " + spellLevel(player, id)
+                    "level " + magic.level(player, id)
                 "has_spell_selected", "has_not_spell_selected" -> {
-                    val selected = selectedSpell(player)
+                    val selected = magic.selected(player)
                     if (selected == null) "has no spell selected" else "has $selected selected"
                 }
                 "has_spell_cooldown", "has_not_spell_cooldown" -> {
-                    val left = spellCooldownMs(player, id)
+                    val left = magic.cooldownMs(player, id)
                     if (left <= 0) "ready" else ((left + 999) / 1000).toString() + "s left"
                 }
-                "has_mana", "has_not_mana" -> "has " + mana(player)
-                "has_wand", "has_not_wand" -> if (hasWand(player)) "has a wand" else "has no wand"
-                "is_holding_wand", "is_not_holding_wand" -> if (holdsWand(player)) "holds their wand" else "holds no wand"
+                "has_mana", "has_not_mana" -> "has " + magic.mana(player)
+                "has_wand", "has_not_wand" -> if (magic.hasWand(player)) "has a wand" else "has no wand"
+                "is_holding_wand", "is_not_holding_wand" -> if (magic.holdsWand(player)) "holds their wand" else "holds no wand"
                 SpellHits.HIT_BY, SpellHits.NOT_HIT_BY -> {
                     val hit = SpellHits.spell(inputs)
                     if (hit == null) "not a spell hit" else "hit by $hit"
@@ -249,58 +247,6 @@ class ConditionHandler(private val hub: DAOHub) {
             return null
         }
     }
-
-    /** A run of that quest or sequence is going (false before the quest engine has started). */
-    private fun isOnQuest(player: Player, id: String?): Boolean {
-        val engine = plugin.questEngine ?: return false
-        val run = engine.runsOf(player)[id]
-        return run != null && run.running()
-    }
-
-    /**
-     * A run of that quest or sequence is waiting at that step (a Wait, Wait for,
-     * Click or Run sequence node; the other kinds are passed at once). A quest
-     * whose sequence is running is at its Run sequence node.
-     */
-    private fun isOnQuestStep(player: Player, id: String?, step: String?): Boolean {
-        val engine = plugin.questEngine
-        if (engine == null || step.isNullOrBlank()) return false
-        val run = engine.runsOf(player)[id]
-        return run != null && run.running() && run.active().contains(step.trim { it <= ' ' })
-    }
-
-    /** For debug mode: the steps the player's run of that quest waits at. */
-    private fun questSteps(player: Player, id: String?): String {
-        val run = plugin.questEngine?.runsOf(player)?.get(id)
-        if (run == null || !run.running()) return "not on it"
-        return if (run.active().isEmpty()) "on it, at no step" else "at " + run.active().joinToString(", ")
-    }
-
-    /** The player's magic data; null when magic is off or not loaded for them. */
-    private fun magic(player: Player): MagicData? = plugin.magic?.players()?.data(player)
-
-    private fun knows(player: Player, spellId: String?): Boolean = magic(player)?.knows(spellId) == true
-
-    /** The player's level of the spell; 0 when they don't know it. */
-    private fun spellLevel(player: Player, spellId: String?): Int {
-        val d = magic(player)
-        return if (d == null || !d.knows(spellId)) 0 else d.level(spellId)
-    }
-
-    private fun selectedSpell(player: Player): String? = magic(player)?.selected()
-
-    private fun spellCooldownMs(player: Player, spellId: String?): Long = magic(player)?.cooldownLeft(spellId, System.currentTimeMillis()) ?: 0
-
-    private fun mana(player: Player): Double = magic(player)?.mana() ?: 0.0
-
-    /** The player has a wand of their own (they may not be carrying it). */
-    private fun hasWand(player: Player): Boolean = magic(player)?.wand() != null
-
-    private fun holdsWand(player: Player): Boolean = plugin.magic?.wands()?.holdsWand(player) == true
-
-    /** The player finished that quest with success at least once (sequences record no completion). */
-    private fun hasCompletedQuest(player: Player, id: String?): Boolean =
-        hub.sessions.get(player.uniqueId)?.completedQuests?.contains(id) == true
 
     /**
      * The condition with its value and parameter filled in for the player:

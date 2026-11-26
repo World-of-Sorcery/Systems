@@ -81,6 +81,14 @@ class PlaceholdersTest {
         assertThat(Placeholders.parse("coin")).isEqualTo(Placeholders.Token("coin", "coin", null, null))
     }
 
+    /** Every GUI render and hologram line goes through replace: a text without braces is handed back as it is. */
+    @Test
+    fun aTextWithoutBracesIsReturnedAsTheSameInstance() {
+        val text = "&6Plain line"
+        assertThat(Placeholders.replace(text, LOOKUP)).isSameAs(text)
+        assertThat(Maths.fill(text)).isSameAs(text)
+    }
+
     @Test
     fun jsonLeftAlone() {
         assertThat(Placeholders.replace("{\"text\":\"a\"}") { "X" }).isEqualTo("{\"text\":\"a\"}")

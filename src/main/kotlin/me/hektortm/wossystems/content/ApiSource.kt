@@ -6,7 +6,6 @@ import me.hektortm.wosCore.api.WosApi
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Optional
-import java.util.function.Function
 import java.util.logging.Logger
 
 /**
@@ -85,9 +84,5 @@ class ApiSource<T : Any> private constructor(
             ApiSource(api, collection, "id", true, mapper, log)
 
         private fun encode(id: String): String = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20")
-
-        /** Convenience: map a JSON object into a record/class via Gson (snake_case). */
-        @JvmStatic
-        fun <R> gson(type: Class<R>): Function<JsonObject, R> = Function { json -> WosApi.GSON.fromJson(json, type) }
     }
 }
