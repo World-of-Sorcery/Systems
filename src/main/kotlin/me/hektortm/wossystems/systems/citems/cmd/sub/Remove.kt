@@ -9,7 +9,11 @@ import me.hektortm.wossystems.permission.Permissions
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
-class Remove(private val hub: DAOHub) : SubCommand() {
+/**
+ * `<player> <id> [amount]`: takes custom items from an online player. `/citem remove` and
+ * `/cremove` both run this, each with its own usage text (`usage`: the key under `info.usage.`).
+ */
+class Remove(private val hub: DAOHub, private val usage: String) : SubCommand() {
 
     override val name: String
         get() = "remove"
@@ -17,34 +21,28 @@ class Remove(private val hub: DAOHub) : SubCommand() {
     override val permission: Permissions
         get() = Permissions.CITEM_REMOVE
 
-    override fun arguments(): List<TabArg> = listOf(TabArg.PLAYER, TabArg.content("citems"), TabArg.NONE)
+    override fun arguments(): List<TabArg> = Give.ARGUMENTS
 
     override fun execute(sender: CommandSender, args: Array<String>) {
         if (args.size < 2 || args.size > 3) {
-            Utils.info(sender, "citems", "info.usage.remove")
+            Utils.info(sender, "citems", "info.usage.$usage")
             return
         }
 
         val t = Bukkit.getPlayer(args[0])
-
         if (t == null) {
             Utils.error(sender, "general", "error.online")
             return
         }
 
         val id = args[1]
-        var amount = 1
-
-        if (args.size == 3) {
-            try {
-                amount = args[2].toInt()
-            } catch (e: NumberFormatException) {
-                Utils.info(sender, "citems", "info.usage.remove")
-                return
-            }
+        val amount = CitemArgs.amount(args)
+        if (amount == null) {
+            Utils.info(sender, "citems", "info.usage.$usage")
+            return
         }
 
-        if (hub.citemDAO.getCitem(id) == null) {
+        if (!hub.citemDAO.citemExists(id)) {
             Utils.error(sender, "citems", "error.not-found")
             return
         }

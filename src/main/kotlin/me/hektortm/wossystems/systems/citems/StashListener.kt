@@ -9,7 +9,6 @@ import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataType
 import java.util.EnumSet
 
 /**
@@ -63,11 +62,7 @@ class StashListener : Listener {
         fun stores(type: InventoryType): Boolean = !NOT_STORAGE.contains(type)
 
         @JvmStatic
-        fun isUnstashable(item: ItemStack?): Boolean {
-            if (item == null || !item.hasItemMeta()) return false
-            val meta = item.itemMeta
-            return meta != null && true == meta.persistentDataContainer.get(Keys.UNSTASHABLE.get(), PersistentDataType.BOOLEAN)
-        }
+        fun isUnstashable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNSTASHABLE)
 
         private fun isBundle(item: ItemStack?): Boolean = item != null && Tag.ITEMS_BUNDLES.isTagged(item.type)
 

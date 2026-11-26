@@ -16,27 +16,27 @@ class CitemTextTest {
 
     @Test
     fun ampersandKIsObfuscated() {
-        val c = CitemBuilder.parseText("&kSecret")
+        val c = CitemText.parseText("&kSecret")
         assertThat(PlainTextComponentSerializer.plainText().serialize(c)).isEqualTo("Secret")
         assertThat(anyObfuscated(c)).isTrue()
     }
 
     @Test
     fun sectionKIsObfuscated() {
-        val c = CitemBuilder.parseText("§c§kSecret")
+        val c = CitemText.parseText("§c§kSecret")
         assertThat(PlainTextComponentSerializer.plainText().serialize(c)).isEqualTo("Secret")
         assertThat(anyObfuscated(c)).isTrue()
     }
 
     @Test
     fun anUnknownSectionCodeDoesNotBreakTheItem() {
-        val c = CitemBuilder.parseText("§zOops §")
+        val c = CitemText.parseText("§zOops §")
         assertThat(PlainTextComponentSerializer.plainText().serialize(c)).isEqualTo("zOops ")
     }
 
     @Test
     fun obfuscatedInTheCustomFont() {
-        val c = CitemBuilder.text("&kSecret", true)
+        val c = CitemText.text("&kSecret", true)
         assertThat(anyObfuscated(c)).isTrue()
     }
 }

@@ -1,10 +1,7 @@
 package me.hektortm.wossystems.systems.citems
 
 import com.google.gson.JsonParser
-import me.hektortm.wosCore.LangManager
 import me.hektortm.wosCore.Utils
-import me.hektortm.wosCore.WoSCore
-import me.hektortm.wosCore.logging.LogManager
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import net.kyori.adventure.text.Component
@@ -14,13 +11,8 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 class CitemManager(private val hub: DAOHub) {
-
-    @Suppress("unused") // as before
-    private val log = LogManager(LangManager(WoSCore.getPlugin(WoSCore::class.java)), WoSCore.getPlugin(WoSCore::class.java))
 
     fun giveCitem(s: CommandSender?, t: Player?, id: String?, amount: Int) {
         if (t == null) {
@@ -42,44 +34,37 @@ class CitemManager(private val hub: DAOHub) {
         Utils.success(s, "citems", "given", "%amount%", amount.toString(), "%id%", id, "%player%", t.name)
     }
 
-    fun isCitem(item: ItemStack?): Boolean {
-        if (item == null || !item.hasItemMeta()) return false
+    /** Whether the item is a custom item that exists (read from its id tag; nothing is copied). */
+    fun isCitem(item: ItemStack?): Boolean = hub.citemDAO.citemExists(citemIdOf(item))
 
-        val meta = item.itemMeta ?: return false
-
-        val data = meta.persistentDataContainer
-        val itemId = data.get(Keys.ID.get(), PersistentDataType.STRING) // Retrieve the ID
-
-        return hub.citemDAO.getCitem(itemId) != null
-    }
-
+    /**
+     * The custom item in the player's hand brought up to date: removed when its citem is gone,
+     * replaced when the portal saved it since (another update id), its placeholders filled in
+     * again otherwise. An item that is no custom item leaves at the first check.
+     */
     @Suppress("DEPRECATION") // getDisplayName, as before
     fun updateItem(p: Player) {
         val item = p.inventory.itemInMainHand
-        val amount = item.amount
         if (item.type == Material.AIR) return
+        val itemId = citemIdOf(item) ?: return
 
-        val meta = item.itemMeta ?: return
+        val stored = hub.citemDAO.stored(itemId)
 
-        val data = meta.persistentDataContainer
-        val itemId = data.get(Keys.ID.get(), PersistentDataType.STRING) ?: return
-
-        val dbItem = hub.citemDAO.getCitem(itemId)
-
-        if (dbItem == null) {
+        if (stored == null) {
             p.playSound(p.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f)
-            Utils.success(p, "citems", "update.removed", "%item%", meta.displayName)
+            Utils.success(p, "citems", "update.removed", "%item%", item.itemMeta.displayName)
             p.inventory.remove(item)
             return
         }
 
-        if (isUpdateUuidDifferent(item, dbItem)) {
+        if (isUpdateUuidDifferent(item, stored)) {
             p.playSound(p.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f)
-            Utils.success(p, "citems", "update.updated", "%item%", meta.displayName)
+            Utils.success(p, "citems", "update.updated", "%item%", item.itemMeta.displayName)
 
             // Update the item in hand with the new data
-            dbItem.amount = amount
-            p.inventory.setItemInMainHand(personalize(dbItem, p))
+            val fresh = stored.clone()
+            fresh.amount = item.amount
+            p.inventory.setItemInMainHand(personalize(fresh, p))
         } else if (hasPlaceholders(item)) {
             // Fresh values each time the item is held
             p.inventory.setItemInMainHand(personalize(item, p))
@@ -89,7 +74,7 @@ class CitemManager(private val hub: DAOHub) {
     /** The item's name and lore as typed (with their placeholders), if it has any; empty otherwise. */
     fun templates(item: ItemStack?): List<String> {
         if (item == null || !item.hasItemMeta()) return listOf()
-        val data = item.itemMeta.persistentDataContainer
+        val data = item.persistentDataContainer
         val out = ArrayList<String>()
         val name = data.get(CitemBuilder.KEY_NAME_TEMPLATE, PersistentDataType.STRING)
         val pages = data.get(CitemBuilder.KEY_LORE_PAGES, PersistentDataType.STRING)
@@ -115,7 +100,7 @@ class CitemManager(private val hub: DAOHub) {
         val name = data.get(CitemBuilder.KEY_NAME_TEMPLATE, PersistentDataType.STRING)
         if (name != null) {
             val resolved = WoSSystems.getInstance().placeholderResolver.resolvePlaceholders(name, p)
-            meta.displayName(CitemBuilder.text(resolved, font))
+            meta.displayName(CitemText.text(resolved, font))
         }
         val pages = data.get(CitemBuilder.KEY_LORE_PAGES, PersistentDataType.STRING)
         if (pages != null) {
@@ -137,17 +122,13 @@ class CitemManager(private val hub: DAOHub) {
         }
         val lore = ArrayList<Component>()
         for (line in WoSSystems.getInstance().placeholderResolver.resolveLines(lines, p)) {
-            lore.add(CitemBuilder.text(line, font))
+            lore.add(CitemText.text(line, font))
         }
         return lore
     }
 
-    fun isUpdateUuidDifferent(item1: ItemStack, item2: ItemStack): Boolean {
-        val updateUUID1 = item1.itemMeta.persistentDataContainer.get(Keys.UUUID.get(), PersistentDataType.STRING)
-        val updateUUID2 = item2.itemMeta.persistentDataContainer.get(Keys.UUUID.get(), PersistentDataType.STRING)
-
-        return updateUUID1 != updateUUID2
-    }
+    fun isUpdateUuidDifferent(item1: ItemStack, item2: ItemStack): Boolean =
+        CitemTags.text(item1, Keys.UUUID) != CitemTags.text(item2, Keys.UUUID)
 
     /** The id of the custom item in the player's main hand, or `null` if they hold none. */
     fun heldCitemId(p: Player): String? = citemIdOf(p.inventory.itemInMainHand)
@@ -229,17 +210,10 @@ class CitemManager(private val hub: DAOHub) {
         return false
     }
 
-    @Suppress("unused") // as before
-    private fun parseTime(): String {
-        val now = LocalDateTime.now()
-        val formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
-        return now.format(formatter)
-    }
-
     companion object {
         /** Whether the item's name or lore has placeholders to fill in. */
         private fun hasPlaceholders(item: ItemStack): Boolean {
-            val data = item.itemMeta.persistentDataContainer
+            val data = item.persistentDataContainer
             val pages = data.get(CitemBuilder.KEY_LORE_PAGES, PersistentDataType.STRING)
             return data.has(CitemBuilder.KEY_NAME_TEMPLATE, PersistentDataType.STRING) ||
                 (pages != null && pages.indexOf('{') >= 0)
@@ -247,10 +221,6 @@ class CitemManager(private val hub: DAOHub) {
 
         /** The citem id stored on an item, or `null` if it isn't a citem. */
         @JvmStatic
-        fun citemIdOf(item: ItemStack?): String? {
-            if (item == null || !item.hasItemMeta()) return null
-            val meta = item.itemMeta ?: return null
-            return meta.persistentDataContainer.get(Keys.ID.get(), PersistentDataType.STRING)
-        }
+        fun citemIdOf(item: ItemStack?): String? = CitemTags.text(item, Keys.ID)
     }
 }

@@ -15,13 +15,10 @@ import kotlin.math.sin
 
 class CitemDisplays(private val hub: DAOHub) {
 
+    /** Removes the item displays standing exactly at `location` (looked for in its chunk only). */
     fun removeEntityAtLocation(location: Location) {
-        // Get all entities in the world
-        for (entity in location.world.entities) {
-            // Check if the entity is an ItemDisplay and is at the specified location
-            if (entity is ItemDisplay && entity.location == location) {
-                entity.remove() // Remove the entity
-            }
+        for (entity in location.chunk.entities) {
+            if (entity is ItemDisplay && entity.location == location) entity.remove()
         }
     }
 

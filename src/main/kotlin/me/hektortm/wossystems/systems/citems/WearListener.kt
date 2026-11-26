@@ -10,7 +10,6 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockDispenseArmorEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataType
 
 /**
  * The unwearable flag: an item with it can't be worn, whatever it is (armor,
@@ -46,17 +45,13 @@ class WearListener : Listener {
             val worn = p.inventory.getItem(slot)
             if (!isUnwearable(worn)) return@Runnable // already taken off again
             p.inventory.setItem(slot, null)
-            plugin.itemDelivery.give(p, worn,"Taken off: can't be worn")
+            plugin.itemDelivery.give(p, worn, "Taken off: can't be worn")
         })
     }
 
     companion object {
         @JvmStatic
-        fun isUnwearable(item: ItemStack?): Boolean {
-            if (item == null || !item.hasItemMeta()) return false
-            val meta = item.itemMeta
-            return meta != null && true == meta.persistentDataContainer.get(Keys.UNWEARABLE.get(), PersistentDataType.BOOLEAN)
-        }
+        fun isUnwearable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNWEARABLE)
 
         /** Whether the game would put the item on: armor and heads, or the equippable component. */
         private fun isWearable(item: ItemStack): Boolean =

@@ -15,20 +15,6 @@ class SignCommand(private val manager: CitemManager, private val eco: EcoManager
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
         val target = sender as Player
-        @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE", "UNUSED_VALUE") // for the stamp (createStamp), as before
-        var quote: String? = null
-        if (args.isNotEmpty()) {
-            val builder = StringBuilder()
-            for (i in args.indices) {
-                if (i == 0) {
-                    builder.append(args[i])
-                } else {
-                    builder.append(" " + args[i])
-                }
-            }
-            quote = builder.toString()
-        }
-
         val item = target.inventory.itemInMainHand
         if (!item.hasItemMeta()) {
             Utils.error(target, "citems", "error.invalid-item")
@@ -39,7 +25,7 @@ class SignCommand(private val manager: CitemManager, private val eco: EcoManager
             Utils.error(target, "economy", "error.funds")
             return true
         }
-        //  manager.createStamp(target, item, quote);
+        // The stamp itself is not made yet: manager.createStamp(target, item, args.joinToString(" ")) (a quote is optional)
         eco.modifyCurrency(target.uniqueId, "signature_token", 1L, Operations.TAKE, "sign", null)
         Utils.successMsg(target, "citems", "stamp")
 

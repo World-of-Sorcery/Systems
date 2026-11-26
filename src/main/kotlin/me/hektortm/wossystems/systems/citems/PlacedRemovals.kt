@@ -10,8 +10,6 @@ import org.bukkit.entity.ItemDisplay
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.world.EntitiesLoadEvent
-import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataType
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 
@@ -76,7 +74,7 @@ class PlacedRemovals(private val plugin: WoSSystems, private val dao: CitemDAO) 
             if (display != null) {
                 for (entity in chunk.entities) {
                     if (entity is ItemDisplay && entity.location.distanceSquared(display) < 0.01 &&
-                        r.citemId == citemId(entity.itemStack)
+                        r.citemId == CitemManager.citemIdOf(entity.itemStack)
                     ) {
                         entity.remove()
                     }
@@ -97,11 +95,6 @@ class PlacedRemovals(private val plugin: WoSSystems, private val dao: CitemDAO) 
     }
 
     private companion object {
-        fun citemId(item: ItemStack?): String? {
-            if (item == null || !item.hasItemMeta()) return null
-            return item.itemMeta.persistentDataContainer.get(Keys.ID.get(), PersistentDataType.STRING)
-        }
-
         fun key(world: String, x: Int, z: Int): String = "$world:$x:$z"
     }
 }

@@ -1,6 +1,7 @@
 package me.hektortm.wossystems.systems.citems.cmd
 
 import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
@@ -15,14 +16,14 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import java.util.Locale
 
-class CitemCommand(private val hub: DAOHub) : CommandExecutor, TabCompleter {
+class CitemCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
 
     private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
         subCommands["info"] = Info()
-        subCommands["give"] = Give()
-        subCommands["remove"] = Remove(hub)
+        subCommands["give"] = Give(WoSSystems.getInstance().citemManager, "give")
+        subCommands["remove"] = Remove(hub, "remove")
         subCommands["help"] = HelpSubCommand(subCommands.values, "citems")
     }
 

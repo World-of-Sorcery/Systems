@@ -25,8 +25,8 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
+import io.papermc.paper.persistence.PersistentDataContainerView
 import org.bukkit.inventory.ItemStack
-import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import java.util.UUID
 
@@ -46,7 +46,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
         val locClicked = getClickedLocation(e)
 
         if (locClicked != null &&
-            isEmptyHandInteraction(e, p) &&
+            isEmptyHandInteraction(p) &&
             isDisplayBlock(e.clickedBlock)
         ) {
             handleDisplayInteraction(e, p, action, locClicked)
@@ -84,8 +84,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
 
     private fun getClickedLocation(e: PlayerInteractEvent): Location? = e.clickedBlock?.location
 
-    @Suppress("UNUSED_PARAMETER") // e: as before
-    private fun isEmptyHandInteraction(e: PlayerInteractEvent, p: Player): Boolean =
+    private fun isEmptyHandInteraction(p: Player): Boolean =
         p.inventory.itemInMainHand.type.isAir
 
     private fun isDisplayBlock(block: Block?): Boolean {
@@ -96,12 +95,11 @@ class CitemListener(private val hub: DAOHub) : Listener {
     private fun handleDisplayInteraction(e: PlayerInteractEvent, p: Player, action: Action, loc: Location) {
         if (!hub.citemDAO.isItemDisplay(loc)) return
 
-        if (action.isRightClick && !p.isSneaking) handleRightClickDisplay(e, p, loc)
+        if (action.isRightClick && !p.isSneaking) handleRightClickDisplay(p, loc)
         if (action.isRightClick && p.isSneaking) handleSneakRightClickDisplay(e, p, loc)
     }
 
-    @Suppress("UNUSED_PARAMETER") // e: as before
-    private fun handleRightClickDisplay(e: PlayerInteractEvent, p: Player, loc: Location) {
+    private fun handleRightClickDisplay(p: Player, loc: Location) {
         // One cooldown for the whole click: the event fires once per hand
         if (isOnCooldown(p)) return
         updateCooldown(p)
@@ -111,12 +109,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
 
     /** Runs the placed item's "placed" interaction, if it has one. */
     private fun triggerInteractionForDisplay(p: Player, loc: Location) {
-        val id = hub.citemDAO.getItemDisplayID(loc)
-        val citem = if (id == null) null else hub.citemDAO.getCitem(id)
-        if (citem == null || !citem.hasItemMeta()) return
-
-        val data = citem.itemMeta.persistentDataContainer
-        val interId = data.get(Keys.PLACED_ACTION.get(), PersistentDataType.STRING) ?: return
+        val interId = hub.citemDAO.placedActionAt(loc) ?: return
 
         // A quest or sequence waiting on this click takes it (a stove on a plot), or the recipe menu opens.
         if (plugin.questEngine != null && plugin.questEngine.clicks().click(p, interId, buildKey(loc))) return
@@ -162,7 +155,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
     private fun handleCitemPlacement(e: PlayerInteractEvent, p: Player, item: ItemStack, action: Action) {
         if (!action.isRightClick) return
 
-        val data = item.itemMeta.persistentDataContainer
+        val data = item.persistentDataContainer
         val placeable = data.get(Keys.PLACEABLE.get(), PersistentDataType.INTEGER) ?: 0
 
         if (placeable <= 0) return
@@ -195,7 +188,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
         }
     }
 
-    private fun placeCitemDisplay(p: Player, loc: Location, data: PersistentDataContainer) {
+    private fun placeCitemDisplay(p: Player, loc: Location, data: PersistentDataContainerView) {
         val id = data.get(Keys.ID.get(), PersistentDataType.STRING)
 
         citemDisplays.spawnItemDisplay(loc, id, p)
@@ -246,28 +239,14 @@ class CitemListener(private val hub: DAOHub) : Listener {
         displayCooldowns[p.uniqueId] = System.currentTimeMillis()
     }
 
-    fun leftClickAction(p: Player) {
-        val item = p.inventory.itemInMainHand
-        if (!item.hasItemMeta()) return
-        val meta = item.itemMeta ?: return
+    fun leftClickAction(p: Player) = clickAction(p, Keys.LEFT_ACTION)
 
-        val data = meta.persistentDataContainer
-        val actionId = data.get(Keys.LEFT_ACTION.get(), PersistentDataType.STRING)
-        if (actionId != null) {
-            interactionManager.triggerByClick(actionId, p, null)
-        }
-    }
+    fun rightClickAction(p: Player) = clickAction(p, Keys.RIGHT_ACTION)
 
-    fun rightClickAction(p: Player) {
-        val item = p.inventory.itemInMainHand
-        if (!item.hasItemMeta()) return
-        val meta = item.itemMeta ?: return
-
-        val data = meta.persistentDataContainer
-        val actionId = data.get(Keys.RIGHT_ACTION.get(), PersistentDataType.STRING)
-        if (actionId != null) {
-            interactionManager.triggerByClick(actionId, p, null)
-        }
+    /** Runs the interaction of the item in the main hand set for this click, if it has one. */
+    private fun clickAction(p: Player, key: Keys) {
+        val actionId = CitemTags.text(p.inventory.itemInMainHand, key) ?: return
+        interactionManager.triggerByClick(actionId, p, null)
     }
 
     @EventHandler
@@ -307,18 +286,12 @@ class CitemListener(private val hub: DAOHub) : Listener {
 
     private companion object {
         /** Whether the item has the unusable flag: its actions run, but it can't be placed, eaten, thrown … */
-        fun isUnusable(item: ItemStack?): Boolean {
-            if (item == null || !item.hasItemMeta()) return false
-            return true == item.itemMeta.persistentDataContainer.get(Keys.UNUSABLE.get(), PersistentDataType.BOOLEAN)
-        }
+        fun isUnusable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNUSABLE)
 
         /**
          * Whether the item has the unplaceable flag: it can't be placed as a block,
          * and everything else it does (eating a consumable one, its actions) stays.
          */
-        fun isUnplaceable(item: ItemStack?): Boolean {
-            if (item == null || !item.hasItemMeta()) return false
-            return true == item.itemMeta.persistentDataContainer.get(Keys.UNPLACEABLE.get(), PersistentDataType.BOOLEAN)
-        }
+        fun isUnplaceable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNPLACEABLE)
     }
 }

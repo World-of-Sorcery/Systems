@@ -2,7 +2,6 @@ package me.hektortm.wossystems.systems.citems
 
 import me.hektortm.wosCore.api.ApiException
 import me.hektortm.wosCore.api.WosApi
-import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentStore
 import me.hektortm.wossystems.content.Json
@@ -17,7 +16,6 @@ import org.bukkit.persistence.PersistentDataType
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.UUID
-import java.util.logging.Level
 
 /**
  * Custom items: the definitions come from wos-api (`/v1/content/citems`),
@@ -38,8 +36,6 @@ class CitemDAO(s: ApiServices) {
     @JvmRecord
     data class PlacedAction(val block: Location, val interactionId: String)
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
-    private val logName = "CitemDAO"
     private val writer: ApiWriter = s.writer
     private val api: WosApi = s.api
     private val store: ContentStore<ItemStack> = s.content.register(ContentStore("citems", "Citem",
@@ -94,19 +90,7 @@ class CitemDAO(s: ApiServices) {
 
     /** The item's placed interaction, or "" when it has none (or the item is unknown). */
     private fun placedActionOf(citemId: String): String {
-        val item = store.get(citemId)
-        if (item == null || !item.hasItemMeta()) return ""
-        return item.itemMeta.persistentDataContainer.get(Keys.PLACED_ACTION.get(), PersistentDataType.STRING) ?: ""
-    }
-
-    /** Reloads every item definition from the API (the `/citems reload` command). Blocking. */
-    fun preloadAll() {
-        try {
-            store.preload()
-            plugin.logger.info(logName + ": reloaded " + store.size() + " item(s).")
-        } catch (e: ApiException) {
-            WoSSystems.discordLog(Level.SEVERE, "CID:preload", "Failed to reload items from the API: ", e)
-        }
+        return CitemTags.text(store.get(citemId), Keys.PLACED_ACTION) ?: ""
     }
 
     /** Runs `listener` after every load and reload of the item definitions (on the thread that loaded). */
@@ -117,14 +101,15 @@ class CitemDAO(s: ApiServices) {
     /** A clone of the cached item, or `null` if it doesn't exist. */
     fun getCitem(id: String?): ItemStack? = store.get(id)?.clone()
 
+    /** The cached item itself, not a copy: only for reading (the hand check on every hotbar switch). */
+    internal fun stored(id: String?): ItemStack? = store.get(id)
+
     fun citemExists(id: String?): Boolean = store.exists(id)
 
     /** The id of the citem marked as the wand (magic spec §6.2; wos-api allows one), or null. */
     fun wandId(): String? {
         for ((key, item) in store.asMap()) {
-            if (item.hasItemMeta() &&
-                item.itemMeta.persistentDataContainer.has(Keys.WAND.get(), PersistentDataType.BOOLEAN)
-            ) {
+            if (item.hasItemMeta() && item.persistentDataContainer.has(Keys.WAND.get(), PersistentDataType.BOOLEAN)) {
                 return key
             }
         }
