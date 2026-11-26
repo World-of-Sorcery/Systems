@@ -41,10 +41,12 @@ class EcoManager(private val hub: DAOHub) {
     fun modifyCurrency(uuid: UUID, currency: String, amount: Long, operation: Operations, sourceType: String?, source: String?): Long {
         plugin.server.getPlayer(uuid) ?: return 0 // online players only
 
-        val current = getCurrencyBalance(uuid, currency)
-        val newAmount = newBalance(getCurrencies()[currency], current, amount, operation)
-        hub.economyDAO.updatePlayerCurrency(uuid, currency, newAmount, sourceType, source)
-        return newAmount - current
+        val def = getCurrencies()[currency]
+        // One step from the balance read to the balance written: a change made at the same
+        // time (another thread, a portal adjustment) is not overwritten.
+        return hub.economyDAO.changePlayerCurrency(uuid, currency, sourceType, source) { current ->
+            newBalance(def, current, amount, operation)
+        }
     }
 
     /**

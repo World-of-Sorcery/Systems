@@ -6,29 +6,27 @@ import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.stats.StatsManager
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.GiveCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.HelpCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.ResetCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.SetCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.TakeCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.stats.ViewCommand
+import me.hektortm.wossystems.systems.stats.cmd.sub.StatOperation
+import me.hektortm.wossystems.systems.stats.cmd.sub.ViewCommand
+import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import java.util.Locale
 
+/** `/stats`: staff change and view players' stats. */
 class StatsCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
 
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
-        subCommands["give"] = GiveCommand(manager)
-        subCommands["take"] = TakeCommand(manager)
-        subCommands["set"] = SetCommand(manager)
-        subCommands["reset"] = ResetCommand(manager)
+        for (op in listOf(Operations.GIVE, Operations.TAKE, Operations.SET, Operations.RESET)) {
+            val sub = StatOperation(manager, op, global = false)
+            subCommands[sub.name] = sub
+        }
         subCommands["view"] = ViewCommand(manager)
-        subCommands["help"] = HelpCommand(this)
+        subCommands["help"] = StatsHelp { statsHelp(it) }
     }
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
@@ -47,6 +45,7 @@ class StatsCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
         return true
     }
 
+    /** The help lines take `%type%` ("Stats" in the header, "stats" in the lines), so this help is the command's own. */
     fun statsHelp(sender: CommandSender) {
         if (!PermissionUtil.hasAnyPermission(sender, Permissions.STATS_GIVE, Permissions.STATS_TAKE, Permissions.STATS_SET, Permissions.STATS_RESET, Permissions.STATS_VIEW)) {
             Utils.error(sender, "general", "error.perms")
@@ -63,4 +62,17 @@ class StatsCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<String>): List<String> =
         TabCompletion.complete(subCommands, sender, args)
+}
+
+/** A `help` sub-command that runs the command's own help. */
+internal class StatsHelp(private val show: (CommandSender) -> Unit) : SubCommand() {
+    override val name: String
+        get() = "help"
+
+    override val permission: Permissions?
+        get() = null
+
+    override fun execute(sender: CommandSender, args: Array<String>) {
+        show(sender)
+    }
 }

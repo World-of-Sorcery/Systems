@@ -57,16 +57,25 @@ class EconomyDAO(s: ApiServices) {
      * (e.g. `"command"`/sender, `"interaction"`/id) in the economy log.
      */
     fun updatePlayerCurrency(uuid: UUID, currency: String, newAmount: Long, sourceType: String?, source: String?) {
+        changePlayerCurrency(uuid, currency, sourceType, source) { newAmount }
+    }
+
+    /**
+     * Changes a balance in one step: `newBalance` gets the current balance and answers the new
+     * one, and nothing else can change that balance in between (two gives at once both count).
+     * The real change is recorded like [updatePlayerCurrency]. Answers it (delta 0 when nothing
+     * changed or the player is unknown).
+     */
+    fun changePlayerCurrency(uuid: UUID, currency: String, sourceType: String?, source: String?, newBalance: (Long) -> Long): Long {
         val s = sessions.getOrFetch(uuid)
         if (s == null) {
             log.warning("[Economy] cannot change $currency for unknown player $uuid")
-            return
+            return 0
         }
-        val previous = s.balances.getOrDefault(currency, 0L)
-        val delta = newAmount - previous
-        if (delta == 0L) return
-        s.balances[currency] = newAmount
-        QuestHooks.report(uuid, "currency", "balance_reached", mapOf("currency" to currency, "amount" to newAmount.toString()))
+        val change = changeBalance(s.balances, currency, newBalance)
+        val delta = change.delta
+        if (delta == 0L) return 0
+        QuestHooks.report(uuid, "currency", "balance_reached", mapOf("currency" to currency, "amount" to change.current.toString()))
         if (delta > 0) QuestHooks.report(uuid, "currency", "earned", mapOf("currency" to currency, "amount" to delta.toString()))
         writer.postOnce(
             "/v1/economy/transactions",
@@ -75,6 +84,13 @@ class EconomyDAO(s: ApiServices) {
                 "source_type", sourceType, "source", source ?: "",
             ),
         )
+        return delta
+    }
+
+    /** One balance change: before, after, and by how much. */
+    data class BalanceChange(val previous: Long, val current: Long) {
+        val delta: Long
+            get() = current - previous
     }
 
     /**
@@ -172,6 +188,23 @@ class EconomyDAO(s: ApiServices) {
             currencies.preload()
         } catch (e: ApiException) {
             log.severe("[Economy] reloading currencies failed: " + e.message)
+        }
+    }
+
+    companion object {
+        /**
+         * Applies `newBalance` to one balance of a session's concurrent map atomically
+         * (`compute`): the read and the write are one step, so changes made at the same time
+         * from two threads are both kept. A missing balance is 0.
+         */
+        @JvmStatic
+        fun changeBalance(balances: MutableMap<String, Long>, currency: String, newBalance: (Long) -> Long): BalanceChange {
+            var previous = 0L
+            val current = balances.compute(currency) { _, old ->
+                previous = old ?: 0L
+                newBalance(previous)
+            }!!
+            return BalanceChange(previous, current)
         }
     }
 }

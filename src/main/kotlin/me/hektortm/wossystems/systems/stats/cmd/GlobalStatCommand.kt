@@ -1,41 +1,32 @@
 package me.hektortm.wossystems.systems.stats.cmd
 
 import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
-import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.stats.StatsManager
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalGiveCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalHelpCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalResetCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalSetCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalTakeCommand
-import me.hektortm.wossystems.systems.stats.cmd.sub.globalstats.GlobalViewCommand
+import me.hektortm.wossystems.systems.stats.cmd.sub.GlobalViewCommand
+import me.hektortm.wossystems.systems.stats.cmd.sub.StatOperation
+import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import java.util.Locale
 
+/** `/globalstats`: staff change and view the realm's global stats. */
 class GlobalStatCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
 
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
-
-    @JvmField
-    val permCmds: MutableMap<Permissions?, String> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
-        subCommands["give"] = GlobalGiveCommand(manager)
-        subCommands["take"] = GlobalTakeCommand(manager)
-        subCommands["set"] = GlobalSetCommand(manager)
-        subCommands["reset"] = GlobalResetCommand(manager)
-        subCommands["view"] = GlobalViewCommand(manager)
-        subCommands["help"] = GlobalHelpCommand(this)
-
-        for (subCommand in subCommands.values) {
-            permCmds[subCommand.permission] = subCommand.name
+        for (op in listOf(Operations.GIVE, Operations.TAKE, Operations.SET, Operations.RESET)) {
+            val sub = StatOperation(manager, op, global = true)
+            subCommands[sub.name] = sub
         }
+        subCommands["view"] = GlobalViewCommand(manager)
+        subCommands["help"] = HelpSubCommand(subCommands.values, "global_stats")
     }
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
@@ -52,24 +43,6 @@ class GlobalStatCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
             Utils.info(sender, "global_stats", "error.usage.general")
         }
         return true
-    }
-
-    fun globalStatsHelp(sender: CommandSender) {
-        if (!PermissionUtil.hasAnyPermission(
-                sender, Permissions.STATS_GLOBAL_GIVE, Permissions.STATS_GLOBAL_TAKE, Permissions.STATS_GLOBAL_SET,
-                Permissions.STATS_GLOBAL_RESET, Permissions.STATS_GLOBAL_VIEW,
-            )
-        ) {
-            Utils.error(sender, "general", "error.perms")
-            return
-        }
-        Utils.info(sender, "global_stats", "help.header")
-        if (PermissionUtil.hasPermissionNoMsg(sender, Permissions.STATS_GLOBAL_GIVE)) Utils.noPrefix(sender, "global_stats", "help.give")
-        if (PermissionUtil.hasPermissionNoMsg(sender, Permissions.STATS_GLOBAL_TAKE)) Utils.noPrefix(sender, "global_stats", "help.take")
-        if (PermissionUtil.hasPermissionNoMsg(sender, Permissions.STATS_GLOBAL_SET)) Utils.noPrefix(sender, "global_stats", "help.set")
-        if (PermissionUtil.hasPermissionNoMsg(sender, Permissions.STATS_GLOBAL_RESET)) Utils.noPrefix(sender, "global_stats", "help.reset")
-        if (PermissionUtil.hasPermissionNoMsg(sender, Permissions.STATS_GLOBAL_VIEW)) Utils.noPrefix(sender, "global_stats", "help.view")
-        Utils.noPrefix(sender, "global_stats", "help.help")
     }
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<String>): List<String> =

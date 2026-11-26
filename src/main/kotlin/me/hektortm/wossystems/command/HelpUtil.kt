@@ -28,11 +28,14 @@ object HelpUtil {
     /**
      * Sends the help of a command: one line (`help.<name>`) per sub-command the sender
      * may use, in the order given. Unlike the map above, two sub-commands that share a
-     * permission are both listed.
+     * permission are both listed. `extras` are lines for related commands (permission →
+     * `help.` key), listed after the sub-commands when the sender has that permission.
      */
     @JvmStatic
-    fun sendHelp(subCommands: Collection<SubCommand>, sender: CommandSender, fileName: String) {
-        val names = visibleNames(subCommands) { perm -> PermissionUtil.hasPermissionNoMsg(sender, perm) }
+    @JvmOverloads
+    fun sendHelp(subCommands: Collection<SubCommand>, sender: CommandSender, fileName: String, extras: Map<Permissions, String> = mapOf()) {
+        val allowed = Predicate<Permissions> { perm -> PermissionUtil.hasPermissionNoMsg(sender, perm) }
+        val names = visibleNames(subCommands, allowed) + extras.filterKeys { allowed.test(it) }.values
         if (names.isEmpty()) {
             Utils.error(sender, "general", "error.perms")
             return

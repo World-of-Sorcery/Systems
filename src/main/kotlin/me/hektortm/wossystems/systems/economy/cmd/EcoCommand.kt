@@ -2,64 +2,52 @@ package me.hektortm.wossystems.systems.economy.cmd
 
 import me.hektortm.wosCore.LangManager
 import me.hektortm.wosCore.logging.LogManager
-import me.hektortm.wossystems.command.HelpUtil
+import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.economy.EcoManager
 import me.hektortm.wossystems.systems.economy.cmd.sub.CurrenciesCommand
-import me.hektortm.wossystems.systems.economy.cmd.sub.GiveCommand
-import me.hektortm.wossystems.systems.economy.cmd.sub.HelpCommand
+import me.hektortm.wossystems.systems.economy.cmd.sub.EconomyOperation
 import me.hektortm.wossystems.systems.economy.cmd.sub.RandomCommand
-import me.hektortm.wossystems.systems.economy.cmd.sub.ResetCommand
-import me.hektortm.wossystems.systems.economy.cmd.sub.SetCommand
-import me.hektortm.wossystems.systems.economy.cmd.sub.TakeCommand
+import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import java.util.Locale
 
-@Suppress("unused") // lang: part of the constructor WoSSystems calls
-class EcoCommand(manager: EcoManager, private val lang: LangManager, log: LogManager) : CommandExecutor, TabCompleter {
+/** `/economy`: staff change balances; with no or an unknown sub-command it shows the help. */
+class EcoCommand(manager: EcoManager, lang: LangManager, log: LogManager) : CommandExecutor, TabCompleter {
 
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
-
-    @JvmField
-    val permCmds: MutableMap<Permissions, String> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
+    private val help: SubCommand
 
     init {
         subCommands["currencies"] = CurrenciesCommand(manager)
-        subCommands["give"] = GiveCommand(manager, lang, log)
-        subCommands["take"] = TakeCommand(manager, lang, log)
-        subCommands["set"] = SetCommand(manager, log)
-        subCommands["reset"] = ResetCommand(manager, log)
-        subCommands["random"] = RandomCommand(manager, lang, log)
-
-        for (subCommand in subCommands.values) {
-            permCmds[subCommand.permission!!] = subCommand.name
+        for (op in listOf(Operations.GIVE, Operations.TAKE, Operations.SET, Operations.RESET)) {
+            val sub = EconomyOperation(manager, lang, log, op)
+            subCommands[sub.name] = sub
         }
-        permCmds[Permissions.BALANCE_SELF] = "balance"
-        permCmds[Permissions.BALANCE_OTHERS] = "balance.others"
-        permCmds[Permissions.ECONOMY_PAY] = "pay"
-        permCmds[Permissions.ECONOMY_BALTOP] = "baltop"
-        subCommands["help"] = HelpCommand(this)
+        subCommands["random"] = RandomCommand(manager, lang, log)
+        // The help also lists the economy's own commands.
+        help = HelpSubCommand(
+            subCommands.values, "economy",
+            linkedMapOf(
+                Permissions.BALANCE_SELF to "balance",
+                Permissions.BALANCE_OTHERS to "balance.others",
+                Permissions.ECONOMY_PAY to "pay",
+                Permissions.ECONOMY_BALTOP to "baltop",
+            ),
+        )
+        subCommands["help"] = help
     }
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
-        if (args.isEmpty()) {
-            HelpUtil.sendHelp(permCmds, sender, "economy")
-            return true
-        }
-
-        val subCommand = subCommands[args[0].lowercase(Locale.ROOT)]
-        if (subCommand != null) {
-            if (!PermissionUtil.hasPermission(sender, subCommand.permission)) return true
-            subCommand.execute(sender, args.copyOfRange(1, args.size))
-        } else {
-            HelpUtil.sendHelp(permCmds, sender, "economy")
-        }
+        val subCommand = if (args.isEmpty()) help else subCommands[args[0].lowercase(Locale.ROOT)] ?: help
+        if (!PermissionUtil.hasPermission(sender, subCommand.permission)) return true
+        subCommand.execute(sender, if (args.isEmpty()) arrayOf() else args.copyOfRange(1, args.size))
         return true
     }
 
