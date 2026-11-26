@@ -151,4 +151,15 @@ class ParsersTest {
         // ...but a character absent from the table is left untouched.
         assertThat(Parsers.parseUniStatic("é")).isEqualTo("é");
     }
+
+    /**
+     * Pins the table entries around the {@code $} literal in {@code NORMAL_CHARS} /
+     * {@code STYLIZED_CHARS}: a {@code $} read as a string template would shift or drop them.
+     */
+    @Test
+    void parseUniStaticKeepsSymbolsAroundTheDollarSign() {
+        assertThat(Parsers.parseUniStatic("!@#$%^&*")).isEqualTo("!@#$%^&*");
+        assertThat(Parsers.parseUniStatic("$a$")).isEqualTo("$ᴀ$");
+        assertThat(Parsers.parseUniStatic("0 9~")).isEqualTo("𝟘 𝟡~");
+    }
 }
