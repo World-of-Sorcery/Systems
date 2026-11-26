@@ -27,7 +27,7 @@ class GuiRulesTest {
 
     private fun config(global: List<String>, left: List<String>, right: List<String>, b: GUIItemBehaviour): GUISlotConfig =
         GUISlotConfig("shop", 0, 4, "0", "ALWAYS", 1, true, "STONE", "Stone", "[]", null, null, null, false,
-            null, global, right, left, false, null, listOf(), listOf(), b)
+            global, right, left, false, null, listOf(), listOf(), b)
 
     @Nested
     inner class ClickLists {

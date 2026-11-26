@@ -3,7 +3,6 @@ package me.hektortm.wossystems.systems.guis.model
 import me.hektortm.wossystems.condition.Condition
 import me.hektortm.wossystems.database.annotation.Column
 import me.hektortm.wossystems.database.annotation.Table
-import org.bukkit.inventory.ItemStack
 
 @Table("gui_slot_configs")
 class GUISlotConfig(
@@ -21,8 +20,6 @@ class GUISlotConfig(
     @field:Column(name = "color", type = "TEXT") val color: String?,
     @field:Column(name = "tooltip", type = "TEXT") val tooltip: String?,
     @field:Column(name = "enchanted") val isEnchanted: Boolean,
-    /** Built at runtime from the raw DB fields above — not a DB column itself. */
-    val guiItem: ItemStack?,
     @field:Column(name = "global_actions", type = "TEXT") val global_actions: List<String>?,
     @field:Column(name = "right_actions", type = "TEXT") val right_actions: List<String>?,
     @field:Column(name = "left_actions", type = "TEXT") val left_actions: List<String>?,

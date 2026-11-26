@@ -18,10 +18,6 @@ import me.hektortm.wossystems.systems.guis.model.GUIItemBehaviour
 import me.hektortm.wossystems.systems.guis.model.GUIPage
 import me.hektortm.wossystems.systems.guis.model.GUISlot
 import me.hektortm.wossystems.systems.guis.model.GUISlotConfig
-import org.bukkit.Material
-import org.bukkit.enchantments.Enchantment
-import org.bukkit.inventory.ItemFlag
-import org.bukkit.inventory.ItemStack
 import java.util.Locale
 import java.util.logging.Logger
 
@@ -36,6 +32,11 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
 
     /** The GUI, or `null` if it does not exist. */
     fun getGUIbyId(id: String?): GUI? = store.get(id)
+
+    /** Runs `listener` after every load and reload of the GUIs (on the thread that loaded). */
+    fun onChange(listener: Runnable) {
+        store.onChange { listener.run() }
+    }
 
     // ── tree → model ────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
             val configId = Json.str(c, "config_id")
             val material = Json.str(c, "material")
             val displayName = Json.str(c, "display_name")
-            val lore = Json.str(c, "lore") // JSON array text; GUIManager.parseLore reads it
+            val lore = Json.str(c, "lore") // JSON array text; GuiItems.parseLore reads it
             val enchanted = Json.bool(c, "enchanted", false)
             val conds: List<Condition> = conditions["$guiId:$page:$slot:$configId"] ?: listOf()
 
@@ -76,7 +77,6 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
                 Json.str(c, "color"),
                 Json.str(c, "tooltip"),
                 enchanted,
-                buildItemStack(material, displayName, Json.strings(c, "lore"), enchanted),
                 Json.strings(c, "global_actions"),
                 Json.strings(c, "right_actions"),
                 Json.strings(c, "left_actions"),
@@ -187,22 +187,5 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
         }
 
         private fun blankToNull(s: String?): String? = if (s == null || s.isBlank()) null else s
-
-        @Suppress("DEPRECATION") // setDisplayName / setLore, as before
-        private fun buildItemStack(materialName: String?, displayName: String?, lore: List<String>, enchanted: Boolean): ItemStack {
-            val material = (if (materialName != null) Material.getMaterial(materialName.uppercase(Locale.ROOT)) else null) ?: Material.PAPER
-
-            val item = ItemStack(material)
-            val meta = item.itemMeta ?: return item
-
-            if (displayName != null && displayName.isNotEmpty()) meta.setDisplayName(displayName)
-            if (lore.isNotEmpty()) meta.lore = lore
-            if (enchanted) {
-                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-                meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-            }
-            item.itemMeta = meta
-            return item
-        }
     }
 }

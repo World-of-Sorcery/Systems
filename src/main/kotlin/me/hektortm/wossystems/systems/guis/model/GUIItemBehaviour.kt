@@ -48,8 +48,6 @@ data class GUIItemBehaviour(
         /** A trade that doesn't show what it gives. */
         constructor(take: List<Entry>, give: List<Entry>, show: Boolean) : this(take, give, show, false)
 
-        fun isEmpty(): Boolean = take.isEmpty() && give.isEmpty()
-
         companion object {
             @JvmField
             val NONE = Trade(listOf(), listOf(), false)

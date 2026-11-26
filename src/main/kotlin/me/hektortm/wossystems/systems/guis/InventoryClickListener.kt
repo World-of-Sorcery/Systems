@@ -2,7 +2,6 @@ package me.hektortm.wossystems.systems.guis
 
 import me.hektortm.wosCore.LangManager
 import me.hektortm.wosCore.Utils
-import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import me.hektortm.wossystems.systems.economy.EcoManager
@@ -17,23 +16,29 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.inventory.meta.SkullMeta
 import java.util.UUID
 
-/** Clicks in the coinflip challenge list and the staff's nickname request menu (both known by their title). */
-@Suppress("unused", "DEPRECATION") // plugin and hub: as before; getTitle / getOwningPlayer, as before
+/**
+ * Clicks in the coinflip challenge list and the staff's nickname request menu (both known by their title).
+ * Every other click in any inventory leaves after one look at the title.
+ */
+@Suppress("DEPRECATION") // getTitle / getOwningPlayer, as before
 class InventoryClickListener(
     private val ecoManager: EcoManager,
     private val coinflipCommand: Coinflip,
     private val lang: LangManager,
     private val nickRequests: Map<UUID, String>,
     private val nickManager: NicknameManager,
-    private val hub: DAOHub,
+    @Suppress("UNUSED_PARAMETER") hub: DAOHub, // as WoSSystems passes it
 ) : Listener {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
 
     @EventHandler
     fun onInventoryClick(event: InventoryClickEvent) {
         val player = event.whoClicked as? Player ?: return
         event.clickedInventory ?: return
-        if (event.view.title.equals(lang.getMessage("economy", "coinflip.gui.title"), ignoreCase = true)) {
+        val title = event.view.title
+        val coinflip = title.equals(lang.getMessage("economy", "coinflip.gui.title"), ignoreCase = true)
+        val nickRequestMenu = !coinflip && title.equals(lang.getMessage("nicknames", "nick.gui.title"), ignoreCase = true)
+        if (!coinflip && !nickRequestMenu) return
+        if (coinflip) {
             event.isCancelled = true
 
             val clickedItem = event.currentItem
@@ -72,7 +77,7 @@ class InventoryClickListener(
             player.closeInventory()
             coinflipCommand.acceptChallenge(player, challenger)
         }
-        if (event.view.title.equals(lang.getMessage("nicknames", "nick.gui.title"), ignoreCase = true)) {
+        if (nickRequestMenu) {
             event.isCancelled = true // Cancel all inventory actions in this GUI
 
             val item = event.currentItem

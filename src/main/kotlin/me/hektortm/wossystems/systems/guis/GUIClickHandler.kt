@@ -28,7 +28,7 @@ import org.bukkit.inventory.ItemStack
  *     click type's commands;
  *  6. then the post-use: redraw, close, another page or another GUI.
  */
-class GUIClickHandler(private val guis: GUIManager, private val hub: DAOHub, private val actionHandler: ActionHandler) {
+class GUIClickHandler(private val guis: GUIManager, private val items: GuiItems, private val hub: DAOHub, private val actionHandler: ActionHandler) {
 
     private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
 
@@ -116,7 +116,7 @@ class GUIClickHandler(private val guis: GUIManager, private val hub: DAOHub, pri
         for (slot in pages[page].slots) {
             if (slot.slot_id != slotId) continue
             if (!slot.isActive) return null
-            val config = guis.resolveConfig(player, slot)
+            val config = items.resolveConfig(player, slot)
             return if (config != null && config.isVisible) config else null
         }
         return null
@@ -132,15 +132,15 @@ class GUIClickHandler(private val guis: GUIManager, private val hub: DAOHub, pri
             onCooldown(player, gui, config)
             return true
         }
-        val unmet = GuiRules.firstUnmet(config.checks, b, playerState(player))
+        val unmet = GuiRules.firstUnmet(config.checks, b, items.playerState(player))
         if (unmet != null) {
             debug(player, gui, config, "stopped: needs " + unmet.needed + " " + (if (unmet.id == null) "free slots" else unmet.kind + " " + unmet.id))
             when (unmet.kind) {
                 "inventory" -> Utils.error(player, "guis", "error.inventory", "%amount%", unmet.needed.toString())
                 // By its name, as in the price lines of the lore (its id if it has none).
                 "citem" -> Utils.error(player, "guis", "error.citem", "%amount%", unmet.needed.toString(),
-                    "%id%", guis.citemName(unmet.id!!, player))
-                else -> Utils.error(player, "guis", "error.currency", "%amount%", unmet.needed.toString(), "%id%", guis.currencyName(unmet.id!!))
+                    "%id%", items.citemName(unmet.id!!, player))
+                else -> Utils.error(player, "guis", "error.currency", "%amount%", unmet.needed.toString(), "%id%", items.currencyName(unmet.id!!))
             }
             return true
         }
@@ -164,20 +164,6 @@ class GUIClickHandler(private val guis: GUIManager, private val hub: DAOHub, pri
         plugin.debugMode.tell(player, DebugFormat.header("gui", gui.guiId, where(config), what))
     }
 
-    fun playerState(player: Player): GuiRules.PlayerState = object : GuiRules.PlayerState {
-        override fun freeSlots(): Int {
-            var free = 0
-            for (item in player.inventory.storageContents) {
-                if (item == null || item.type == Material.AIR) free++
-            }
-            return free
-        }
-
-        override fun citemCount(citemId: String): Int = plugin.citemManager.countCitem(player, citemId)
-
-        override fun balance(currency: String): Long = plugin.ecoManager.getCurrencyBalance(player.uniqueId, currency)
-    }
-
     // ── Confirm screen ──────────────────────────────────────────────────────────
 
     @Suppress("DEPRECATION") // createInventory with a String title, as before
@@ -185,7 +171,7 @@ class GUIClickHandler(private val guis: GUIManager, private val hub: DAOHub, pri
         val title = Utils.parseColorCodeString(plugin.langManager.getMessage("guis", "confirm.title"))
         val screen = Bukkit.createInventory(ConfirmHolder(gui.guiId, page, slotId, click), 27, title)
         screen.setItem(CONFIRM_YES, button(Material.LIME_WOOL, "confirm.true"))
-        screen.setItem(CONFIRM_ITEM, guis.buildItem(config, player))
+        screen.setItem(CONFIRM_ITEM, items.buildItem(config, player))
         screen.setItem(CONFIRM_NO, button(Material.RED_WOOL, "confirm.false"))
         guis.switchTo(player) { player.openInventory(screen) }
     }
