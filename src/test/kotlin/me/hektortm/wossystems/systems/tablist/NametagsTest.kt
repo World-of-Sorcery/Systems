@@ -5,7 +5,16 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.assertj.core.api.Assertions.assertThat
+import org.bukkit.Bukkit
+import org.bukkit.scoreboard.Scoreboard
+import org.bukkit.scoreboard.ScoreboardManager
+import org.bukkit.scoreboard.Team
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.times
+import org.mockito.Mockito.`when`
 
 class NametagsTest {
 
@@ -39,6 +48,24 @@ class NametagsTest {
     fun aHexColourBecomesTheNearestChatColour() {
         val tag = Nametags.tagOf("#ff5555Staff", "Steve")
         assertThat(tag.color).isEqualTo(NamedTextColor.RED)
+    }
+
+    @Test
+    fun theSameRemoteNamesDoNotWalkTheScoreboardsAgain() {
+        mockStatic(Bukkit::class.java).use { bukkit ->
+            val board = mock(Scoreboard::class.java)
+            `when`(board.registerNewTeam(anyString())).thenAnswer { mock(Team::class.java) }
+            val boards = mock(ScoreboardManager::class.java)
+            `when`(boards.mainScoreboard).thenReturn(board)
+            bukkit.`when`<ScoreboardManager> { Bukkit.getScoreboardManager() }.thenReturn(boards)
+
+            val tags = Nametags()
+            tags.setRemote(setOf("Alex"))
+            tags.setRemote(setOf("Alex"))
+            bukkit.verify({ Bukkit.getScoreboardManager() }, times(1))
+            tags.setRemote(setOf("Alex", "Bob"))
+            bukkit.verify({ Bukkit.getScoreboardManager() }, times(2))
+        }
     }
 
     @Test

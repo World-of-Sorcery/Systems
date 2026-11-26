@@ -3,9 +3,9 @@ package me.hektortm.wossystems.systems.leaderboards
 import com.google.gson.JsonObject
 import me.hektortm.wosCore.net.Envelope
 import me.hektortm.wosCore.net.NetworkBus
+import me.hektortm.wossystems.WoSSystems
 import java.util.concurrent.Executor
 import java.util.function.Consumer
-import java.util.logging.Logger
 
 /**
  * A leaderboard locked, unlocked, reset or ended on one server, told to the
@@ -41,7 +41,7 @@ class NetworkLeaderboards(
             id = env.body().get("id").asString
             action = env.body().get("action").asString
         } catch (e: RuntimeException) {
-            Logger.getLogger("WoSSystems").fine("Ignoring a bad leaderboard message from " + env.from() + ": " + e)
+            WoSSystems.getInstance()?.logger?.fine("Ignoring a bad leaderboard message from " + env.from() + ": " + e)
             return
         }
         if (realm != from) return

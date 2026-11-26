@@ -238,7 +238,7 @@ public final class WoSSystems extends JavaPlugin {
 
         bossBarManager = new BossBarManager();
         regionBossBarManager = new RegionBossBar();
-        tab = new TablistManager(nametags);
+        tab = new TablistManager(this, nametags);
         timeEvents = new TimeEvents(daoHub, bossBarManager);
         lang = new LangManager(core);
         log = new LogManager(lang, core);

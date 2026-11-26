@@ -70,8 +70,7 @@ class TimeDAO(registry: ContentRegistry, private val api: WosApi, private val lo
 
     companion object {
         /** Used until the API has answered, and when it can't be asked. */
-        @JvmField
-        val DEFAULT_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
+        private val DEFAULT_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
 
         /** A row as the scheduler uses it; a row that can't be read is logged and never happens. */
         private fun read(j: JsonObject, log: Logger): Activity =

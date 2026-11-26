@@ -36,7 +36,7 @@ class Nametags {
     }
 
     /** Player name to their LuckPerms prefix, for the players on this server. */
-    private var local: Map<String, String?> = mapOf()
+    private var local: Map<String, String> = mapOf()
 
     /** Profile names of the players shown from other servers: a plain team each. */
     private var remote: Set<String> = setOf()
@@ -45,13 +45,16 @@ class Nametags {
     private val tags = HashMap<String, Tag>()
 
     /** The players on this server and their prefixes (all of them, each time). */
-    fun setLocal(prefixes: Map<String, String?>) {
+    fun setLocal(prefixes: Map<String, String>) {
+        // Called every 5 s: unchanged, nothing to do (a new scoreboard gets the tags through applyTo)
+        if (prefixes == local) return
         local = java.util.Map.copyOf(prefixes)
         rebuild()
     }
 
     /** The profile names of the players shown from other servers (all of them, each time). */
     fun setRemote(names: Set<String>) {
+        if (names == remote) return
         remote = java.util.Set.copyOf(names)
         rebuild()
     }
