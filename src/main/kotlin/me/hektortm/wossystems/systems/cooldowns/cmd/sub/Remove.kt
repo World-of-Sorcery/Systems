@@ -1,0 +1,52 @@
+package me.hektortm.wossystems.systems.cooldowns.cmd.sub
+
+import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.WoSSystems
+import me.hektortm.wossystems.command.SubCommand
+import me.hektortm.wossystems.command.TabArg
+import me.hektortm.wossystems.database.DAOHub
+import me.hektortm.wossystems.permission.Permissions
+import org.bukkit.Bukkit
+import org.bukkit.command.CommandSender
+import java.util.logging.Level
+
+class Remove(private val hub: DAOHub) : SubCommand() {
+    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+
+    override val name: String
+        get() = "remove"
+
+    override val permission: Permissions
+        get() = Permissions.COOLDOWNS_REMOVE
+
+    override fun arguments(): List<TabArg> = listOf(TabArg.PLAYER, TabArg.content("cooldowns"))
+
+    @Suppress("DEPRECATION") // getOfflinePlayer(name), as before
+    override fun execute(sender: CommandSender, args: Array<String>) {
+        if (args.size < 2) {
+            Utils.info(sender, "cooldowns", "info.usage.remove")
+            return
+        }
+
+        val player = Bukkit.getOfflinePlayer(args[0])
+        val cooldownId = args[1]
+
+        if (hub.cooldownDAO.getCooldown(cooldownId) == null) {
+            Utils.error(sender, "cooldowns", "error.exists")
+            return
+        }
+
+        try {
+            hub.cooldownDAO.removeCooldown(player, cooldownId)
+        } catch (e: Exception) {
+            Utils.error(sender, "cooldowns", "error.internal")
+            plugin.writeLog(LOG_NAME, Level.SEVERE, "Failed to remove cooldown from player: " + player.name + " with ID: " + cooldownId + e)
+        } finally {
+            Utils.success(sender, "cooldowns", "remove", "%player%", player.name, "%cooldown%", cooldownId)
+        }
+    }
+
+    private companion object {
+        const val LOG_NAME = "Cooldowns | Remove"
+    }
+}
