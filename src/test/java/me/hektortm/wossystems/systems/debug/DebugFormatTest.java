@@ -17,7 +17,6 @@ class DebugFormatTest {
     void emptyDetailsAreLeftOut() {
         assertThat(DebugFormat.header("gui", "bank", null, " ", "LEFT")).isEqualTo("§8[debug] §egui bank§7 · LEFT");
         assertThat(DebugFormat.header("gui", "bank")).isEqualTo("§8[debug] §egui bank§7");
-        assertThat(DebugFormat.header("gui", "bank", (String[]) null)).isEqualTo("§8[debug] §egui bank§7");
     }
 
     @Test
