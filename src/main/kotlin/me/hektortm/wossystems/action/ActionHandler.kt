@@ -23,9 +23,7 @@ import org.bukkit.ChatColor
 import org.bukkit.entity.Player
 import java.time.Duration
 import java.util.Locale
-import java.util.function.Function
 import java.util.logging.Level
-import java.util.regex.Pattern
 
 /**
  * Parses and executes action strings for the interaction, GUI, dialog, and
@@ -37,8 +35,8 @@ import java.util.regex.Pattern
  * Unknown strings that do not match any keyword are dispatched as console
  * commands.
  *
- * A hard-coded [COMMAND_BLACKLIST] prevents players from abusing
- * `sudo` to run dangerous commands. Violations are logged to the audit
+ * [CommandGuard] keeps players from abusing `sudo` (and content from abusing the console)
+ * to run dangerous commands. Violations are logged to the audit
  * log and to Discord.
  *
  * @param hub the DAO hub used to access cooldown and economy persistence
@@ -150,13 +148,13 @@ class ActionHandler(private val hub: DAOHub) {
             val parsedCommand = cmd.replace("@p", player.name)
             if (debugging) player.sendMessage(DebugFormat.command(written, parsedCommand))
             // "mail send {leaderboard.uuid:b:3} gold" with no third place must not run with the player word missing.
-            if (hasEmptyLeaderboardTarget(written) { token -> resolver.resolvePlaceholders(token, player, key) }) {
+            if (ActionLines.hasEmptyLeaderboardTarget(written) { token -> resolver.resolvePlaceholders(token, player, key) }) {
                 plugin.writeLog("ActionHandler", Level.WARNING, "skipped (a leaderboard rank in it is empty): $written")
                 plugin.debugMode.tell(player, DebugFormat.note("skipped: a leaderboard rank in it is empty"))
                 continue
             }
             if (cmd.startsWith("send_message")) {
-                val message = argument(cmd, "send_message")
+                val message = ActionLines.argument(cmd, "send_message")
                 if (ClickableMessage.hasLinks(message)) {
                     player.sendMessage(clickable(player, message, sourceType, sourceID, key))
                 } else {
@@ -164,7 +162,7 @@ class ActionHandler(private val hub: DAOHub) {
                 }
                 continue
             }
-            val wait = waitTicks(cmd)
+            val wait = ActionLines.waitTicks(cmd)
             if (wait >= 0) {
                 if (wait == 0L) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "wait action without a readable time (e.g. 'wait 2s'): $cmd")
@@ -178,7 +176,7 @@ class ActionHandler(private val hub: DAOHub) {
             }
             if (cmd == "sudo" || cmd.startsWith("sudo ")) {
                 // The command as the player types it, without the slash (and with @p as their name).
-                var command = argument(parsedCommand, "sudo")
+                var command = ActionLines.argument(parsedCommand, "sudo")
                 if (command.startsWith("/")) command = command.substring(1)
                 if (command.isBlank()) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "sudo action missing argument: $cmd")
@@ -197,7 +195,7 @@ class ActionHandler(private val hub: DAOHub) {
             }
             // cooldown give|remove @p <id> [%local%]
             if (cmd == "cooldown" || cmd.startsWith("cooldown ")) {
-                val cooldown = cooldownAction(cmd)
+                val cooldown = ActionLines.cooldownAction(cmd)
                 if (cooldown == null) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "cooldown action must be 'cooldown give|remove @p <id> [%local%]': $cmd")
                 } else {
@@ -207,7 +205,7 @@ class ActionHandler(private val hub: DAOHub) {
             }
             // timer start|stop|cancel @p <id>
             if (cmd == "timer" || cmd.startsWith("timer ")) {
-                val timer = timerAction(cmd)
+                val timer = ActionLines.timerAction(cmd)
                 if (timer == null) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "timer action must be 'timer start|stop|cancel @p <id>': $cmd")
                 } else {
@@ -217,7 +215,7 @@ class ActionHandler(private val hub: DAOHub) {
             }
             // leaderboard lock|unlock|reset|end <id>: sent off the main thread, the list goes on at once.
             if (cmd == "leaderboard" || cmd.startsWith("leaderboard ")) {
-                val board = leaderboardAction(cmd)
+                val board = ActionLines.leaderboardAction(cmd)
                 if (board == null) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "leaderboard action must be 'leaderboard lock|unlock|reset|end <id>': $cmd")
                 } else if (!plugin.leaderboardActions.run(board.verb, board.id)) {
@@ -227,17 +225,17 @@ class ActionHandler(private val hub: DAOHub) {
                 continue
             }
             if (cmd.startsWith("send_actionbar")) {
-                player.sendActionBar(Utils.parseColorCodeString(argument(cmd, "send_actionbar")))
+                player.sendActionBar(Utils.parseColorCodeString(ActionLines.argument(cmd, "send_actionbar")))
                 continue
             }
             if (cmd.startsWith("send_title")) {
-                val parts = argument(cmd, "send_title").split(" -s ", limit = 2)
+                val parts = ActionLines.argument(cmd, "send_title").split(" -s ", limit = 2)
                 val subtitle = if (parts.size > 1) parts[1] else ""
                 player.sendTitle(Utils.parseColorCodeString(parts[0]), Utils.parseColorCodeString(subtitle), 10, 70, 20)
                 continue
             }
             if (cmd.startsWith("play_sound")) {
-                val parts = splitWords(cmd)
+                val parts = ActionLines.words(cmd)
                 if (parts.size < 4) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "play_sound action missing arguments: $cmd")
                     continue
@@ -249,7 +247,7 @@ class ActionHandler(private val hub: DAOHub) {
                 continue
             }
             if (cmd.startsWith("eco")) {
-                val parts = splitWords(cmd)
+                val parts = ActionLines.words(cmd)
                 if (parts.size < 5) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "eco action missing arguments: $cmd")
                     continue
@@ -294,7 +292,7 @@ class ActionHandler(private val hub: DAOHub) {
 
             // background <glyph|default>: change the open GUI's background. Not a console command.
             if (cmd == "background" || cmd.startsWith("background ")) {
-                val glyph = argument(cmd, "background").trim { it <= ' ' }
+                val glyph = ActionLines.argument(cmd, "background").trim { it <= ' ' }
                 if (glyph.isEmpty()) {
                     plugin.writeLog("ActionHandler", Level.WARNING, "background action needs a glyph id or 'default': $cmd")
                 } else if (Bukkit.isPrimaryThread()) {
@@ -314,25 +312,13 @@ class ActionHandler(private val hub: DAOHub) {
         }
     }
 
-    /** A `leaderboard` action: lock, unlock, reset or end a board (the realm's, not the player's). */
-    @JvmRecord
-    data class LeaderboardAction(val verb: String, val id: String)
-
-    /** A `timer` action: start, stop or cancel the acting player's timer. */
-    @JvmRecord
-    data class TimerAction(val verb: String, val id: String)
-
-    /** A `cooldown` action: start (give) or remove the cooldown, everywhere or only at this binding (local). */
-    @JvmRecord
-    data class CooldownAction(val give: Boolean, val id: String, val local: Boolean)
-
     /**
      * Starts or removes a cooldown. A local one belongs to the bound block or
      * NPC the actions run at, so it needs one (an interaction's actions; not a
      * GUI's). Starting runs the cooldown's start interaction, as the GUI's
      * cooldown field and `/cooldown give` do.
      */
-    private fun runCooldown(player: Player, c: CooldownAction, key: InteractionKey?) {
+    private fun runCooldown(player: Player, c: ActionLines.CooldownAction, key: InteractionKey?) {
         if (c.local && key == null) {
             plugin.writeLog("ActionHandler", Level.WARNING, "local cooldown " + c.id + " skipped: only an interaction's actions have a block / NPC to scope it to")
             plugin.debugMode.tell(player, DebugFormat.note("local cooldown skipped: no bound block / NPC here"))
@@ -402,7 +388,7 @@ class ActionHandler(private val hub: DAOHub) {
     fun mayRun(player: Player, command: String, asPlayer: Boolean, source: String): Boolean {
         val runner = if (asPlayer) "sudo" else "console"
         val who = player.name + " (" + player.uniqueId + ")" + if (player.isOp) ", an operator" else ""
-        if (if (asPlayer) isBlockedCommand(command) else isBlockedConsoleCommand(command)) {
+        if (if (asPlayer) CommandGuard.isBlockedCommand(command) else CommandGuard.isBlockedConsoleCommand(command)) {
             val message = "Blocked $runner command '$command' for $who. It is set up in $source: remove it there."
             plugin.writeLog("ActionHandler", Level.WARNING, message)
             DiscordLogger.log(DiscordLog(Level.WARNING, plugin, "AH:command-blocked", message, null))
@@ -412,7 +398,7 @@ class ActionHandler(private val hub: DAOHub) {
             NetworkStaffAlerts.publish(plugin.core.network(), warning)
             return false
         }
-        if (!asPlayer && isPermissionCommand(command)) {
+        if (!asPlayer && CommandGuard.isPermissionCommand(command)) {
             val message = "Console permission command '$command' run for $who, set up in $source."
             plugin.writeLog("ActionHandler", Level.INFO, message)
             DiscordLogger.log(DiscordLog(Level.INFO, plugin, "AH:permission-command", message, null))
@@ -420,175 +406,8 @@ class ActionHandler(private val hub: DAOHub) {
         return true
     }
 
-    companion object {
-        // TODO: move to config.yml under 'blocked-commands' key for runtime configurability
-        // Commands sudo never runs: a player with rights (an op, an admin) clicking the
-        // item would otherwise hand them out without knowing.
-        private val COMMAND_BLACKLIST = listOf(
-            // operator and permissions (as PERMISSION_COMMANDS)
-            "op", "deop", "lp", "luckperms", "lpb", "lpv", "perm", "perms", "permission", "permissions", "pex",
-            // the server itself
-            "stop", "restart", "reload", "rl", "whitelist", "save-off", "function",
-            // bans and kicks
-            "ban", "ban-ip", "pardon", "pardon-ip", "kick",
-            // game modes
-            "gamemode", "defaultgamemode", "gmc", "gms", "gma", "gmsp",
-        )
-
-        // Commands the console never runs for content: whoever may edit a GUI or an
-        // interaction would otherwise hold the server. Content may still grant
-        // permissions (PERMISSION_COMMANDS), which is logged. "wos" (wos sendall) is the
-        // release run's: content must not empty a server. "save-off" / "save-on": an
-        // unsaved live loses everything since at a crash, and a "save-on" on staging
-        // during a release snapshot breaks the copy (the agent turns saving off for it).
-        private val CONSOLE_BLACKLIST = listOf("op", "deop", "stop", "restart", "reload", "rl", "whitelist", "wos", "save-off", "save-on")
-        private val PERMISSION_COMMANDS = listOf("lp", "luckperms", "lpb", "lpv", "perm", "perms", "permission", "permissions", "pex")
-
-        /** A leaderboard token that names a player: `{leaderboard.name|uuid:<id>:<rank>}`. */
-        private val LEADERBOARD_TARGET: Pattern = Pattern.compile("\\{leaderboard\\.(?:name|uuid):[A-Za-z0-9_.:/-]+}")
-
+    private companion object {
         /** How long a clickable part of a message can be clicked. */
-        private val CLICK_LIFETIME: Duration = Duration.ofMinutes(10)
-
-        private val WAIT_TIME: Pattern = Pattern.compile("(\\d+(?:\\.\\d+)?)(ms|s|t)?")
-        private val WHITESPACE = Regex("\\s+")
-
-        /** Java's `split("\\s+")`: trailing empty parts dropped (the action lines' length checks rely on it). */
-        private fun splitWords(s: String): List<String> = s.split(WHITESPACE).dropLastWhile { it.isEmpty() }
-
-        /**
-         * Whether `written` names a player through a leaderboard rank that
-         * `resolve` fills in as empty (nobody holds it). Such an action is skipped.
-         */
-        @JvmStatic
-        fun hasEmptyLeaderboardTarget(written: String, resolve: Function<String, String?>): Boolean {
-            if (!written.contains("{leaderboard.")) return false
-            val m = LEADERBOARD_TARGET.matcher(written)
-            while (m.find()) {
-                val value = resolve.apply(m.group())
-                if (value != null && value.isBlank()) return true
-            }
-            return false
-        }
-
-        /** `leaderboard lock|unlock|reset|end <id>` as an action, or null if it isn't one. */
-        @JvmStatic
-        fun leaderboardAction(cmd: String): LeaderboardAction? {
-            val parts = splitWords(cmd.trim { it <= ' ' })
-            if (parts.size < 3 || parts[0] != "leaderboard") return null
-            val verb = parts[1].lowercase(Locale.ROOT)
-            if (verb !in setOf("lock", "unlock", "reset", "end")) return null
-            return LeaderboardAction(verb, parts[2])
-        }
-
-        /**
-         * `timer start|stop|cancel @p <id>` as an action, or null if it isn't
-         * one. The player word is ignored: it is always the acting player.
-         */
-        @JvmStatic
-        fun timerAction(cmd: String): TimerAction? {
-            val parts = splitWords(cmd.trim { it <= ' ' })
-            if (parts.size < 4 || parts[0] != "timer") return null
-            val verb = parts[1].lowercase(Locale.ROOT)
-            if (verb != "start" && verb != "stop" && verb != "cancel") return null
-            return TimerAction(verb, parts[3])
-        }
-
-        /**
-         * `cooldown give|remove @p <id> [%local%]` as an action, or null if
-         * it isn't one. The player word is ignored: it is always the acting player.
-         */
-        @JvmStatic
-        fun cooldownAction(cmd: String): CooldownAction? {
-            val parts = splitWords(cmd.trim { it <= ' ' })
-            if (parts.size < 4 || parts[0] != "cooldown") return null
-            val give = parts[1].equals("give", ignoreCase = true)
-            if (!give && !parts[1].equals("remove", ignoreCase = true)) return null
-            val local = parts.size > 4 && parts[4].equals("%local%", ignoreCase = true)
-            return CooldownAction(give, parts[3], local)
-        }
-
-        /**
-         * How long a `wait` action waits, in ticks (20 a second): `wait
-         * 500ms`, `wait 2s`, `wait 40t`; a bare number is milliseconds.
-         * At least one tick. 0 if the time can't be read, -1 if the action isn't a wait.
-         */
-        @JvmStatic
-        fun waitTicks(cmd: String): Long {
-            if (cmd != "wait" && !cmd.startsWith("wait ")) return -1
-            val time = WAIT_TIME.matcher(argument(cmd, "wait").trim { it <= ' ' }.lowercase(Locale.ROOT))
-            if (!time.matches()) return 0
-            val amount = java.lang.Double.parseDouble(time.group(1))
-            val ticks = when (time.group(2) ?: "ms") {
-                "s" -> amount * 20
-                "t" -> amount
-                else -> amount / 50
-            }
-            return if (amount <= 0) 0 else maxOf(1L, Math.round(ticks))
-        }
-
-        /**
-         * Whether `sudo` refuses a command: its name (without `/` or a
-         * `namespace:`) is on the blacklist. Only the name counts, so
-         * `shop` or `gui open` aren't caught by `op`. The command
-         * behind an `execute … run` is checked too.
-         */
-        @JvmStatic
-        fun isBlockedCommand(command: String): Boolean = isOneOf(command, COMMAND_BLACKLIST)
-
-        /** Whether a command run by the console is refused: operator rights and the server itself. */
-        @JvmStatic
-        fun isBlockedConsoleCommand(command: String): Boolean = isOneOf(command, CONSOLE_BLACKLIST)
-
-        /** Whether the command changes permissions (LuckPerms and the like). */
-        @JvmStatic
-        fun isPermissionCommand(command: String): Boolean = isOneOf(command, PERMISSION_COMMANDS)
-
-        /**
-         * Whether the command word, or the word after any `run` anywhere in the line (quoted or
-         * not, so an `execute … run` can't hide one behind a quoted `" run "`), is one of
-         * names, each without a leading `/` or a `namespace:`. Words are split at control
-         * characters and Unicode spaces. A rare harmless line (`say run op`) is caught too.
-         * The API's console has the same rule (api/internal/servers/blacklist.go): keep them in step.
-         */
-        private fun isOneOf(command: String, names: List<String>): Boolean {
-            val words = words(command)
-            words.removeIf { it == "/" } // a bare "/" is no word: in "/ op x" the command word is "op"
-            for (i in words.indices) {
-                if (i > 0 && commandName(words[i - 1]) != "run") continue
-                if (names.contains(commandName(words[i]))) return true
-            }
-            return false
-        }
-
-        /** A word as a command name: lower case, without one leading `/` or a `namespace:`. */
-        private fun commandName(word: String): String {
-            var name = word.lowercase(Locale.ROOT)
-            if (name.startsWith("/")) name = name.substring(1)
-            return name.substring(name.lastIndexOf(':') + 1)
-        }
-
-        /** The words of a line, split at control characters and every kind of Unicode space. */
-        private fun words(line: String): MutableList<String> {
-            val out = ArrayList<String>()
-            val word = StringBuilder()
-            line.codePoints().forEach { c ->
-                if (Character.isISOControl(c) || Character.isWhitespace(c) || Character.isSpaceChar(c)) {
-                    if (word.isNotEmpty()) {
-                        out.add(word.toString())
-                        word.setLength(0)
-                    }
-                } else {
-                    word.appendCodePoint(c)
-                }
-            }
-            if (word.isNotEmpty()) out.add(word.toString())
-            return out
-        }
-
-        /** What follows the action's keyword (`"send_message &aHi"` → `"&aHi"`). */
-        @JvmStatic
-        fun argument(cmd: String, keyword: String): String =
-            if (cmd.length > keyword.length) cmd.substring(keyword.length).trimStart { Character.isWhitespace(it) } else ""
+        val CLICK_LIFETIME: Duration = Duration.ofMinutes(10)
     }
 }
