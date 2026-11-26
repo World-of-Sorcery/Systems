@@ -355,11 +355,15 @@ public class GUIManager implements Listener {
         }
     }
 
+    /** Whether an inventory with this holder is one of our screens: a GUI or its confirm screen (not judged by its title). */
+    static boolean isGuiScreen(@Nullable InventoryHolder holder) {
+        return holder instanceof GUIHolder || holder instanceof GUIClickHandler.ConfirmHolder;
+    }
+
     /** Nothing can be dragged into a GUI or its confirm screen. */
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        InventoryHolder holder = event.getInventory().getHolder();
-        if (holder instanceof GUIHolder || holder instanceof GUIClickHandler.ConfirmHolder) event.setCancelled(true);
+        if (isGuiScreen(event.getInventory().getHolder())) event.setCancelled(true);
     }
 
     @EventHandler
