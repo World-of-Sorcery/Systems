@@ -2,59 +2,40 @@ package me.hektortm.wossystems.text
 
 enum class Icons(val icon: String) {
 
-    MYTHIC(""),
-    ANCIENT(""),
-    LEGENDARY(""),
-    EPIC(""),
-    RARE(""),
-    UNCOMMON(""),
-    COMMON(""),
+    MYTHIC("\uE000"),
+    ANCIENT("\uE001"),
+    LEGENDARY("\uE002"),
+    EPIC("\uE003"),
+    RARE("\uE004"),
+    UNCOMMON("\uE005"),
+    COMMON("\uE006"),
 
-    INGREDIENT(""),
-    COLLECTABLE(""),
-    POTION(""),
-    BOUND(""),
-    FOOD(""),
-    QUEST(""),
-    WEARABLE(""),
-    MAGIC(""),
-    SIGNED_BY(""),
-    TIME(""),
+    INGREDIENT("\uE100"),
+    COLLECTABLE("\uE101"),
+    POTION("\uE102"),
+    BOUND("\uE103"),
+    FOOD("\uE104"),
+    QUEST("\uE105"),
+    WEARABLE("\uE106"),
+    MAGIC("\uE107"),
+    SIGNED_BY("\uE108"),
+    TIME("\uE109"),
 
-    MAGIC_CHARM(""),
-    MAGIC_HEX(""),
-    MAGIC_CURSE(""),
-    MAGIC_DARK(""),
-    MAGIC_SINISTER(""),
-    MAGIC_UTILITY(""),
-    MAGIC_DEFENSE(""),
-    MAGIC_COMBAT(""),
+    MAGIC_CHARM("\uE200"),
+    MAGIC_HEX("\uE201"),
+    MAGIC_CURSE("\uE202"),
+    MAGIC_DARK("\uE203"),
+    MAGIC_SINISTER("\uE204"),
+    MAGIC_UTILITY("\uE205"),
+    MAGIC_DEFENSE("\uE206"),
+    MAGIC_COMBAT("\uE207"),
 
-    RANK_HEADSTAFF(""),
-    RANK_SR(""),
-    RANK_STAFF(""),
-    RANK_JR(""),
-    RANK_DEV(""),
-    RANK_MOD(""),
+    RANK_HEADSTAFF("\uE300"),
+    RANK_SR("\uE301"),
+    RANK_STAFF("\uE302"),
+    RANK_JR("\uE303"),
+    RANK_DEV("\uE304"),
+    RANK_MOD("\uE305"),
 
-    BANNER("");
-
-    companion object {
-        @JvmStatic
-        fun getIconByName(name: String?): String? {
-            if (name.isNullOrEmpty()) {
-                return null
-            }
-
-            val trimmedName = name.trim()
-
-            for (icon in entries) {
-                if (icon.name.equals(trimmedName, ignoreCase = true)) {
-                    return icon.icon
-                }
-            }
-
-            return null
-        }
-    }
+    BANNER("\uE600"),
 }

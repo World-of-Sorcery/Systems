@@ -6,16 +6,18 @@ import org.bukkit.scheduler.BukkitRunnable
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
+/** Once a day at 00:00 server time: clears the daily stats and daily unlockables. */
 class DailyReset(private val hub: DAOHub) {
 
     fun startResetTimer() {
 
-        // Calculate the delay until the next 12:00
+        // Delay until the next midnight (00:00, server time)
         val now = LocalDateTime.now()
         var nextRun = now.withHour(0).withMinute(0).withSecond(0).withNano(0)
 
         if (!now.isBefore(nextRun)) {
-            // If it's already past 12:00 today → schedule for tomorrow
+            // Today's midnight is never ahead of now, so the next one is tomorrow's
+            // (the period counts ticks, so the run drifts later while the server lags)
             nextRun = nextRun.plusDays(1)
         }
 
