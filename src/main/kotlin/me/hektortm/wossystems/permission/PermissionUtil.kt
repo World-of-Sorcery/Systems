@@ -64,14 +64,12 @@ object PermissionUtil {
      * sending any message on failure.
      *
      * @param sender     the command sender to check
-     * @param permission the required permission
+     * @param permission the required permission, or `null` for no restriction
      * @return `true` if the sender is permitted
      */
     @JvmStatic
     fun hasPermissionNoMsg(sender: CommandSender, permission: Permissions?): Boolean =
-        // A Java caller (CosmeticCommand) may pass a sub-command's null permission; the Java
-        // version threw there too.
-        sender.hasPermission(permission!!.permission)
+        permission == null || sender.hasPermission(permission.permission)
 
     /**
      * Returns `true` if the sender holds *at least one* of the
@@ -82,12 +80,6 @@ object PermissionUtil {
      * @return `true` if any permission is held
      */
     @JvmStatic
-    fun hasAnyPermission(sender: CommandSender, vararg permissions: Permissions): Boolean {
-        for (perm in permissions) {
-            if (sender.hasPermission(perm.permission)) {
-                return true
-            }
-        }
-        return false
-    }
+    fun hasAnyPermission(sender: CommandSender, vararg permissions: Permissions): Boolean =
+        permissions.any { sender.hasPermission(it.permission) }
 }
