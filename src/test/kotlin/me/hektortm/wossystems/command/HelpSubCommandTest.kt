@@ -5,8 +5,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.bukkit.command.CommandSender
 import org.junit.jupiter.api.Test
 
-/** Unit tests for [HelpUtil]: which sub-commands a help message lists. */
-class HelpUtilTest {
+/** Unit tests for [HelpSubCommand]: which sub-commands a help message lists. */
+class HelpSubCommandTest {
 
     private fun sub(subName: String, subPermission: Permissions?): SubCommand =
         object : SubCommand() {
@@ -22,7 +22,7 @@ class HelpUtilTest {
             sub("npcbind", Permissions.INTER_BIND),
         )
 
-        assertThat(HelpUtil.visibleNames(subs) { true }).containsExactly("bind", "npcbind")
+        assertThat(HelpSubCommand.visibleNames(subs) { true }).containsExactly("bind", "npcbind")
     }
 
     @Test
@@ -32,7 +32,7 @@ class HelpUtilTest {
             sub("playerview", Permissions.GUI_PLAYERVIEW),
         )
 
-        assertThat(HelpUtil.visibleNames(subs) { false }).containsExactly("open")
+        assertThat(HelpSubCommand.visibleNames(subs) { false }).containsExactly("open")
     }
 
     @Test
@@ -40,6 +40,6 @@ class HelpUtilTest {
         val view = sub("playerview", Permissions.GUI_PLAYERVIEW)
         val subs = listOf(view, view, sub("help", null))
 
-        assertThat(HelpUtil.visibleNames(subs) { true }).containsExactly("playerview")
+        assertThat(HelpSubCommand.visibleNames(subs) { true }).containsExactly("playerview")
     }
 }

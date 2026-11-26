@@ -1,11 +1,10 @@
 package me.hektortm.wossystems.systems.chat.cmd
 
-import me.hektortm.wossystems.command.HelpUtil
+import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
-import me.hektortm.wossystems.systems.chat.cmd.sub.nick.Help
 import me.hektortm.wossystems.systems.chat.cmd.sub.nick.Request
 import me.hektortm.wossystems.systems.chat.cmd.sub.nick.Requests
 import me.hektortm.wossystems.systems.chat.cmd.sub.nick.Reserve
@@ -16,26 +15,24 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import java.util.Locale
 
-/** `/nick requests|request|reserve|unreserve|help`. */
+/** `/nick requests|request|reserve|unreserve|help`; without a sub-command it shows the help. */
 class NicknameCommand : CommandExecutor, TabCompleter {
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
-
-    @JvmField
-    val permCmds: MutableMap<Permissions, String> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
+    private val help: SubCommand
 
     init {
         subCommands["requests"] = Requests()
         subCommands["request"] = Request()
         subCommands["reserve"] = Reserve()
         subCommands["unreserve"] = Unreserve()
-        for (subCommand in subCommands.values) permCmds[subCommand.permission!!] = subCommand.name
-        permCmds[Permissions.NICK_RESET] = "reset"
-        subCommands["help"] = Help(this)
+        // The reset line is a request of its own ("/nick request reset"), listed for who may ask it.
+        help = HelpSubCommand(subCommands.values, "nicknames", mapOf(Permissions.NICK_RESET to "reset"))
+        subCommands["help"] = help
     }
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
         if (args.isEmpty()) {
-            HelpUtil.sendHelp(permCmds, sender, "nicknames")
+            help.execute(sender, args)
             return true
         }
         val subCommandName = args[0].lowercase(Locale.ROOT)

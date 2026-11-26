@@ -3,6 +3,7 @@ package me.hektortm.wossystems.systems.chat
 import me.hektortm.wosCore.LangManager
 import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.WoSCore
+import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -89,13 +90,19 @@ class NicknameManager(private val hub: DAOHub) {
 
     fun getNickname(player: OfflinePlayer): String? = hub.nicknameDAO.getNickname(player.uniqueId)
 
+    /** Looks the name up off the main thread (a blocking API read) and answers on it. */
     fun getRealNameOrNickname(sender: CommandSender, input: String) {
-        val result = hub.nicknameDAO.getRealNameOrNickname(input)
-        if (result == null || result == input) {
-            Utils.error(sender, "nicknames", "error.realname-invalid")
-        } else {
-            Utils.successMsg2Values(sender, "nicknames", "realname.success.username", "%result%", result, "%input%", input.replace("_", " "))
-        }
+        val plugin = WoSSystems.getPlugin(WoSSystems::class.java)
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
+            val result = hub.nicknameDAO.getRealNameOrNickname(input)
+            Bukkit.getScheduler().runTask(plugin, Runnable {
+                if (result == null || result == input) {
+                    Utils.error(sender, "nicknames", "error.realname-invalid")
+                } else {
+                    Utils.successMsg2Values(sender, "nicknames", "realname.success.username", "%result%", result, "%input%", input.replace("_", " "))
+                }
+            })
+        })
     }
 
     fun requestNicknameChange(player: OfflinePlayer, nickname: String) {
@@ -105,8 +112,9 @@ class NicknameManager(private val hub: DAOHub) {
         Bukkit.getLogger().info("Nickname request submitted for " + player.name + ": " + nickname)
     }
 
+    /** Applies the request this manager holds for the player (no API read on the main thread). */
     fun approveNicknameChange(uuid: UUID) {
-        hub.nicknameDAO.approveNicknameChange(uuid)
+        hub.nicknameDAO.approveNicknameChange(uuid, nickRequests[uuid])
         nickRequests.remove(uuid)
         Bukkit.getLogger().info("Nickname approved for " + Bukkit.getOfflinePlayer(uuid).name)
     }
@@ -131,8 +139,6 @@ class NicknameManager(private val hub: DAOHub) {
         reservedNicks.remove(uuid)
         hub.nicknameDAO.unreserveNickname(uuid)
     }
-
-    fun isNicknameReserved(nickname: String): Boolean = hub.nicknameDAO.isNicknameReserved(nickname)
 
     fun getNickRequests(): Map<UUID, String> = Collections.unmodifiableMap(nickRequests)
 }

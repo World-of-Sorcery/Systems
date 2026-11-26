@@ -18,8 +18,8 @@ import java.util.logging.Logger
  * API also keeps the history), pending change requests awaiting staff review,
  * and nicknames reserved for a specific player.
  *
- * Request/reservation lookups are rare staff commands, so they read the API
- * directly (blocking) instead of being cached.
+ * The lists of requests and reservations are read once at start ([NicknameManager] keeps them);
+ * every read here blocks, so call them off the main thread or at enable.
  */
 class NicknameDAO(s: ApiServices) {
     private val api: WosApi = s.api
@@ -63,9 +63,9 @@ class NicknameDAO(s: ApiServices) {
         writer.put("/v1/server/nick-requests/$uuid", body("nickname", nickname))
     }
 
-    /** Applies the pending request (or reset) and removes it. */
-    fun approveNicknameChange(uuid: UUID) {
-        val requested = getNickRequests()[uuid] ?: return
+    /** Applies the pending request `requested` (or a reset) and removes it; `null` (no request): nothing. */
+    fun approveNicknameChange(uuid: UUID, requested: String?) {
+        if (requested == null) return
         if ("reset".equals(requested, ignoreCase = true)) resetNickname(uuid) else saveNickname(uuid, null, requested)
         writer.delete("/v1/server/nick-requests/$uuid")
     }
@@ -86,8 +86,6 @@ class NicknameDAO(s: ApiServices) {
     fun unreserveNickname(uuid: UUID) {
         writer.delete("/v1/server/reserved-nicks/$uuid")
     }
-
-    fun isNicknameReserved(nickname: String): Boolean = getReservedNicknames().values.any { it.equals(nickname, ignoreCase = true) }
 
     /** Reservations, `uuid → nickname`. */
     fun getReservedNicknames(): Map<UUID, String> = uuidMap("/v1/server/reserved-nicks")
