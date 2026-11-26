@@ -82,10 +82,10 @@ class MailItems(private val hub: DAOHub, private val log: Logger) {
             val head = ItemStack(Material.PLAYER_HEAD)
             head.editMeta(SkullMeta::class.java) { meta ->
                 if (parsed is GuiRules.Owner) {
-                    meta.playerProfile = Bukkit.createProfile(parsed.name())
+                    meta.playerProfile = Bukkit.createProfile(parsed.name)
                 } else if (parsed is GuiRules.Texture) {
-                    val profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(parsed.value().toByteArray(StandardCharsets.UTF_8)))
-                    profile.setProperty(ProfileProperty("textures", parsed.value()))
+                    val profile = Bukkit.createProfile(UUID.nameUUIDFromBytes(parsed.value.toByteArray(StandardCharsets.UTF_8)))
+                    profile.setProperty(ProfileProperty("textures", parsed.value))
                     meta.playerProfile = profile
                 }
             }

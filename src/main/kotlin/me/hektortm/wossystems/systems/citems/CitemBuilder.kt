@@ -97,7 +97,7 @@ object CitemBuilder {
         // sprites as <ns>:tooltip/<name>_background and _frame.
         val tooltip = CitemRules.tooltipStyle(data)
         if (tooltip != null) {
-            meta.tooltipStyle = NamespacedKey(tooltip.namespace(), tooltip.path())
+            meta.tooltipStyle = NamespacedKey(tooltip.namespace, tooltip.path)
         } else if (data.has("tooltip") && data.get("tooltip").isJsonPrimitive && data.get("tooltip").asString.isNotBlank()) {
             Bukkit.getLogger().warning("[CitemBuilder] " + id + ": invalid tooltip style '" + data.get("tooltip").asString + "', ignored")
         }
