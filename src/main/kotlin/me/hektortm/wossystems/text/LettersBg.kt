@@ -78,4 +78,20 @@ enum class LettersBg(val letter: String) {
     CALENDER("\uE568"),
 
     NEGATIVE_SPACE("\uF001"),
+    ;
+
+    companion object {
+        /** The boxed glyph of an ASCII letter or digit, a space or a colon; null for anything else. */
+        @JvmStatic
+        fun glyphOf(c: Char): LettersBg? = when {
+            Character.isLetter(c) -> BY_NAME[c.toString()]
+            c in '0'..'9' -> DIGITS[c - '0']
+            c == ' ' -> SPACE
+            c == ':' -> COLON
+            else -> null
+        }
+
+        private val BY_NAME: Map<String, LettersBg> = entries.associateBy { it.name }
+        private val DIGITS = listOf(ZERO, ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE)
+    }
 }

@@ -6,7 +6,7 @@ import me.hektortm.wossystems.text.LettersBg.BORDER_RIGHT
 import me.hektortm.wossystems.text.LettersBg.NEGATIVE_SPACE
 import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import net.kyori.adventure.text.format.ShadowColor
 import org.bukkit.entity.Player
 import java.util.UUID
 import java.util.regex.Matcher
@@ -40,20 +40,13 @@ class RegionBossBar {
         val borderLeft = BORDER_LEFT.letter + NEGATIVE_SPACE.letter
         val borderRight = BORDER_RIGHT.letter
 
-        val title = String.format("$borderLeft%s$borderRight", formattedName)
-
-        val rawJson = String.format(
-            """
-            [
-                {"text":"%s", "shadow_color":0}
-            ]
-            """.trimIndent() + "\n",
-            title,
-        )
-
-        val component = GsonComponentSerializer.gson().deserialize(rawJson)
-        bossBar.name(component)
+        val title = borderLeft + formattedName + borderRight
+        // A component, not JSON: a quote or backslash in a region name broke the JSON text
+        bossBar.name(Component.text(title).shadowColor(ShadowColor.shadowColor(0)))
     }
+
+    /** The player's bar, for tests. */
+    fun bar(p: Player): BossBar? = bossbars[p.uniqueId]
 
     fun removeBossBar(p: Player) {
         bossbars.remove(p.uniqueId)?.removeViewer(p)
@@ -94,29 +87,7 @@ class RegionBossBar {
                 continue
             }
 
-            val letterEnum: LettersBg? = when {
-                Character.isLetter(c) -> try {
-                    LettersBg.valueOf(c.toString())
-                } catch (ignored: IllegalArgumentException) {
-                    null
-                }
-                Character.isDigit(c) -> when (c) {
-                    '0' -> LettersBg.ZERO
-                    '1' -> LettersBg.ONE
-                    '2' -> LettersBg.TWO
-                    '3' -> LettersBg.THREE
-                    '4' -> LettersBg.FOUR
-                    '5' -> LettersBg.FIVE
-                    '6' -> LettersBg.SIX
-                    '7' -> LettersBg.SEVEN
-                    '8' -> LettersBg.EIGHT
-                    '9' -> LettersBg.NINE
-                    else -> null
-                }
-                c == ' ' -> LettersBg.SPACE
-                c == ':' -> LettersBg.COLON
-                else -> null
-            }
+            val letterEnum = LettersBg.glyphOf(c)
 
             if (letterEnum != null) {
                 result.append(currentFormat).append(letterEnum.letter).append(NEGATIVE_SPACE.letter)

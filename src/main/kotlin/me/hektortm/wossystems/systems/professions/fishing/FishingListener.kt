@@ -4,7 +4,6 @@ import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.interactions.InteractionManager
 import me.hektortm.wossystems.systems.quests.QuestHooks
-import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Item
 import org.bukkit.entity.Player
@@ -12,7 +11,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.inventory.ItemStack
-import java.util.Random
+import java.util.concurrent.ThreadLocalRandom
 
 class FishingListener(private val hub: DAOHub) : Listener {
 
@@ -47,7 +46,7 @@ class FishingListener(private val hub: DAOHub) : Listener {
             QuestHooks.report(player, "fishing", "caught", mapOf("fish" to fishingItem.id))
             interactionManager.triggerInteraction(fishingItem.interaction, player, null)
         } catch (e: Exception) {
-            Bukkit.getLogger().severe("[" + player.name + "] Error while fishing: " + e.message)
+            plugin.logger.severe("[" + player.name + "] Error while fishing: " + e.message)
         }
     }
 
@@ -58,7 +57,7 @@ class FishingListener(private val hub: DAOHub) : Listener {
     }
 
     private fun getRandomRarity(): String {
-        val chance = Random().nextFloat(100f)
+        val chance = ThreadLocalRandom.current().nextFloat(100f)
         return when {
             chance < 50 -> "COMMON" // 50% chance (0-49.999...)
             chance < 80 -> "UNCOMMON" // 30% chance (50-79.999...)

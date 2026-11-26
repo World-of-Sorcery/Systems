@@ -159,33 +159,7 @@ class BossBarManager {
             run.setLength(0)
         }
 
-        /** The boxed glyph of a letter, digit, space or colon; any other character as it is. */
-        private fun glyph(c: Char): String {
-            val letter: LettersBg? = when {
-                Character.isLetter(c) -> try {
-                    LettersBg.valueOf(c.toString())
-                } catch (ignored: IllegalArgumentException) {
-                    null // a letter the font has no box for: drawn as it is
-                }
-                Character.isDigit(c) -> when (c) {
-                    '0' -> LettersBg.ZERO
-                    '1' -> LettersBg.ONE
-                    '2' -> LettersBg.TWO
-                    '3' -> LettersBg.THREE
-                    '4' -> LettersBg.FOUR
-                    '5' -> LettersBg.FIVE
-                    '6' -> LettersBg.SIX
-                    '7' -> LettersBg.SEVEN
-                    '8' -> LettersBg.EIGHT
-                    '9' -> LettersBg.NINE
-                    else -> null
-                }
-                c == ' ' -> LettersBg.SPACE
-                c == ':' -> LettersBg.COLON
-                c == '|' -> LettersBg.PIPE
-                else -> null
-            }
-            return letter?.letter ?: c.toString()
-        }
+        /** The boxed glyph of a letter, digit, space, colon or pipe; any other character as it is. */
+        private fun glyph(c: Char): String = (LettersBg.glyphOf(c) ?: if (c == '|') LettersBg.PIPE else null)?.letter ?: c.toString()
     }
 }
