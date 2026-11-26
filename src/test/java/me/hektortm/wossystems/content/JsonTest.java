@@ -20,6 +20,25 @@ class JsonTest {
         assertThat(Json.integer(o, "a", 7)).isEqualTo(7);
     }
 
+    /** Every helper gives its default for a missing key and for an explicit JSON null alike. */
+    @Test
+    void everyHelperTreatsMissingAndNullAsItsDefault() {
+        JsonObject o = obj("{\"n\":null}");
+        for (String key : new String[]{"n", "missing"}) {
+            assertThat(Json.field(o, key)).as(key).isNull();
+            assertThat(Json.str(o, key)).as(key).isNull();
+            assertThat(Json.str(o, key, "fb")).as(key).isEqualTo("fb");
+            String noFallback = null;
+            assertThat(Json.str(o, key, noFallback)).as(key).isNull();
+            assertThat(Json.integer(o, key, 3)).as(key).isEqualTo(3);
+            assertThat(Json.lng(o, key, 4L)).as(key).isEqualTo(4L);
+            assertThat(Json.bool(o, key, true)).as(key).isTrue();
+            assertThat(Json.strings(o, key)).as(key).isEmpty();
+            assertThat(Json.array(o, key)).as(key).isEmpty();
+            assertThat(Json.object(o, key).size()).as(key).isZero();
+        }
+    }
+
     @Test
     void nonPrimitivesComeBackAsJsonText() {
         JsonObject o = obj("{\"data\":{\"material\":\"STONE\"},\"lore\":[\"a\",\"b\"]}");
