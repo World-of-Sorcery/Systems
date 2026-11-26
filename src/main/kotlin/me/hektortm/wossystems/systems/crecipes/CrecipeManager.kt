@@ -12,6 +12,7 @@ import me.hektortm.wossystems.systems.quests.QuestHooks
 import org.bukkit.Bukkit
 import org.bukkit.Keyed
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.Recipe
@@ -41,6 +42,13 @@ class CrecipeManager(private val hub: DAOHub) {
     @Volatile
     private var cooking: List<Crecipe> = listOf()
 
+    /**
+     * The book entries whose recipe has conditions: only these can change for a player between two
+     * registrations, so the timer checks only these. Made anew on every registration (every reload).
+     */
+    @Volatile
+    private var conditionalBook: Map<NamespacedKey, Crecipe> = mapOf()
+
     init {
         // A changed custom item changes what a recipe shows and gives, so both lists lead to a new registration.
         hub.crecipeDAO.onChange { queueSync() }
@@ -50,7 +58,7 @@ class CrecipeManager(private val hub: DAOHub) {
     /** Registers the recipes and starts keeping the players' recipe books up to date. Main thread. */
     fun start() {
         sync()
-        Bukkit.getScheduler().runTaskTimer(plugin, Runnable { refreshBooks() }, BOOK_PERIOD_TICKS, BOOK_PERIOD_TICKS)
+        Bukkit.getScheduler().runTaskTimer(plugin, Runnable { refreshConditionalBooks() }, BOOK_PERIOD_TICKS, BOOK_PERIOD_TICKS)
     }
 
     /** Takes every custom recipe off the server again (the plugin is stopping). */
@@ -94,6 +102,7 @@ class CrecipeManager(private val hub: DAOHub) {
         crafting = craft
         smithing = smith
         cooking = cook
+        conditionalBook = registry.bookEntries().filterValues { hasConditions(it) }
         refreshBooks()
     }
 
@@ -113,14 +122,17 @@ class CrecipeManager(private val hub: DAOHub) {
 
     /** The crafting recipe a grid holds (9 slots: a table or a crafter, 4: the inventory grid), or null. */
     fun matchCrafting(matrix: Array<ItemStack?>): Crecipe? {
-        if (matrix.size != 9 && matrix.size != 4) return null
-        return CrecipeRules.findCrafting(crafting, keys(*matrix), if (matrix.size == 9) 3 else 2)
+        val recipes = crafting
+        if (recipes.isEmpty() || matrix.size != 9 && matrix.size != 4) return null // cheapest first: no custom crafting recipe at all
+        return CrecipeRules.findCrafting(recipes, keys(*matrix), if (matrix.size == 9) 3 else 2)
     }
 
     /** The smithing recipe for what lies in the three slots, or null. */
     fun matchSmithing(template: ItemStack?, base: ItemStack?, addition: ItemStack?): Crecipe? {
+        val recipes = smithing
+        if (recipes.isEmpty()) return null
         val inputs = keys(template, base, addition)
-        return smithing.firstOrNull { CrecipeRules.matchesSmithing(it.slots, inputs) }
+        return recipes.firstOrNull { CrecipeRules.matchesSmithing(it.slots, inputs) }
     }
 
     /** Whether the server recipe is one of ours. */
@@ -212,11 +224,20 @@ class CrecipeManager(private val hub: DAOHub) {
     }
 
     fun refreshBook(player: Player) {
-        for ((key, recipe) in registry.bookEntries()) {
-            val wanted = allowed(player, recipe)
-            if (wanted == player.hasDiscoveredRecipe(key)) continue
-            if (wanted) player.discoverRecipe(key) else player.undiscoverRecipe(key)
-        }
+        refreshBook(player, registry.bookEntries())
+    }
+
+    /** The timer: only the entries with conditions can have changed; nothing to do while no recipe has any. */
+    private fun refreshConditionalBooks() {
+        val entries = conditionalBook
+        if (entries.isEmpty()) return
+        for (player in Bukkit.getOnlinePlayers()) refreshBook(player, entries)
+    }
+
+    private fun refreshBook(player: Player, entries: Map<NamespacedKey, Crecipe>) {
+        val update = CrecipeRules.bookUpdate(entries.keys, { allowed(player, entries.getValue(it)) }, { player.hasDiscoveredRecipe(it) })
+        for (key in update.discover) player.discoverRecipe(key)
+        for (key in update.undiscover) player.undiscoverRecipe(key)
     }
 
     companion object {

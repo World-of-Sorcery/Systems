@@ -194,6 +194,27 @@ object CrecipeRules {
 
     private fun sorted(keys: Set<String>): String = keys.sorted().joinToString(",")
 
+    // ── the recipe book ────────────────────────────────────────────────────────
+
+    /** What a player's recipe book needs: entries to add and entries to take out. */
+    data class BookUpdate<K>(val discover: List<K>, val undiscover: List<K>) {
+        val isEmpty: Boolean
+            get() = discover.isEmpty() && undiscover.isEmpty()
+    }
+
+    /** The entries whose wanted state differs from what the player's book holds; the others are left alone. */
+    @JvmStatic
+    fun <K> bookUpdate(entries: Collection<K>, wanted: (K) -> Boolean, discovered: (K) -> Boolean): BookUpdate<K> {
+        val discover = ArrayList<K>()
+        val undiscover = ArrayList<K>()
+        for (key in entries) {
+            val want = wanted(key)
+            if (want == discovered(key)) continue
+            if (want) discover.add(key) else undiscover.add(key)
+        }
+        return BookUpdate(discover, undiscover)
+    }
+
     // ── keys, commands, numbers ────────────────────────────────────────────────
 
     /**
