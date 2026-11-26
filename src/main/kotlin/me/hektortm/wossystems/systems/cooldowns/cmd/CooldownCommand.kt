@@ -1,13 +1,12 @@
 package me.hektortm.wossystems.systems.cooldowns.cmd
 
 import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.PermissionUtil
-import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.cooldowns.cmd.sub.Give
-import me.hektortm.wossystems.systems.cooldowns.cmd.sub.Help
 import me.hektortm.wossystems.systems.cooldowns.cmd.sub.Remove
 import me.hektortm.wossystems.systems.cooldowns.cmd.sub.View
 import org.bukkit.command.Command
@@ -18,21 +17,13 @@ import java.util.Locale
 
 class CooldownCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
 
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
-
-    @JvmField
-    val permCmds: MutableMap<Permissions, String> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
         subCommands["give"] = Give(hub)
         subCommands["remove"] = Remove(hub)
         subCommands["view"] = View(hub)
-
-        for (subCommand in subCommands.values) {
-            permCmds[subCommand.permission!!] = subCommand.name
-        }
-
-        subCommands["help"] = Help(this)
+        subCommands["help"] = HelpSubCommand(subCommands.values, "cooldowns")
     }
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {

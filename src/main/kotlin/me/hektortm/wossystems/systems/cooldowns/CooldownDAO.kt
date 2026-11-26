@@ -124,27 +124,37 @@ class CooldownDAO(s: ApiServices) {
      * the caller can fire their end interactions. Pure in-memory scan.
      */
     fun expireDue(online: Iterable<Player>): List<Expired> {
-        val out = ArrayList<Expired>()
+        val now = System.currentTimeMillis()
+        var out: MutableList<Expired>? = null
         for (p in online) {
             val s = sessions.get(p.uniqueId) ?: continue
-            out.addAll(collectExpired(s, s.cooldowns, false))
-            out.addAll(collectExpired(s, s.localCooldowns, true))
+            if (s.cooldowns.isEmpty() && s.localCooldowns.isEmpty()) continue // most players: nothing running
+            for (list in listOf(collectExpired(s, s.cooldowns, false, now), collectExpired(s, s.localCooldowns, true, now))) {
+                if (list.isEmpty()) continue
+                if (out == null) out = ArrayList()
+                out.addAll(list)
+            }
         }
-        return out
+        return out ?: emptyList()
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────────
 
-    private fun collectExpired(s: PlayerSession, running: MutableMap<String, Instant>, local: Boolean): List<Expired> {
-        val out = ArrayList<Expired>()
-        val it = running.entries.iterator()
-        while (it.hasNext()) {
-            val e = it.next()
-            val id = if (local) e.key.substring(0, e.key.indexOf('\u0000')) else e.key
-            if (remainingSeconds(e.value, id) > 0) continue
-            it.remove()
+    /** Removes the run-out entries of `running` (and their saved rows) and returns them. */
+    private fun collectExpired(
+        s: PlayerSession,
+        running: MutableMap<String, Instant>,
+        local: Boolean,
+        now: Long = System.currentTimeMillis(),
+    ): List<Expired> {
+        val due = CooldownRules.dueKeys(running, local, now) { getCooldownDuration(it) }
+        if (due.isEmpty()) return emptyList()
+        val out = ArrayList<Expired>(due.size)
+        for (key in due) {
+            if (running.remove(key) == null) continue // removed meanwhile (given or taken again)
+            val id = CooldownRules.cooldownId(key, local)
             if (local) {
-                writer.delete(localPath(s.uuid(), id, e.key.substring(id.length + 1)))
+                writer.delete(localPath(s.uuid(), id, key.substring(id.length + 1)))
             } else {
                 writer.delete(path(s.uuid(), id))
             }
@@ -153,10 +163,8 @@ class CooldownDAO(s: ApiServices) {
         return out
     }
 
-    private fun remainingSeconds(start: Instant, id: String): Long {
-        val elapsed = (System.currentTimeMillis() - start.toEpochMilli()) / 1000
-        return getCooldownDuration(id) - elapsed
-    }
+    private fun remainingSeconds(start: Instant, id: String): Long =
+        CooldownRules.remainingSeconds(start, getCooldownDuration(id), System.currentTimeMillis())
 
     private companion object {
         fun path(uuid: UUID, id: String): String = "/v1/players/" + uuid + "/cooldowns/" + seg(id)

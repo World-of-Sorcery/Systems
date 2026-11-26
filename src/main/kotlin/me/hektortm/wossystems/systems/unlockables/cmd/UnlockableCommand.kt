@@ -1,12 +1,11 @@
 package me.hektortm.wossystems.systems.unlockables.cmd
 
+import me.hektortm.wossystems.command.HelpSubCommand
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.PermissionUtil
-import me.hektortm.wossystems.systems.unlockables.cmd.sub.GiveCommand
-import me.hektortm.wossystems.systems.unlockables.cmd.sub.HelpCommand
-import me.hektortm.wossystems.systems.unlockables.cmd.sub.TakeCommand
+import me.hektortm.wossystems.systems.unlockables.cmd.sub.GrantCommand
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -15,12 +14,12 @@ import java.util.Locale
 
 class UnlockableCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
 
-    private val subCommands: MutableMap<String, SubCommand> = HashMap()
+    private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
-        register(GiveCommand(hub))
-        register(TakeCommand(hub))
-        register(HelpCommand())
+        register(GrantCommand(hub, give = true))
+        register(GrantCommand(hub, give = false))
+        register(HelpSubCommand(subCommands.values, "unlockables"))
     }
 
     private fun register(cmd: SubCommand) {
