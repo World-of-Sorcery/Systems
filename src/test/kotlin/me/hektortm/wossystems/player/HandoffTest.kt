@@ -46,7 +46,7 @@ class HandoffTest {
             { leavingSave(it) }, worker, { clock.nanos() }, { clock.sleep(it) }, LOG,
         )
 
-    private fun handoff(reclaims: Handoff.Scheduler): Handoff =
+    private fun handoff(reclaims: ReclaimScheduler): Handoff =
         Handoff(
             leases, bus, frozen, { AsyncWriteQueue.barrier() }, { sessions.contains(it) },
             { leavingSave(it) }, worker, reclaims, { clock.nanos() }, { clock.sleep(it) }, LOG,
@@ -225,7 +225,7 @@ class HandoffTest {
         val inTake = CountDownLatch(1)
         val finishTake = CountDownLatch(1)
         val h = Handoff(
-            object : Handoff.Leases {
+            object : Leases {
                 override fun take(uuid: UUID): String {
                     inTake.countDown()
                     finishTake.await(5, TimeUnit.SECONDS) // a slow POST
@@ -319,8 +319,8 @@ class HandoffTest {
             409, "lease_held",
             "POST /v1/players/$PLAYER/lease -> 409 (the player is held by server hub-1)",
         )
-        assertThat(Handoff.ApiLeases.holderOf(conflict)).isEqualTo("hub-1")
-        assertThat(Handoff.ApiLeases.holderOf(ApiException(409, "http_409", "x"))).isNull()
+        assertThat(ApiLeases.holderOf(conflict)).isEqualTo("hub-1")
+        assertThat(ApiLeases.holderOf(ApiException(409, "http_409", "x"))).isNull()
     }
 
     @Test
@@ -332,12 +332,12 @@ class HandoffTest {
             409, "lease_held",
             "POST /v1/players/$PLAYER/lease -> 409 (the player is held by server old-text)", body,
         )
-        assertThat(Handoff.ApiLeases.holderOf(conflict)).isEqualTo("hub-2")
+        assertThat(ApiLeases.holderOf(conflict)).isEqualTo("hub-2")
 
         val blank = JsonObject()
         blank.addProperty("held_by", " ")
         assertThat(
-            Handoff.ApiLeases.holderOf(ApiException(409, "lease_held", "x -> 409 (the player is held by server hub-1)", blank)),
+            ApiLeases.holderOf(ApiException(409, "lease_held", "x -> 409 (the player is held by server hub-1)", blank)),
         ).isEqualTo("hub-1")
     }
 
@@ -362,7 +362,7 @@ class HandoffTest {
         fun elapsedMs(): Long = TimeUnit.NANOSECONDS.toMillis(nanos.get() - start)
     }
 
-    private inner class FakeLeases : Handoff.Leases {
+    private inner class FakeLeases : Leases {
         private val script = ArrayDeque<Any>()
         private var always: Any? = null
         private var takes = 0
@@ -397,7 +397,7 @@ class HandoffTest {
     }
 
     /** Holds the scheduled reclaim tries; the test runs them one by one (no real 3 s waits). */
-    private class FakeScheduler : Handoff.Scheduler {
+    private class FakeScheduler : ReclaimScheduler {
         private val tasks = ArrayDeque<Runnable>()
         val delays: MutableList<Long> = ArrayList()
 
@@ -417,7 +417,7 @@ class HandoffTest {
         }
     }
 
-    private class FakeBus : Handoff.Bus {
+    private class FakeBus : HandoffBus {
         var enabled = true
         var answer: (String, JsonObject) -> CompletableFuture<JsonObject> =
             { _, _ -> CompletableFuture.failedFuture(IllegalStateException("no answer")) }
