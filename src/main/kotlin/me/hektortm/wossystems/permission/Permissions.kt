@@ -1,14 +1,11 @@
-package me.hektortm.wossystems.permission;
-
-import java.util.ArrayList;
-import java.util.List;
+package me.hektortm.wossystems.permission
 
 /**
  * Every node Systems checks. Each one is declared, with a description, in
  * plugin.yml's permissions section (PluginYmlTest keeps the two equal); WoSCore
  * sends that list to wos-api, where the portal shows it.
  */
-public enum Permissions {
+enum class Permissions(val permission: String) {
 
     CITEM_GIVE("citem.give"),
     CITEM_REMOVE("citem.remove"),
@@ -109,16 +106,5 @@ public enum Permissions {
     COOLDOWNS_REMOVE("cooldowns.remove"),
     COOLDOWNS_VIEW("cooldowns.view"),
 
-    QUEST_ADMIN_START("quest.admin.start");
-
-    private final String permission;
-
-    Permissions(String permission) {
-        this.permission = permission;
-    }
-
-    public String getPermission() {
-        return permission;
-    }
-
+    QUEST_ADMIN_START("quest.admin.start"),
 }
