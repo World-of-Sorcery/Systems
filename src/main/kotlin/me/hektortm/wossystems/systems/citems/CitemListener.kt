@@ -112,7 +112,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
         val interId = hub.citemDAO.placedActionAt(loc) ?: return
 
         // A quest or sequence waiting on this click takes it (a stove on a plot), or the recipe menu opens.
-        if (plugin.questEngine != null && plugin.questEngine.clicks().click(p, interId, buildKey(loc))) return
+        if (plugin.questEngine != null && plugin.questEngine.clicks.click(p, interId, buildKey(loc))) return
         // Like a bound block: an interaction with a touch display runs through that display, not by clicking.
         val inter = hub.interactionDAO.getInteractionByID(interId)
         if (inter != null && inter.isTouchOnly) return

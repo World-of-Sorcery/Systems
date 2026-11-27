@@ -80,7 +80,7 @@ class InteractionManager(private val hub: DAOHub) {
         val last = lastClicks.computeIfAbsent(player.uniqueId) { HashMap() }.put(interactionId, now)
         if (last != null && now - last < CLICK_COOLDOWN_MS) return
         // A quest or sequence waiting on this click takes it (or the recipe menu opens): the actions don't run.
-        if (plugin.questEngine != null && plugin.questEngine.clicks().click(player, interactionId, key)) return
+        if (plugin.questEngine != null && plugin.questEngine.clicks.click(player, interactionId, key)) return
         triggerInteraction(interactionId, player, key)
     }
 
