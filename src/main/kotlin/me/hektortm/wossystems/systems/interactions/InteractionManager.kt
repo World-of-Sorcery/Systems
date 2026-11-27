@@ -121,7 +121,13 @@ class InteractionManager(private val hub: DAOHub) {
         Bukkit.getScheduler().runTaskTimer(plugin, Runnable { displayManager.tick() }, DisplayManager.TICK_STEP.toLong(), DisplayManager.TICK_STEP.toLong())
     }
 
-    /** One pass of the visual tick, on the main thread. */
+    /** One place the pass draws at: an interaction's bound block, bound NPC or placed item. */
+    private class Target(val inter: Interaction, val location: Location, val npc: Boolean, val key: InteractionKey, val height: Double)
+
+    /**
+     * One pass of the visual tick, on the main thread: every place there is something to draw goes
+     * into a chunk index, then each online player gets what stands within reach of them.
+     */
     private fun pass(interactions: List<Interaction>, particleHandler: ParticleHandler) {
         val labels = plugin.debugLabels
         labels.beginPass()
@@ -130,22 +136,25 @@ class InteractionManager(private val hub: DAOHub) {
         // One failing binding must not stop the pass: everything after it would not be
         // drawn, and without endPass nothing removed (unbound, deleted) would go away.
         try {
-            val viewers = Bukkit.getOnlinePlayers().map { Viewer.of(it) }
+            val targets = ChunkIndex<Target>()
             val byId = HashMap<String?, Interaction>()
             for (inter in interactions) {
                 byId[inter.interactionId] = inter
-                for (location in ArrayList(inter.blockLocations)) {
-                    drawAtBlock(inter, location, viewers, particleHandler, labels)
-                }
-                for (id in ArrayList(inter.npcIDs)) {
-                    drawAtNpc(inter, id, viewers, particleHandler, labels)
-                }
+                for (location in ArrayList(inter.blockLocations)) addBlock(targets, "block", inter, location)
+                for (id in ArrayList(inter.npcIDs)) addNpc(targets, inter, id)
             }
             // Placed custom items show their placed interaction's visuals like a bound block.
             for (placed in hub.citemDAO.placedActions()) {
                 val inter = byId[placed.interactionId]
-                if (inter != null && hasVisuals(inter)) {
-                    drawAtBlock(inter, placed.block, viewers, particleHandler, labels)
+                if (inter != null && hasVisuals(inter)) addBlock(targets, "placed", inter, placed.block)
+            }
+            if (targets.size == 0) return
+            for (player in Bukkit.getOnlinePlayers()) {
+                val viewer = Viewer.of(player)
+                val world = viewer.world ?: continue
+                for (target in targets.near(world.name, viewer.x, viewer.z, VISUAL_RANGE)) {
+                    // Out of sight: nothing is drawn, and the end of the pass removes what was.
+                    if (viewer.near(target.location)) draw(player, target, particleHandler, labels)
                 }
             }
         } catch (e: RuntimeException) {
@@ -157,45 +166,34 @@ class InteractionManager(private val hub: DAOHub) {
         }
     }
 
-    /** Particles, holograms, displays and debug labels of one interaction at one block, for every player near it. */
-    private fun drawAtBlock(inter: Interaction, location: Location, viewers: List<Viewer>, particleHandler: ParticleHandler, labels: DebugLabels) {
-        if (location.world == null) return
+    /** A bound block or placed item (skipped in a world that isn't loaded). */
+    private fun addBlock(targets: ChunkIndex<Target>, kind: String, inter: Interaction, location: Location) {
+        val world = location.world ?: return
         val key = buildKey(location)
-        for (viewer in viewers) {
-            // Out of sight: nothing is drawn, and the end of the pass removes what was.
-            if (!viewer.near(location)) continue
-            val player = viewer.player
-            try {
-                particleHandler.spawnParticlesForPlayer(player, inter, location, false, key)
-                hologramManager.handleHolograms(player, inter, location, false, key)
-                displayManager.handleDisplays(player, inter, location, false, key)
-                labels.show(player, inter.interactionId!!, key, location, false, 0.0)
-            } catch (e: RuntimeException) {
-                reportOnce(inter.interactionId + " at " + key.key, e)
-            }
-        }
+        targets.put(kind + "|" + inter.interactionId + "|" + key.key, world.name, location.x, location.z, Target(inter, location, false, key, 0.0))
     }
 
-    /** As [drawAtBlock], at a Citizens NPC (skipped while it is not spawned). */
-    private fun drawAtNpc(inter: Interaction, npcId: Int, viewers: List<Viewer>, particleHandler: ParticleHandler, labels: DebugLabels) {
+    /** A bound Citizens NPC where it stands now (skipped while it is not spawned). */
+    private fun addNpc(targets: ChunkIndex<Target>, inter: Interaction, npcId: Int) {
         val npc = CitizensAPI.getNPCRegistry().getById(npcId)
         if (npc == null || !npc.isSpawned || npc.entity == null) return
         val at = npc.entity.location
-        val height = npc.entity.height
-        val key = InteractionKey("npc:$npcId")
-        for (viewer in viewers) {
-            if (!viewer.near(at)) continue
-            val player = viewer.player
-            // Its own copy for each player, so nothing drawn below can move another's.
-            val location = at.clone()
-            try {
-                particleHandler.spawnParticlesForPlayer(player, inter, location, true, key)
-                hologramManager.handleHolograms(player, inter, location, true, key, height)
-                displayManager.handleDisplays(player, inter, location, true, key)
-                labels.show(player, inter.interactionId!!, key, location, true, height)
-            } catch (e: RuntimeException) {
-                reportOnce(inter.interactionId + " at " + key.key, e)
-            }
+        targets.put("npc|" + inter.interactionId + "|" + npcId, at.world.name, at.x, at.z,
+            Target(inter, at, true, InteractionKey("npc:$npcId"), npc.entity.height))
+    }
+
+    /** Particles, holograms, displays and debug labels of one interaction at one place, for one player near it. */
+    private fun draw(player: Player, target: Target, particleHandler: ParticleHandler, labels: DebugLabels) {
+        val inter = target.inter
+        // At an NPC each player gets their own copy, so nothing drawn below can move another's.
+        val location = if (target.npc) target.location.clone() else target.location
+        try {
+            particleHandler.spawnParticlesForPlayer(player, inter, location, target.npc, target.key)
+            hologramManager.handleHolograms(player, inter, location, target.npc, target.key, target.height)
+            displayManager.handleDisplays(player, inter, location, target.npc, target.key)
+            labels.show(player, inter.interactionId!!, target.key, location, target.npc, target.height)
+        } catch (e: RuntimeException) {
+            reportOnce(inter.interactionId + " at " + target.key.key, e)
         }
     }
 
@@ -315,6 +313,9 @@ class InteractionManager(private val hub: DAOHub) {
     private companion object {
         /** How far the visuals reach: the displays' range, the furthest of them (holograms and labels end sooner). */
         const val VISUAL_RANGE_SQUARED = DisplayManager.RENDER_DISTANCE_SQUARED
+
+        /** The same in blocks: which chunks around a player the pass looks at. */
+        const val VISUAL_RANGE = 16.0
         const val CLICK_COOLDOWN_MS = 250L
 
         /** Whether the interaction draws anything at all (placed items without visuals are skipped). */

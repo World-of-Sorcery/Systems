@@ -10,6 +10,7 @@ import org.bukkit.Color
 import org.bukkit.Location
 import org.bukkit.Particle
 import org.bukkit.entity.Player
+import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -25,8 +26,7 @@ class ParticleHandler(private val hub: DAOHub) {
         for (particles in particlesList) {
             // A row whose particle was never picked (NULL in the database) has nothing to show.
             if (particles.particle == null || particles.particle.isBlank()) continue
-            @Suppress("DEPRECATION") // toLowerCase() with the default locale, as before
-            val particleType = particles.particle.lowercase()
+            val particleType = particles.particle.lowercase(Locale.ROOT)
             val color = particles.particleColor
             val matchType = particles.matchType
 
@@ -47,34 +47,15 @@ class ParticleHandler(private val hub: DAOHub) {
         }
     }
 
+    /** One particle row at a block or an NPC; an unknown particle name shows nothing. */
     private fun spawnParticles(player: Player, location: Location, type: String, color: String?, npc: Boolean) {
-        if (npc) {
-            when (type) {
-                "redstone_dust" -> spawnAroundNPC(player, location, Particle.DUST, dust(color))
-                "redstone_dust_circle" -> spawnRedstoneParticleCircle(player, location, color)
-                "portal" -> spawnAroundNPC<Any>(player, location, Particle.PORTAL, null)
-                "villager_happy" -> spawnAroundNPC<Any>(player, location, Particle.HAPPY_VILLAGER, null)
-                "villager_happy_circle" -> spawnVillagerHappyCircleParticles(player, location)
-                "flame" -> spawnAroundNPC<Any>(player, location, Particle.SMALL_FLAME, null)
-                "totem" -> spawnAroundNPC<Any>(player, location, Particle.TOTEM_OF_UNDYING, null)
-                "smoke" -> spawnAroundNPC<Any>(player, location, Particle.SMOKE, null)
-                "explosion" -> spawnAroundNPC<Any>(player, location, Particle.EXPLOSION, null)
-                "mycelium" -> spawnAroundNPC<Any>(player, location, Particle.MYCELIUM, null)
-                else -> {} // Default behavior if the particle type is unknown
-            }
-        } else {
-            when (type) {
-                "redstone_dust" -> spawnAroundBlock(player, location, Particle.DUST, dust(color))
-                "redstone_dust_circle" -> spawnRedstoneParticleCircle(player, location, color)
-                "portal" -> spawnAroundBlock<Any>(player, location, Particle.PORTAL, null)
-                "villager_happy" -> spawnAroundBlock<Any>(player, location, Particle.HAPPY_VILLAGER, null)
-                "villager_happy_circle" -> spawnVillagerHappyCircleParticles(player, location)
-                "flame" -> spawnAroundBlock<Any>(player, location, Particle.SMALL_FLAME, null)
-                "totem" -> spawnAroundBlock<Any>(player, location, Particle.TOTEM_OF_UNDYING, null)
-                "smoke" -> spawnAroundBlock<Any>(player, location, Particle.SMOKE, null)
-                "explosion" -> spawnAroundBlock<Any>(player, location, Particle.EXPLOSION, null)
-                "mycelium" -> spawnAroundBlock<Any>(player, location, Particle.MYCELIUM, null)
-                else -> {} // Default behavior if the particle type is unknown
+        when (type) {
+            "redstone_dust_circle" -> spawnRedstoneParticleCircle(player, location, color)
+            "villager_happy_circle" -> spawnVillagerHappyCircleParticles(player, location)
+            else -> {
+                val particle = AROUND[type] ?: return
+                val data = if (particle == Particle.DUST) dust(color) else null
+                if (npc) spawnAroundNPC(player, location, particle, data) else spawnAroundBlock(player, location, particle, data)
             }
         }
     }
@@ -84,7 +65,7 @@ class ParticleHandler(private val hub: DAOHub) {
     // used to be sent in, one packet each.
 
     /** Particles around a block; `data` is null for particles that take none. */
-    private fun <T> spawnAroundBlock(player: Player, location: Location, particle: Particle, data: T?) {
+    private fun spawnAroundBlock(player: Player, location: Location, particle: Particle, data: Any?) {
         player.spawnParticle(particle, location.x + 0.5, location.y + 0.5, location.z + 0.5, 18, 0.4, 0.3, 0.4, data)
     }
 
@@ -93,7 +74,7 @@ class ParticleHandler(private val hub: DAOHub) {
      * The location is not changed: the hologram, displays and debug labels drawn after it use the same
      * one, and moving it up here lifted them by a block whenever a particle row was shown.
      */
-    private fun <T> spawnAroundNPC(player: Player, location: Location, particle: Particle, data: T?) {
+    private fun spawnAroundNPC(player: Player, location: Location, particle: Particle, data: Any?) {
         player.spawnParticle(particle, location.x, location.y + 1.0, location.z, 10, 0.35, 0.6, 0.35, data)
     }
 
@@ -130,6 +111,18 @@ class ParticleHandler(private val hub: DAOHub) {
     }
 
     private companion object {
+        /** The particles shown around a block or an NPC, by the name the portal stores. */
+        val AROUND: Map<String, Particle> = mapOf(
+            "redstone_dust" to Particle.DUST,
+            "portal" to Particle.PORTAL,
+            "villager_happy" to Particle.HAPPY_VILLAGER,
+            "flame" to Particle.SMALL_FLAME,
+            "totem" to Particle.TOTEM_OF_UNDYING,
+            "smoke" to Particle.SMOKE,
+            "explosion" to Particle.EXPLOSION,
+            "mycelium" to Particle.MYCELIUM,
+        )
+
         private val HEX_COLOR = Regex("#[0-9A-Fa-f]{6}")
 
         /** "#RRGGBB" as dust; a missing or unreadable colour (none picked in the portal) is redstone red. */

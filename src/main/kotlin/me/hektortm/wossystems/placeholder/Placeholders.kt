@@ -50,6 +50,25 @@ object Placeholders {
         }
     }
 
+    /** Namespaces whose value is the same for every player and every binding. */
+    private val PLAYER_FREE = setOf("glyph", "shift", "text", "global_stats")
+
+    /**
+     * Whether `text` may read differently for two players (or two bindings): it holds a token
+     * that is not a glyph, shift, glyph-sheet text or global stat. Bare tokens (a constant may
+     * hold player tokens), custom item texts and leaderboards (the viewer's own rank) count as
+     * per player, so does an unknown token.
+     */
+    @JvmStatic
+    fun perPlayer(text: String?): Boolean {
+        var per = false
+        replace(text) { token ->
+            if (token.isBare() || token.namespace !in PLAYER_FREE) per = true
+            null
+        }
+        return per
+    }
+
     /** `input` with every token that `lookup` knows replaced by its value. */
     @JvmStatic
     fun replace(input: String?, lookup: Function<Token, String?>): String? {

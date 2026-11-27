@@ -1,50 +1,36 @@
 package me.hektortm.wossystems.systems.interactions
 
-import com.destroystokyo.paper.profile.ProfileProperty
 import com.github.retrooper.packetevents.PacketEvents
 import com.github.retrooper.packetevents.event.PacketListener
 import com.github.retrooper.packetevents.event.PacketListenerPriority
 import com.github.retrooper.packetevents.event.PacketReceiveEvent
-import com.github.retrooper.packetevents.protocol.entity.data.EntityData
-import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes
 import com.github.retrooper.packetevents.protocol.packettype.PacketType
 import com.github.retrooper.packetevents.protocol.player.InteractionHand
 import com.github.retrooper.packetevents.protocol.player.User
-import com.github.retrooper.packetevents.util.Quaternion4f
 import com.github.retrooper.packetevents.util.Vector3d
-import com.github.retrooper.packetevents.util.Vector3f
 import com.github.retrooper.packetevents.wrapper.PacketWrapper
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity
-import io.github.retrooper.packetevents.util.SpigotConversionUtil
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.condition.ConditionHandler
 import me.hektortm.wossystems.condition.ConditionType
 import me.hektortm.wossystems.database.DAOHub
-import me.hektortm.wossystems.systems.guis.GuiRules
-import me.hektortm.wossystems.systems.guis.HeadProfiles
 import me.hektortm.wossystems.systems.interactions.DisplayRules.Box
-import me.hektortm.wossystems.systems.interactions.DisplayRules.Quat
 import me.hektortm.wossystems.systems.interactions.DisplaySettings.Kind
-import me.hektortm.wossystems.systems.interactions.DisplaySettings.Vec3
 import me.hektortm.wossystems.systems.interactions.model.Interaction
 import me.hektortm.wossystems.systems.interactions.model.InteractionDisplay
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import org.bukkit.Bukkit
 import org.bukkit.Location
-import org.bukkit.Material
-import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerRespawnEvent
-import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.meta.SkullMeta
 import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -59,7 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * animation keyframes and checks who walked into a display. A display that can
  * be clicked gets an invisible "interaction" entity as its hitbox (a display
  * entity has none); the click arrives as a packet. Everything else runs on
- * the main thread. The maths is in [DisplayRules].
+ * the main thread. The maths is in [DisplayRules], what a display shows in [DisplayLooks].
  */
 class DisplayManager(private val hub: DAOHub, private val interactions: InteractionManager) : Listener {
 
@@ -80,7 +66,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
     }
 
     private val conditionHandler: ConditionHandler = WoSSystems.getInstance().conditionHandler
-    private val heads = HeadProfiles(WoSSystems.getInstance())
+    private val looks = DisplayLooks(hub) { display, problem -> warnOnce(display, problem) }
 
     /** player → (binding key → what is shown there). */
     private val active = HashMap<UUID, MutableMap<String, Binding>>()
@@ -204,7 +190,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
         for (display in displays) {
             val s = display.settings
             val name = interactionId + ":" + display.displayID
-            val content = content(player, s, name) ?: continue
+            val content = looks.content(player, s, name) ?: continue
 
             val entityId = entityIdCounter.incrementAndGet()
             val o = s.offset
@@ -214,7 +200,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
                     if (s.kind == Kind.BLOCK) EntityTypes.BLOCK_DISPLAY else EntityTypes.ITEM_DISPLAY,
                     Vector3d(anchor.x + o.x, anchor.y + o.y, anchor.z + o.z),
                     s.pitch, s.yaw, 0f, 0, Optional.empty()))
-                send(user, WrapperPlayServerEntityMetadata(entityId, metadata(s, content)))
+                send(user, WrapperPlayServerEntityMetadata(entityId, looks.metadata(s, content, clock)))
             } catch (e: RuntimeException) {
                 warnOnce(name, "could not be sent: $e")
                 continue
@@ -230,11 +216,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
         val id = entityIdCounter.incrementAndGet()
         send(user, WrapperPlayServerSpawnEntity(id, Optional.of(UUID.randomUUID()), EntityTypes.INTERACTION,
             hitboxPosition(s, x, y, z), 0f, 0f, 0f, 0, Optional.empty()))
-        val data = ArrayList<EntityData<*>>()
-        data.add(EntityData(META_HITBOX_WIDTH, EntityDataTypes.FLOAT, s.touch.width.toFloat()))
-        data.add(EntityData(META_HITBOX_HEIGHT, EntityDataTypes.FLOAT, s.touch.height.toFloat()))
-        data.add(EntityData(META_HITBOX_RESPONSIVE, EntityDataTypes.BOOLEAN, true))
-        send(user, WrapperPlayServerEntityMetadata(id, data))
+        send(user, WrapperPlayServerEntityMetadata(id, looks.hitbox(s)))
         return id
     }
 
@@ -254,94 +236,6 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
                     hitboxPosition(shown.settings, binding.x + o.x, binding.y + o.y, binding.z + o.z), 0f, 0f, false))
             }
         }
-    }
-
-    // ── what is shown ──────────────────────────────────────────────────────────
-
-    /**
-     * The block state id (an Integer) or the item stack to show to this player,
-     * or null when the settings name something the server does not know.
-     */
-    private fun content(player: Player, s: DisplaySettings, name: String): Any? {
-        try {
-            if (s.kind == Kind.BLOCK) {
-                return SpigotConversionUtil.fromBukkitBlockData(Bukkit.createBlockData(s.block)).globalId
-            }
-            val item = if (s.kind == Kind.CITEM) hub.citemDAO.getCitem(s.citem) else vanillaItem(player, s, name)
-            if (item == null) {
-                warnOnce(name, if (s.kind == Kind.CITEM) "unknown custom item '" + s.citem + "'" else "unknown item '" + s.item + "'")
-                return null
-            }
-            return SpigotConversionUtil.fromBukkitItemStack(item)
-        } catch (e: RuntimeException) {
-            warnOnce(name, "cannot be shown: " + e.message)
-            return null
-        }
-    }
-
-    /** A vanilla item with its model ("wos:" unless written with a namespace) or, for a player head, its skin. */
-    private fun vanillaItem(player: Player, s: DisplaySettings, name: String): ItemStack? {
-        val material = Material.matchMaterial(s.item)
-        if (material == null || !material.isItem) return null
-        val item = ItemStack(material)
-        val meta = item.itemMeta ?: return item
-        if (meta is SkullMeta) {
-            applySkin(meta, player, s.head)
-        } else if (s.itemModel.isNotEmpty()) {
-            val model = GuiRules.resourceKey(s.itemModel, "wos")
-            if (model == null) warnOnce(name, "has an invalid item model '" + s.itemModel + "', ignored")
-            else meta.itemModel = NamespacedKey(model.namespace, model.path)
-        }
-        item.itemMeta = meta
-        return item
-    }
-
-    /**
-     * A player head's skin, as in GUIs: a texture URL / base64 value or a player
-     * name; placeholders are filled in, so {player_name} is the viewer's own head.
-     */
-    private fun applySkin(meta: SkullMeta, player: Player, head: String) {
-        val skin = GuiRules.headSkin(WoSSystems.getInstance().placeholderResolver.resolvePlaceholders(head, player))
-        if (skin is GuiRules.Owner) {
-            meta.playerProfile = heads.profile(skin.name)
-        } else if (skin is GuiRules.Texture) {
-            val profile = Bukkit.createProfile(UUID.randomUUID())
-            profile.setProperty(ProfileProperty("textures", skin.value))
-            meta.playerProfile = profile
-        }
-    }
-
-    /** The whole metadata of a new display, at its pose for the current tick. */
-    private fun metadata(s: DisplaySettings, content: Any): List<EntityData<*>> {
-        val data = ArrayList<EntityData<*>>()
-        val pose = DisplayRules.poseAt(s, clock)
-        val scale = s.scale
-        val right = DisplayRules.fromDegrees(s.rightRotationDeg)
-
-        if (s.glowing) data.add(EntityData(META_FLAGS, EntityDataTypes.BYTE, FLAG_GLOWING))
-        data.add(EntityData(META_TELEPORT_DURATION, EntityDataTypes.INT, TELEPORT_DURATION))
-        data.add(EntityData(META_TRANSLATION, EntityDataTypes.VECTOR3F, vector(pose.translation)))
-        data.add(EntityData(META_SCALE, EntityDataTypes.VECTOR3F, vector(scale)))
-        data.add(EntityData(META_LEFT_ROTATION, EntityDataTypes.QUATERNION, quaternion(pose.leftRotation)))
-        data.add(EntityData(META_RIGHT_ROTATION, EntityDataTypes.QUATERNION, quaternion(right)))
-        data.add(EntityData(META_BILLBOARD, EntityDataTypes.BYTE, DisplayRules.billboard(s.billboard)))
-        if (s.brightness != null) {
-            data.add(EntityData(META_BRIGHTNESS, EntityDataTypes.INT, DisplayRules.packBrightness(s.brightness.block, s.brightness.sky)))
-        }
-        data.add(EntityData(META_VIEW_RANGE, EntityDataTypes.FLOAT, s.viewRange))
-        data.add(EntityData(META_SHADOW_RADIUS, EntityDataTypes.FLOAT, s.shadowRadius))
-        data.add(EntityData(META_SHADOW_STRENGTH, EntityDataTypes.FLOAT, s.shadowStrength))
-        data.add(EntityData(META_WIDTH, EntityDataTypes.FLOAT, s.width))
-        data.add(EntityData(META_HEIGHT, EntityDataTypes.FLOAT, s.height))
-        if (s.glowColor != 0) data.add(EntityData(META_GLOW_COLOR, EntityDataTypes.INT, s.glowColor))
-
-        if (content is Int) {
-            data.add(EntityData(META_CONTENT, EntityDataTypes.BLOCK_STATE, content))
-        } else {
-            data.add(EntityData(META_CONTENT, EntityDataTypes.ITEMSTACK, content as com.github.retrooper.packetevents.protocol.item.ItemStack))
-            data.add(EntityData(META_ITEM_DISPLAY, EntityDataTypes.BYTE, DisplayRules.itemDisplay(s.itemDisplay)))
-        }
-        return data
     }
 
     // ── every second tick: animation and touch ─────────────────────────────────
@@ -368,13 +262,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
 
     /** Tells the client where the display should be one interval from now; it moves there smoothly. */
     private fun keyframe(user: User, shown: Shown) {
-        val pose = DisplayRules.poseAt(shown.settings, clock + shown.interval)
-        val data = ArrayList<EntityData<*>>()
-        data.add(EntityData(META_INTERPOLATION_DELAY, EntityDataTypes.INT, 0))
-        data.add(EntityData(META_INTERPOLATION_DURATION, EntityDataTypes.INT, shown.interval))
-        data.add(EntityData(META_TRANSLATION, EntityDataTypes.VECTOR3F, vector(pose.translation)))
-        data.add(EntityData(META_LEFT_ROTATION, EntityDataTypes.QUATERNION, quaternion(pose.leftRotation)))
-        send(user, WrapperPlayServerEntityMetadata(shown.entityId, data))
+        send(user, WrapperPlayServerEntityMetadata(shown.entityId, looks.keyframe(shown.settings, clock, shown.interval)))
     }
 
     private fun touch(player: Player, inside: MutableSet<String>, binding: Binding, shown: Shown, playerBox: Box) {
@@ -471,7 +359,7 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
 
     private fun binding(player: Player, bindingKey: String): Binding? = active[player.uniqueId]?.get(bindingKey)
 
-    private fun user(player: Player): User? = PacketEvents.getAPI()?.playerManager?.getUser(player)
+    private fun user(player: Player): User? = Packets.user(player)
 
     private fun send(user: User, packet: PacketWrapper<*>) {
         try {
@@ -493,37 +381,6 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
         /** How often [tick] runs, in ticks. */
         const val TICK_STEP = 2
 
-        /** Ticks the client takes to slide a display after its NPC moved (the position is sent once a second). */
-        private const val TELEPORT_DURATION = 20
-
-        // Metadata indexes of display entities (Minecraft 1.21.x).
-        private const val META_FLAGS = 0
-        private const val META_INTERPOLATION_DELAY = 8
-        private const val META_INTERPOLATION_DURATION = 9
-        private const val META_TELEPORT_DURATION = 10
-        private const val META_TRANSLATION = 11
-        private const val META_SCALE = 12
-        private const val META_LEFT_ROTATION = 13
-        private const val META_RIGHT_ROTATION = 14
-        private const val META_BILLBOARD = 15
-        private const val META_BRIGHTNESS = 16
-        private const val META_VIEW_RANGE = 17
-        private const val META_SHADOW_RADIUS = 18
-        private const val META_SHADOW_STRENGTH = 19
-        private const val META_WIDTH = 20
-        private const val META_HEIGHT = 21
-        private const val META_GLOW_COLOR = 22
-
-        /** The item stack of an item display, the block state of a block display. */
-        private const val META_CONTENT = 23
-        private const val META_ITEM_DISPLAY = 24
-        private const val FLAG_GLOWING: Byte = 0x40
-
-        // Metadata indexes of the interaction entity (the click hitbox).
-        private const val META_HITBOX_WIDTH = 8
-        private const val META_HITBOX_HEIGHT = 9
-        private const val META_HITBOX_RESPONSIVE = 10
-
         /** Two clicks of one player closer together than this count as one (a right-click arrives several times). */
         private const val CLICK_COOLDOWN_MS = 250L
         private const val FIRST_ENTITY_ID = 2_000_000
@@ -533,9 +390,5 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
             val box = DisplayRules.touchBox(s, x, y, z)
             return Vector3d((box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2)
         }
-
-        private fun vector(v: Vec3): Vector3f = Vector3f(v.x.toFloat(), v.y.toFloat(), v.z.toFloat())
-
-        private fun quaternion(q: Quat): Quaternion4f = Quaternion4f(q.x, q.y, q.z, q.w)
     }
 }

@@ -2,7 +2,6 @@ package me.hektortm.wossystems.systems.interactions
 
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
-import me.hektortm.wossystems.systems.citems.CitemManager
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import net.citizensnpcs.api.event.NPCRightClickEvent
 import org.bukkit.Location
@@ -16,9 +15,6 @@ class InterListener(private val hub: DAOHub) : Listener {
 
     private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
     private val interactionManager: InteractionManager = plugin.interactionManager
-
-    @Suppress("unused") // as before
-    private val citemManager: CitemManager = plugin.citemManager
 
     @Suppress("DEPRECATION") // isCancelled on the interact event, as before
     @EventHandler
