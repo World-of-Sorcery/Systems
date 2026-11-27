@@ -28,7 +28,7 @@ class QuestStore(s: ApiServices) {
     private val titles: MutableMap<String, String> = ConcurrentHashMap()
 
     /** Where the engine saves runs and completions. */
-    @get:JvmName("writer") val writer: ApiWriter = s.writer
+    val writer: ApiWriter = s.writer
     private val api: WosApi = s.api
     private val log: Logger = s.log
     private val latest: ContentStore<QuestDef> = s.content.register(ContentStore("quests", "Quest", Source()))
@@ -38,8 +38,6 @@ class QuestStore(s: ApiServices) {
         val t = titles[id]
         return if (t == null || t.isBlank()) QuestRules.pretty(id) else t
     }
-
-    fun store(): ContentStore<QuestDef> = latest
 
     fun latest(id: String?): QuestDef? = latest.get(id)
 

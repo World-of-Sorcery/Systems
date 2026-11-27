@@ -76,7 +76,7 @@ internal object QuestSubs {
                 return
             }
             val run = engine.runsOf(sender)[args[0]]
-            val def = engine.published().firstOrNull { it.id == args[0] }
+            val def = engine.store.latest(args[0])
             if (run == null || !run.running) {
                 Utils.error(sender, "quests", "error.not-active", "%quest%", engine.title(args[0]))
                 return

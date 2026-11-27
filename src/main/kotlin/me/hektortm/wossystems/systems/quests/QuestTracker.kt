@@ -22,40 +22,44 @@ internal class QuestTracker(private val e: QuestEngine) {
 
     private val boards = HashMap<UUID, Scoreboard>()
 
-    @Suppress("DEPRECATION") // ChatColor: the sidebar entries are legacy texts
+    /** The lines each player's sidebar shows now: the same lines again are not sent again. */
+    private val shown = HashMap<UUID, List<String>>()
+
     fun update(p: Player, runs: Collection<QuestRun>) {
-        val lines = lines(runs)
+        show(p, lines(runs))
+    }
+
+    /** Puts these lines in the player's sidebar; nothing is sent when it already shows them. */
+    @Suppress("DEPRECATION") // ChatColor: the sidebar entries are legacy texts
+    fun show(p: Player, lines: List<String>) {
         if (lines.isEmpty()) {
             clear(p)
             return
         }
         val sb = boards.computeIfAbsent(p.uniqueId) { newBoard() }
-        sb.getObjective("wosquests")?.unregister()
-        val o = sb.registerNewObjective("wosquests", Criteria.DUMMY, Component.text("Quests", NamedTextColor.GOLD))
+        if (shown[p.uniqueId] == lines && p.scoreboard === sb) return
+        sb.getObjective(OBJECTIVE)?.unregister()
+        val o = sb.registerNewObjective(OBJECTIVE, Criteria.DUMMY, Component.text("Quests", NamedTextColor.GOLD))
         o.displaySlot = DisplaySlot.SIDEBAR
         o.numberFormat(NumberFormat.blank())
         var score = lines.size
-        var i = 0
-        while (i < lines.size && i < MAX_LINES) {
+        for ((i, line) in lines.take(MAX_LINES).withIndex()) {
             // A hidden colour code per line keeps two equal lines apart.
-            val entry = shorten(ChatColor.translateAlternateColorCodes('&', lines[i])) + ChatColor.values()[i % 16] + ChatColor.RESET
+            val entry = shorten(ChatColor.translateAlternateColorCodes('&', line)) + ChatColor.values()[i % 16] + ChatColor.RESET
             o.getScore(entry).score = score--
-            i++
         }
+        shown[p.uniqueId] = lines
         if (p.scoreboard !== sb) p.scoreboard = sb
     }
 
     private fun lines(runs: Collection<QuestRun>): List<String> {
-        val ordered = ArrayList(runs)
-        ordered.sortWith { a, b -> (!a.sequence).compareTo(!b.sequence) }
         val out = ArrayList<String>()
-        for (run in ordered) {
+        for (run in runs.sortedBy { !it.sequence }) {
             val def = e.defOf(run)
             if (def == null || !run.running) continue
             out.add("&6" + e.title(run.questId) + (if (def.sequence && def.scoreOn()) " &7(" + run.score + ")" else ""))
             for (id in run.active) {
-                val n = def.node(id)
-                val line = if (n == null) null else QuestScene.trackerLine(e, run, n)
+                val line = def.node(id)?.let { QuestScene.trackerLine(e, run, it) }
                 if (line != null) out.add("&f• $line")
             }
         }
@@ -63,11 +67,13 @@ internal class QuestTracker(private val e: QuestEngine) {
     }
 
     fun clear(p: Player) {
+        shown.remove(p.uniqueId)
         val sb = boards.remove(p.uniqueId)
         if (sb != null && p.scoreboard === sb) p.scoreboard = Bukkit.getScoreboardManager().mainScoreboard
     }
 
     private companion object {
+        const val OBJECTIVE = "wosquests"
         const val MAX_LINES = 15
         const val MAX_WIDTH = 40
 

@@ -47,7 +47,7 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
     private fun accepting(run: QuestRun, def: QuestDef, interactionId: String, k: String?): QuestNode? {
         for (id in run.active) {
             val n = def.node(id)
-            if (n != null && n.`is`("click") && interactionId == n.str("target") && anchorAllows(run, n, k)) return n
+            if (n != null && n.isKind("click") && interactionId == n.str("target") && anchorAllows(run, n, k)) return n
         }
         return null
     }
@@ -62,13 +62,13 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
         val clicks = maxOf(1, n.integer("clicks", 1))
         e.debug(p, "click " + n.str("target") + " " + done + "/" + clicks)
         if (done < clicks) {
-            e.save(p.uniqueId, run)
+            e.saves.save(p.uniqueId, run)
             e.refresh(p)
             return
         }
         if (QuestRules.overshootFails(n)) run.overshoot = n.id
         if (n.`object`("display").entrySet().isNotEmpty()) run.displays.add(n.id)
-        e.leave(p, run, n.id, "done")
+        e.steps.leave(p, run, n.id, "done")
     }
 
     /** The step's "holding": checked, and taken when it says so. False (a wrong click) when the hand is wrong. */
@@ -111,12 +111,12 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
         }
         for (id in ArrayList(run.active)) {
             val n = def.node(id)
-            if (n != null && n.`is`("click") && QuestRules.tooManyWrong(n, run.addWrong(id))) {
+            if (n != null && n.isKind("click") && QuestRules.tooManyWrong(n, run.addWrong(id))) {
                 fail(p, run, n, "error.wrong-clicks")
                 return
             }
         }
-        e.save(p.uniqueId, run)
+        e.saves.save(p.uniqueId, run)
     }
 
     /** A failure rule hit: the run goes on through that step's "failed" exit (none connected: it fails). */
@@ -125,7 +125,7 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
         e.debug(p, "failed at " + n.id + " (" + message + ")")
         run.active.clear()
         run.overshoot = null
-        e.leave(p, run, n.id, "failed")
+        e.steps.leave(p, run, n.id, "failed")
     }
 
     private fun hint(p: Player, key: String, vararg replace: String) {
@@ -135,7 +135,7 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
             text = text.replace(replace[i], replace[i + 1])
             i += 2
         }
-        p.sendActionBar(QuestEngine.legacy(text))
+        p.sendActionBar(legacyComponent(text))
     }
 
     private companion object {
@@ -153,14 +153,14 @@ class QuestClicks internal constructor(private val e: QuestEngine) {
          */
         fun isWrongClick(run: QuestRun, def: QuestDef, interactionId: String, k: String?): Boolean {
             if (!def.clickTargets().contains(interactionId)) return false
-            val anchored = def.nodes.values.any { it.`is`("click") && interactionId == it.str("target") && it.flag("anchor", true) }
+            val anchored = def.nodes.values.any { it.isKind("click") && interactionId == it.str("target") && it.flag("anchor", true) }
             return !anchored || run.anchor == null || run.anchor == k
         }
 
         fun nextTarget(run: QuestRun, def: QuestDef): String {
             for (id in run.active) {
                 val n = def.node(id)
-                if (n != null && n.`is`("click")) return n.str("target")
+                if (n != null && n.isKind("click")) return n.str("target")
             }
             return ""
         }

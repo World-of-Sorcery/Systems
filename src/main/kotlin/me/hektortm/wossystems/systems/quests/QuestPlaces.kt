@@ -14,7 +14,7 @@ import org.bukkit.entity.Player
 class QuestPlaces(private val hub: DAOHub) {
 
     /** Every place the interaction is bound to (blocks, NPCs, placed items). */
-    fun placesOf(interactionId: String): List<Location> {
+    private fun placesOf(interactionId: String): List<Location> {
         val out = ArrayList(hub.interactionDAO.blocksOf(interactionId))
         for (npc in hub.interactionDAO.npcsOf(interactionId)) {
             npcLocation(npc.toString())?.let { out.add(it) }
@@ -45,7 +45,6 @@ class QuestPlaces(private val hub: DAOHub) {
         private const val RANGE = 48.0
 
         /** The location of an interaction key: "block:world:x:y:z" or "npc:7"; null when it can't be found. */
-        @JvmStatic
         fun ofKey(key: String?): Location? {
             if (key == null) return null
             if (key.startsWith("npc:")) return npcLocation(key.substring(4))

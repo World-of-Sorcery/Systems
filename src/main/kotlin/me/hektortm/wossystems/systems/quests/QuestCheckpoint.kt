@@ -10,7 +10,7 @@ import me.hektortm.wossystems.content.Json
  * document as `checkpoint`.
  */
 class QuestCheckpoint internal constructor(
-    @get:JvmName("node") val node: String,
+    val node: String,
     internal val score: Int,
     internal val anchor: String?,
     given: Map<String, Int>,
@@ -26,7 +26,6 @@ class QuestCheckpoint internal constructor(
      * since the checkpoint), ingredients to give back (taken since), and the
      * score difference to undo.
      */
-    @JvmRecord
     data class Rewind(val node: String, val takeBack: Map<String, Int>, val giveBack: Map<String, Int>, val scoreUndone: Int)
 
     internal fun toJson(): JsonObject {
@@ -34,8 +33,8 @@ class QuestCheckpoint internal constructor(
         o.addProperty("node", node)
         o.addProperty("score", score)
         if (anchor != null) o.addProperty("anchor", anchor)
-        o.add("given", ints(given))
-        o.add("taken", ints(taken))
+        o.add("given", QuestRun.numbers(given))
+        o.add("taken", QuestRun.numbers(taken))
         val d = JsonArray()
         displays.forEach { d.add(it) }
         o.add("displays", d)
@@ -58,20 +57,10 @@ class QuestCheckpoint internal constructor(
             if (node.isEmpty()) return null
             val given = LinkedHashMap<String, Int>()
             val taken = LinkedHashMap<String, Int>()
-            readInts(Json.`object`(o, "given"), given)
-            readInts(Json.`object`(o, "taken"), taken)
+            QuestRun.readInts(Json.`object`(o, "given"), given)
+            QuestRun.readInts(Json.`object`(o, "taken"), taken)
             return QuestCheckpoint(node, Json.integer(o, "score", 0), Json.str(o, "anchor"), given, taken,
                 LinkedHashSet(Json.strings(o, "displays")))
-        }
-
-        private fun ints(m: Map<String, Int>): JsonObject {
-            val o = JsonObject()
-            m.forEach { (k, v) -> o.addProperty(k, v) }
-            return o
-        }
-
-        private fun readInts(o: JsonObject, into: MutableMap<String, Int>) {
-            for ((k, v) in o.entrySet()) into[k] = v.asInt
         }
     }
 }

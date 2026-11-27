@@ -57,6 +57,7 @@ class QuestListener(private val engine: QuestEngine) : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPickup(event: EntityPickupItemEvent) {
         val p = event.entity as? Player ?: return
+        if (!engine.hasRuns(p)) return // nothing can wait for it: the item isn't read
         val id = CitemManager.citemIdOf(event.item.itemStack)
         if (id != null) engine.report(p, "citem", "obtained", mapOf("citem" to id))
     }
@@ -65,6 +66,7 @@ class QuestListener(private val engine: QuestEngine) : Listener {
     fun onUse(event: PlayerInteractEvent) {
         if (event.hand != EquipmentSlot.HAND) return
         if (event.action != Action.RIGHT_CLICK_AIR && event.action != Action.RIGHT_CLICK_BLOCK) return
+        if (!engine.hasRuns(event.player)) return // nothing can wait for it: the item isn't read
         val id = CitemManager.citemIdOf(event.item)
         if (id != null) engine.report(event.player, "citem", "used", mapOf("citem" to id))
     }

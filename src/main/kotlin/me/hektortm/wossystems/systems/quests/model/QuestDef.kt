@@ -13,26 +13,26 @@ import java.util.Collections
  * its nodes, the edges between them and its settings.
  */
 class QuestDef(
-    @get:JvmName("id") val id: String,
-    @get:JvmName("version") val version: Int,
-    @get:JvmName("type") val type: String,
-    @get:JvmName("settings") val settings: JsonObject,
+    val id: String,
+    val version: Int,
+    val type: String,
+    val settings: JsonObject,
     nodes: Map<String, QuestNode>,
     edges: List<Edge>,
 ) {
 
     /** One edge: leaves `source` through the exit `handle`. */
-    @JvmRecord
+
     data class Edge(val source: String, val handle: String, val target: String)
 
-    @get:JvmName("nodes") val nodes: Map<String, QuestNode> = Collections.unmodifiableMap(nodes)
-    @get:JvmName("edges") val edges: List<Edge> = java.util.List.copyOf(edges)
+    val nodes: Map<String, QuestNode> = Collections.unmodifiableMap(nodes)
+    val edges: List<Edge> = java.util.List.copyOf(edges)
 
-    @get:JvmName("sequence") val sequence: Boolean get() = "sequence" == type
+    val sequence: Boolean get() = "sequence" == type
 
     fun node(id: String?): QuestNode? = nodes[id]
 
-    fun start(): QuestNode? = nodes.values.firstOrNull { it.`is`("start") }
+    fun start(): QuestNode? = nodes.values.firstOrNull { it.isKind("start") }
 
     /** Where the exit `handle` of `source` leads, or null when it is not connected. */
     fun next(source: String, handle: String): String? =
@@ -49,7 +49,7 @@ class QuestDef(
         val out = ArrayList<String>()
         for (n in nodes.values) {
             val t = n.str("target")
-            if (n.`is`("click") && t.isNotEmpty() && !out.contains(t)) out.add(t)
+            if (n.isKind("click") && t.isNotEmpty() && !out.contains(t)) out.add(t)
         }
         return out
     }
@@ -92,7 +92,6 @@ class QuestDef(
 
     companion object {
         /** Reads a version row: `quest_id, version, type, settings, graph`. */
-        @JvmStatic
         fun parse(row: JsonObject): QuestDef {
             val graph = obj(row, "graph")
             val nodes = LinkedHashMap<String, QuestNode>()

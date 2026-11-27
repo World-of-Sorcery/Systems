@@ -3,7 +3,10 @@ package me.hektortm.wossystems.systems.quests
 import com.google.gson.JsonObject
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.interactions.DisplaySettings
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
+import org.bukkit.ChatColor
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -23,6 +26,11 @@ import org.joml.AxisAngle4f
 import org.joml.Vector3f
 import java.util.Locale
 import java.util.UUID
+
+/** A quest text with `&` colour codes (holograms, hints, checkpoint messages) as a component. */
+@Suppress("DEPRECATION") // translateAlternateColorCodes: the quest texts are legacy-formatted
+internal fun legacyComponent(text: String?): Component =
+    LegacyComponentSerializer.legacySection().deserialize(ChatColor.translateAlternateColorCodes('&', text ?: ""))
 
 /**
  * What a player sees of their quests and sequences: a hologram over the next
@@ -49,7 +57,7 @@ class QuestVisuals(private val plugin: Plugin, private val hub: DAOHub) {
     fun hologram(p: Player, key: String, at: Location, text: String) {
         val mine = shown.computeIfAbsent(p.uniqueId) { HashMap() }
         val old = mine[key]
-        val component = QuestEngine.legacy(text)
+        val component = legacyComponent(text)
         if (old is TextDisplay && old.isValid && old.world == at.world && old.location.distanceSquared(at) < 0.01) {
             old.text(component)
             return

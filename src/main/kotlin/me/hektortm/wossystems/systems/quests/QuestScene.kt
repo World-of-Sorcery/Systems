@@ -20,8 +20,8 @@ internal object QuestScene {
             if (def == null || !run.running) continue
             for (id in run.active) {
                 val n = def.node(id) ?: continue
-                if (n.`is`("click")) click(e, p, run, n, keep)
-                if (n.`is`("wait_for")) waypoint(e, p, n)
+                if (n.isKind("click")) click(e, p, run, n, keep)
+                if (n.isKind("wait_for")) waypoint(e, p, n)
             }
             displays(e, p, run, def, keep)
         }
@@ -63,7 +63,7 @@ internal object QuestScene {
             "wait_for" -> {
                 val ev = n.`object`("event")
                 val target = QuestEvents.target(Json.str(ev, "source", ""), Json.str(ev, "entry", ""),
-                    QuestEngine.params(ev), n.integer("count", 1))
+                    QuestEvents.params(ev), n.integer("count", 1))
                 val done = minOf(run.count(n.id).toLong(), target).toInt()
                 val own = QuestRules.objective(n, done, target.toInt())
                 own.ifEmpty {

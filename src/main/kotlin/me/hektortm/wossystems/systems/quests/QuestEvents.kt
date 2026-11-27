@@ -1,5 +1,8 @@
 package me.hektortm.wossystems.systems.quests
 
+import com.google.gson.JsonObject
+import me.hektortm.wossystems.content.Json
+
 /**
  * The events a Wait for node can wait for, and whether a reported event counts
  * for a node. Each system reports what happened (`source.entry` plus
@@ -11,7 +14,6 @@ package me.hektortm.wossystems.systems.quests
  */
 object QuestEvents {
 
-    @JvmField
     val REPORTED: List<String> = listOf(
         "npc.right_click",
         "dialog.finished", "dialog.answer_picked",
@@ -41,7 +43,6 @@ object QuestEvents {
      * `currency.earned`, the items made for `crecipe.crafted`
      * (so a node's count is a number of items), else 1.
      */
-    @JvmStatic
     fun progress(
         source: String, entry: String, params: Map<String, String?>,
         eventSource: String, eventEntry: String, facts: Map<String, String?>,
@@ -59,10 +60,18 @@ object QuestEvents {
     }
 
     /** How much a node needs: the amount for `currency.earned`, else its count. */
-    @JvmStatic
     fun target(source: String, entry: String, params: Map<String, String?>, count: Int): Long {
         if ("currency.earned" == "$source.$entry") return maxOf(1L, number(params["amount"]))
         return maxOf(1, count).toLong()
+    }
+
+    /** A Wait for node's event parameters (a value that is not plain text reads as empty). */
+    fun params(event: JsonObject): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for ((k, v) in Json.`object`(event, "params").entrySet()) {
+            out[k] = if (v.isJsonPrimitive) v.asString else ""
+        }
+        return out
     }
 
     private fun matches(event: String, key: String, want: String, have: String?): Boolean {

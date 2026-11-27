@@ -34,7 +34,7 @@ class RecipeMenu internal constructor(private val e: QuestEngine) : Listener {
     }
 
     /** The sequences that start at an interaction and are listed in its menu. */
-    fun sequencesAt(interactionId: String): List<QuestDef> =
+    private fun sequencesAt(interactionId: String): List<QuestDef> =
         e.published()
             .filter { it.sequence && it.inMenu() && interactionId == it.startsAt() }
             .sortedBy { e.title(it.id) }
@@ -103,7 +103,6 @@ class RecipeMenu internal constructor(private val e: QuestEngine) : Listener {
 
     companion object {
         /** "has_citem raw_fish 2" → "raw fish ×2". */
-        @JvmStatic
         fun describe(c: Condition): String {
             val what = QuestRules.pretty(c.value)
             val n = if (c.parameter.isNullOrBlank()) "" else " ×" + c.parameter

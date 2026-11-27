@@ -16,13 +16,11 @@ object QuestHooks {
     @Volatile private var engine: QuestEngine? = null
     @Volatile private var plugin: Plugin? = null
 
-    @JvmStatic
     fun install(owner: Plugin?, e: QuestEngine?) {
         plugin = owner
         engine = e
     }
 
-    @JvmStatic
     fun report(uuid: UUID, source: String, entry: String, facts: Map<String, String?>) {
         val e = engine
         val p = plugin
@@ -38,7 +36,6 @@ object QuestHooks {
         })
     }
 
-    @JvmStatic
     fun report(player: Player, source: String, entry: String, facts: Map<String, String?>) {
         report(player.uniqueId, source, entry, facts)
     }

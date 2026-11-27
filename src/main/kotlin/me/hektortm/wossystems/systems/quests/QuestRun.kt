@@ -10,16 +10,15 @@ import me.hektortm.wossystems.content.Json
  * here survives a logout.
  */
 class QuestRun(
-    @get:JvmName("questId") val questId: String,
-    @get:JvmName("version") val version: Int,
-    @get:JvmName("type") val type: String,
+    val questId: String,
+    val version: Int,
+    val type: String,
 ) {
 
-    @get:JvmName("status") @set:JvmName("status")
     var status: String = ACTIVE
 
     /** Nodes that wait (wait_for, click, wait, join). */
-    @get:JvmName("active") val active: MutableSet<String> = LinkedHashSet()
+    val active: MutableSet<String> = LinkedHashSet()
 
     /** Per node: events / clicks so far, a join's arrivals. */
     private val counts = LinkedHashMap<String, Int>()
@@ -30,44 +29,38 @@ class QuestRun(
     /** Per click node: wrong clicks so far. */
     private val wrong = LinkedHashMap<String, Int>()
 
-    @get:JvmName("score")
     var score: Int = 0
         private set
 
     /** The interaction key the sequence started on ("block:world:x:y:z", "npc:7"). */
-    @get:JvmName("anchor") @set:JvmName("anchor")
     var anchor: String? = null
 
     /** Custom item id → amount the sequence gave / took (undone on cancel / fail). */
-    @get:JvmName("given") val given: MutableMap<String, Int> = LinkedHashMap()
-    @get:JvmName("taken") val taken: MutableMap<String, Int> = LinkedHashMap()
+    val given: MutableMap<String, Int> = LinkedHashMap()
+    val taken: MutableMap<String, Int> = LinkedHashMap()
 
     /** Click nodes whose state display stands from their step on. */
-    @get:JvmName("displays") val displays: MutableSet<String> = LinkedHashSet()
+    val displays: MutableSet<String> = LinkedHashSet()
 
     /** A sequence started from a quest: the quest and its Run sequence node. */
-    @get:JvmName("parentQuest")
     var parentQuest: String? = null
         private set
 
-    @get:JvmName("parentNode")
     var parentNode: String? = null
         private set
 
     /** A finished click node with "one click too many fails": its id, while the next step runs. */
-    @get:JvmName("overshoot") @set:JvmName("overshoot")
     var overshoot: String? = null
 
     /** The last Checkpoint passed, and per checkpoint node how often the run went back to it. */
-    @get:JvmName("checkpoint")
     var checkpoint: QuestCheckpoint? = null
         private set
 
     private val rewinds = LinkedHashMap<String, Int>()
 
-    @get:JvmName("sequence") val sequence: Boolean get() = "sequence" == type
+    val sequence: Boolean get() = "sequence" == type
 
-    @get:JvmName("running") val running: Boolean get() = ACTIVE == status
+    val running: Boolean get() = ACTIVE == status
 
     fun addScore(n: Int) {
         score += n
@@ -137,19 +130,19 @@ class QuestRun(
         o.addProperty("type", type)
         o.addProperty("status", status)
         o.add("active", strings(active))
-        o.add("counts", ints(counts))
-        o.add("elapsed", longs(elapsed))
-        o.add("wrong", ints(wrong))
+        o.add("counts", numbers(counts))
+        o.add("elapsed", numbers(elapsed))
+        o.add("wrong", numbers(wrong))
         o.addProperty("score", score)
         anchor?.let { o.addProperty("anchor", it) }
-        o.add("given", ints(given))
-        o.add("taken", ints(taken))
+        o.add("given", numbers(given))
+        o.add("taken", numbers(taken))
         o.add("displays", strings(displays))
         parentQuest?.let { o.addProperty("parent_quest", it) }
         parentNode?.let { o.addProperty("parent_node", it) }
         overshoot?.let { o.addProperty("overshoot", it) }
         checkpoint?.let { o.add("checkpoint", it.toJson()) }
-        if (rewinds.isNotEmpty()) o.add("rewinds", ints(rewinds))
+        if (rewinds.isNotEmpty()) o.add("rewinds", numbers(rewinds))
         return o
     }
 
@@ -157,7 +150,6 @@ class QuestRun(
         const val ACTIVE: String = "active"
 
         /** A saved run; null when the document is not one (an empty or old row). */
-        @JvmStatic
         fun fromJson(o: JsonObject): QuestRun? {
             val id = Json.str(o, "quest_id", "")
             if (id.isEmpty()) return null
@@ -186,19 +178,14 @@ class QuestRun(
             return a
         }
 
-        private fun ints(m: Map<String, Int>): JsonObject {
+        /** A map of numbers as a JSON object (counts, elapsed times, items). */
+        internal fun numbers(m: Map<String, Number>): JsonObject {
             val o = JsonObject()
             m.forEach { (k, v) -> o.addProperty(k, v) }
             return o
         }
 
-        private fun longs(m: Map<String, Long>): JsonObject {
-            val o = JsonObject()
-            m.forEach { (k, v) -> o.addProperty(k, v) }
-            return o
-        }
-
-        private fun readInts(o: JsonObject, into: MutableMap<String, Int>) {
+        internal fun readInts(o: JsonObject, into: MutableMap<String, Int>) {
             for ((k, v) in o.entrySet()) into[k] = v.asInt
         }
     }

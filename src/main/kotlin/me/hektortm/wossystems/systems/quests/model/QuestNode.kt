@@ -9,7 +9,6 @@ import me.hektortm.wossystems.content.Json
  * `split`, `join`, `run_sequence`, `end`) and that
  * kind's fields as written by the portal (wos-api `questgraph/model.go`).
  */
-@JvmRecord
 data class QuestNode(val id: String, val kind: String, val data: JsonObject) {
 
     fun str(key: String): String = Json.str(data, key, "")
@@ -32,5 +31,5 @@ data class QuestNode(val id: String, val kind: String, val data: JsonObject) {
 
     fun strings(key: String): List<String> = Json.strings(data, key)
 
-    fun `is`(k: String): Boolean = kind == k
+    fun isKind(k: String): Boolean = kind == k
 }
