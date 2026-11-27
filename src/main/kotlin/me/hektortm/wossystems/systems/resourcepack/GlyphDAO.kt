@@ -45,7 +45,7 @@ class GlyphDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
                 Json.str(j, "id"), Json.str(j, "kind", "icon"), codepoint, Json.integer(j, "height", 0),
                 Json.integer(j, "ascent", 0), Json.integer(j, "width", 0),
                 Json.integer(j, "rows", 0), Json.integer(j, "offset_x", 0),
-                blankToNull(Json.str(j, "sheet", null)), blankToNull(Json.str(j, "letter", null)),
+                blankToNull(Json.str(j, "sheet")), blankToNull(Json.str(j, "letter")),
                 lettersOverlap(j),
             )
         }
