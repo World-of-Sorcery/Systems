@@ -6,7 +6,7 @@ import me.hektortm.wosCore.WoSCore
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.interactions.InteractionManager
-import me.hektortm.wossystems.systems.interactions.InterListener.buildKey
+import me.hektortm.wossystems.systems.interactions.InterListener.Companion.buildKey
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
