@@ -1,23 +1,18 @@
-package me.hektortm.wossystems.systems.quests;
+package me.hektortm.wossystems.systems.quests
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import me.hektortm.wossystems.systems.quests.model.QuestDef;
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import me.hektortm.wossystems.systems.quests.model.QuestDef
 
 /** Small graphs written like the portal writes them. */
-final class QuestFixtures {
-    private QuestFixtures() {}
+internal object QuestFixtures {
 
-    static QuestDef def(String json) {
-        return QuestDef.parse(JsonParser.parseString(json).getAsJsonObject());
-    }
+    fun def(json: String): QuestDef = QuestDef.parse(JsonParser.parseString(json).asJsonObject)
 
-    static JsonObject obj(String json) {
-        return JsonParser.parseString(json).getAsJsonObject();
-    }
+    fun obj(json: String): JsonObject = JsonParser.parseString(json).asJsonObject
 
     /** A sequence: start → click stove (2 clicks, can fail) → score → end with outcomes. */
-    static final String FRY = """
+    val FRY = """
         {"quest_id":"fry","version":2,"type":"sequence",
          "settings":{"starts_at":"stove","score":{"mode":"local"},"menu_icon":{"citem":"fried_fish"},
                      "theme":{"click_sound":"minecraft:block.note_block.pling"}},
@@ -31,5 +26,5 @@ final class QuestFixtures {
            {"id":"e2","kind":"end","data":{"result":"fail"}}],
           "edges":[{"source":"s","sourceHandle":"next","target":"k"},{"source":"k","sourceHandle":"done","target":"p"},
                    {"source":"k","sourceHandle":"failed","target":"e2"},{"source":"p","sourceHandle":"next","target":"e1"}]}}
-        """;
+        """.trimIndent()
 }
