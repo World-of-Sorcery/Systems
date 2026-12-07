@@ -250,24 +250,24 @@ internal class SpellEffects(private val cast: SpellRun) {
         val follow = follow(n, c)
         val at = follow?.get() ?: c.point
         val target = c.target?.name ?: ""
-        val text = SpellVisuals.TextStyle(
-            n.integer("line_width"), SpellVisuals.background(optionalColor(n.str("background")), n.integer("background_opacity")),
+        val text = SpellDisplays.TextStyle(
+            n.integer("line_width"), SpellDisplays.background(optionalColor(n.str("background")), n.integer("background_opacity")),
             n.integer("text_opacity"),
-            SpellVisuals.textFlags(n.bool("text_shadow"), n.bool("see_through"), n.bool("default_background"), n.str("text_align")),
+            SpellDisplays.textFlags(n.bool("text_shadow"), n.bool("see_through"), n.bool("default_background"), n.str("text_align")),
         )
         val axis = n.str("spin_axis")
         // Filled in once when the display appears (the caster's values; cheap, loaded data only).
         val shown = cast.plugin.placeholderResolver
             .resolvePlaceholders(n.str("text").replace("{caster}", caster.name).replace("{target}", target), caster).orEmpty()
-        val look = SpellVisuals.DisplayLook(
+        val look = SpellDisplays.DisplayLook(
             n.str("kind"), n.str("item"), n.str("model"), n.str("item_transform"), n.str("block"), shown, text,
             n.num("scale"), Vec3(n.num("scale_x"), n.num("scale_y"), n.num("scale_z")), Vec3(n.num("rotate_x"), n.num("rotate_y"), n.num("rotate_z")),
             Vec3(n.num("offset_x"), n.num("offset_y"), n.num("offset_z")), n.num("up"), n.num("spin"), axis.firstOrNull() ?: 'y',
             n.str("billboard"), n.str("grow"), n.bool("glow"), optionalColor(n.str("glow_color")),
-            SpellVisuals.brightness(n.str("brightness"), n.integer("block_light"), n.integer("sky_light")),
+            SpellDisplays.brightness(n.str("brightness"), n.integer("block_light"), n.integer("sky_light")),
             n.num("view_range").toFloat(), n.num("shadow_radius").toFloat(), n.num("shadow_strength").toFloat(), n.num("seconds"),
         )
-        services.visuals.display(at, look, follow)
+        services.visuals.displays.show(at, look, follow)
     }
 
     /**
