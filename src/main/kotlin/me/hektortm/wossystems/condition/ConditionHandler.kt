@@ -15,6 +15,7 @@ import me.hektortm.wossystems.systems.unlockables.UnlockableManager
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Evaluates named [Condition] objects against the current state of a
@@ -36,7 +37,7 @@ import java.util.logging.Level
  * @param hub the DAO hub used to access cosmetic and economy data
  */
 class ConditionHandler(private val hub: DAOHub) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val citems: CitemManager = plugin.citemManager
     private val unlockables: UnlockableManager = plugin.unlockableManager
     private val stats: StatsManager = plugin.statsManager

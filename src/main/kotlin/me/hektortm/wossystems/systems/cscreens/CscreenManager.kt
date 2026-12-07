@@ -12,11 +12,12 @@ import me.hektortm.wossystems.systems.debug.DebugFormat
 import me.hektortm.wossystems.systems.quests.QuestHooks
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /** Opens and closes custom screens for players and runs what their buttons do. */
 class CscreenManager(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val builder = CscreenBuilder(hub, this)
 
     /** Shows the screen to the player; false if there is no screen with that id. */

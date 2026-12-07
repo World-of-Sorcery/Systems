@@ -10,11 +10,12 @@ import me.hektortm.wossystems.systems.interactions.InteractionManager
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.Locale
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/interaction trigger <player> <id>`. */
 class Trigger(private val hub: DAOHub) : SubCommand() {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val manager: InteractionManager = plugin.interactionManager
 
     override val name: String

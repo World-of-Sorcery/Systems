@@ -27,6 +27,7 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.SmithingInventory
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Custom recipes in the crafting grid, the crafter, the smithing table and
@@ -44,7 +45,7 @@ import org.bukkit.inventory.SmithingInventory
  */
 class CrecipeListener(private val recipes: CrecipeManager) : Listener {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     @EventHandler
     fun onJoin(event: PlayerJoinEvent) {

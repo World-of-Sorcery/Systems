@@ -7,10 +7,11 @@ import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/nick request <nickname|reset>`: asks staff for a nickname (or to clear it). */
 class Request : SubCommand() {
-    private val manager: NicknameManager = WoSSystems.getPlugin(WoSSystems::class.java).nickManager
+    private val manager: NicknameManager = JavaPlugin.getPlugin(WoSSystems::class.java).nickManager
 
     override val name: String
         get() = "request"

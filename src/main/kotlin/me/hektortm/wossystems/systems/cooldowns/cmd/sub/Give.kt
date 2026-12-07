@@ -10,10 +10,11 @@ import me.hektortm.wossystems.systems.interactions.InteractionManager
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 class Give(private val hub: DAOHub) : SubCommand() {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val interManager: InteractionManager = plugin.interactionManager
 
     override val name: String

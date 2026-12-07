@@ -7,10 +7,11 @@ import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/nick reserve [nickname]`: shows or sets the sender's one reserved nickname. */
 class Reserve : SubCommand() {
-    private val manager: NicknameManager = WoSSystems.getPlugin(WoSSystems::class.java).nickManager
+    private val manager: NicknameManager = JavaPlugin.getPlugin(WoSSystems::class.java).nickManager
 
     override val name: String
         get() = "reserve"

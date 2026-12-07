@@ -12,17 +12,18 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.inventory.ItemStack
 import java.util.concurrent.ThreadLocalRandom
+import org.bukkit.plugin.java.JavaPlugin
 
 class FishingListener(private val hub: DAOHub) : Listener {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val interactionManager: InteractionManager = plugin.interactionManager
 
     @EventHandler
     fun onFish(event: PlayerFishEvent) {
         if (event.state != PlayerFishEvent.State.CAUGHT_FISH) return
         val player = event.player
-        val region = plugin.getPlayerRegion(player.uniqueId)
+        val region = plugin.playerRegion(player.uniqueId)
         val rarity = getRandomRarity()
         event.expToDrop = 0
         try {

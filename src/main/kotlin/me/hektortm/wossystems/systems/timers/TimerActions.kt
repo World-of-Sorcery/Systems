@@ -6,6 +6,7 @@ import me.hektortm.wossystems.systems.debug.DebugFormat
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import org.bukkit.entity.Player
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Starting, stopping and cancelling a player's timer, for the `timer`
@@ -23,7 +24,7 @@ object TimerActions {
      * @return the stop's result for `stop` (null when nothing counted); null for the other verbs */
     @JvmStatic
     fun run(timers: TimerDAO, player: Player?, verb: String, id: String, key: InteractionKey?): TimerDAO.StopResult? {
-        val plugin = WoSSystems.getPlugin(WoSSystems::class.java)
+        val plugin = JavaPlugin.getPlugin(WoSSystems::class.java)
         val def = timers.getTimer(id)
         if (def == null) {
             plugin.writeLog("TimerActions", Level.WARNING, "timer action for an unknown timer: $id")

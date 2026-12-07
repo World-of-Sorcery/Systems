@@ -9,10 +9,11 @@ import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.guis.GUIManager
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/gui open <player> <id>[:page]`. */
 class Open(private val hub: DAOHub) : SubCommand() {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val manager: GUIManager = plugin.guiManager
 
     override val name: String

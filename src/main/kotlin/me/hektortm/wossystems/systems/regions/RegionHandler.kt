@@ -14,6 +14,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import java.util.UUID
+import org.bukkit.plugin.java.JavaPlugin
 
 class RegionHandler(private val bossbar: RegionBossBar) : Listener {
 
@@ -24,7 +25,7 @@ class RegionHandler(private val bossbar: RegionBossBar) : Listener {
         }
     }
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** player → the block their regions were last worked out for. */
     private val lastSpot = HashMap<UUID, Spot>()

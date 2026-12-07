@@ -65,7 +65,7 @@ object ColorText {
             val argb = java.lang.Long.parseLong(text.substring(prefix.length, text.length - suffix.length), 16).toInt()
             Color.fromRGB((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
         } catch (e: NumberFormatException) {
-            WoSSystems.getInstance()?.logger?.warning("Unreadable colour '$text': ${e.message}")
+            WoSSystems.instanceOrNull()?.logger?.warning("Unreadable colour '$text': ${e.message}")
             Color.WHITE
         }
     }

@@ -10,6 +10,7 @@ import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import java.time.Instant
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Runs the time events on real time. Once a second it asks the [ActivityClock] what
@@ -17,7 +18,7 @@ import java.util.logging.Level
  * with the time left, or the next one with a countdown.
  */
 class TimeEvents(private val hub: DAOHub, private val bossBarManager: BossBarManager) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val clock = ActivityClock()
 
     /** Set when the time events were (re)loaded, possibly off the main thread; read by the tick. */

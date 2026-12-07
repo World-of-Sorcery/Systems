@@ -10,10 +10,11 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.plugin.java.JavaPlugin
 
 class InterListener(private val hub: DAOHub) : Listener {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val interactionManager: InteractionManager = plugin.interactionManager
 
     @Suppress("DEPRECATION") // isCancelled on the interact event, as before

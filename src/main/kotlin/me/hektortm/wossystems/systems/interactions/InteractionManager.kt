@@ -21,6 +21,7 @@ import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import java.util.UUID
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Central service for the interaction system.
@@ -38,7 +39,7 @@ import java.util.logging.Level
  */
 class InteractionManager(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val conditions: ConditionHandler = plugin.conditionHandler
     private val actionHandler: ActionHandler = plugin.actionHandler
     val hologramManager: HologramManager = HologramManager(hub)
@@ -80,7 +81,7 @@ class InteractionManager(private val hub: DAOHub) {
         val last = lastClicks.computeIfAbsent(player.uniqueId) { HashMap() }.put(interactionId, now)
         if (last != null && now - last < CLICK_COOLDOWN_MS) return
         // A quest or sequence waiting on this click takes it (or the recipe menu opens): the actions don't run.
-        if (plugin.questEngine != null && plugin.questEngine.clicks.click(player, interactionId, key)) return
+        if (plugin.questEngine?.clicks?.click(player, interactionId, key) == true) return
         triggerInteraction(interactionId, player, key)
     }
 

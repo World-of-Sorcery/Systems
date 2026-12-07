@@ -23,6 +23,7 @@ import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import java.time.Duration
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Turns a custom screen into one of Minecraft's dialogs for one player: the
@@ -37,7 +38,7 @@ internal class CscreenBuilder(private val hub: DAOHub, private val manager: Cscr
     @JvmRecord
     data class ShownInput(val key: String, val settings: CscreenSettings.Input)
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     fun build(screen: Cscreen, player: Player): Dialog {
         val debug: MutableList<String>? = if (plugin.debugMode.isOn(player)) ArrayList() else null

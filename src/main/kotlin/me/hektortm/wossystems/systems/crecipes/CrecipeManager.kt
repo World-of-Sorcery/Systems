@@ -18,6 +18,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.Recipe
 import org.bukkit.inventory.meta.Damageable
 import java.util.concurrent.atomic.AtomicBoolean
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Custom recipes (Crecipes): recipes staff build in the portal. Each one is
@@ -28,7 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class CrecipeManager(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val registry = CrecipeRegistry(hub)
     private val syncQueued = AtomicBoolean()
 

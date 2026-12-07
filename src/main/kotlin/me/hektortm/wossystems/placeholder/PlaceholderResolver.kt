@@ -12,6 +12,7 @@ import me.hektortm.wossystems.util.Parsers
 import org.bukkit.entity.Player
 import java.math.BigDecimal
 import java.util.Locale
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Fills in `{placeholder}` tokens with live values, for one player. Used
@@ -43,7 +44,7 @@ import java.util.Locale
  * @param hub the DAO hub used to access all data sources
  */
 class PlaceholderResolver(private val hub: DAOHub) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /**
      * `input` with its placeholders filled in for `player`.

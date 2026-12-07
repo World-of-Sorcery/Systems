@@ -80,7 +80,7 @@ internal class QuestTracker(private val e: QuestEngine) {
         /** A board of the player's own, with the nametag teams (else the names above heads lose their prefix). */
         fun newBoard(): Scoreboard {
             val sb = Bukkit.getScoreboardManager().newScoreboard
-            WoSSystems.getInstance()?.nametags?.applyTo(sb)
+            WoSSystems.instanceOrNull()?.nametags?.applyTo(sb)
             return sb
         }
 

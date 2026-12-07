@@ -41,7 +41,7 @@ class NetworkLeaderboards(
             id = env.body().get("id").asString
             action = env.body().get("action").asString
         } catch (e: RuntimeException) {
-            WoSSystems.getInstance()?.logger?.fine("Ignoring a bad leaderboard message from " + env.from() + ": " + e)
+            WoSSystems.instanceOrNull()?.logger?.fine("Ignoring a bad leaderboard message from " + env.from() + ": " + e)
             return
         }
         if (realm != from) return

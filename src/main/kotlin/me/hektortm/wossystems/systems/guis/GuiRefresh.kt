@@ -6,6 +6,7 @@ import me.hektortm.wossystems.systems.guis.model.GUI
 import me.hektortm.wossystems.systems.guis.model.GUIPage
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * The once-a-second refresh of open GUIs: a page that shows a cooldown placeholder is
@@ -16,7 +17,7 @@ import org.bukkit.entity.Player
 @Suppress("DEPRECATION") // legacy-text titles, as before
 class GuiRefresh(private val guis: GUIManager, private val items: GuiItems, private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** Which pages show a cooldown; forgotten when the GUIs or the custom items reload. */
     val cooldownPages = CooldownPages { id -> plugin.citemManager.templates(hub.citemDAO.getCitem(id)) }

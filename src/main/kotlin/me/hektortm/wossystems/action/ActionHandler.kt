@@ -24,6 +24,7 @@ import org.bukkit.entity.Player
 import java.time.Duration
 import java.util.Locale
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Parses and executes action strings for the interaction, GUI, dialog, and
@@ -42,7 +43,7 @@ import java.util.logging.Level
  * @param hub the DAO hub used to access cooldown and economy persistence
  */
 class ActionHandler(private val hub: DAOHub) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val resolver: PlaceholderResolver = plugin.placeholderResolver
 
     /** Categorises the origin of an action execution for audit-log purposes. */

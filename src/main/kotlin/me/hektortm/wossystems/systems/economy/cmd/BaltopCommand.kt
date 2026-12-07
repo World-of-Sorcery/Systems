@@ -21,6 +21,7 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * /baltop [currency] [page]: the richest players of a currency, ten per page,
@@ -47,7 +48,7 @@ class BaltopCommand(private val ecoManager: EcoManager, private val lang: LangMa
             ?: return true
 
         val shownPage = page
-        val plugin = WoSSystems.getPlugin(WoSSystems::class.java)
+        val plugin = JavaPlugin.getPlugin(WoSSystems::class.java)
         Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
             val lines = fetch(currency, shownPage)
             Bukkit.getScheduler().runTask(plugin, Runnable { send(sender, currency, shownPage, lines) })

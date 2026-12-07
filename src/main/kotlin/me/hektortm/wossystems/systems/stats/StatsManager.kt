@@ -8,6 +8,7 @@ import me.hektortm.wossystems.util.Operations
 import org.bukkit.OfflinePlayer
 import java.util.UUID
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Service layer for the player stat and global stat systems.
@@ -18,7 +19,7 @@ import java.util.logging.Level
  */
 class StatsManager(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** Applies an arithmetic operation (give/take/set/reset) to a player's stat value. */
     fun modifyStat(uuid: UUID, id: String, amount: Long, operation: Operations) {

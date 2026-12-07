@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Locale
 import java.util.UUID
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * The items of a GUI page as one player sees them: which config of a slot shows (its
@@ -37,7 +38,7 @@ import java.util.logging.Level
 @Suppress("DEPRECATION") // legacy-text names and lore, as before
 class GuiItems(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val conditions: ConditionHandler = plugin.conditionHandler
     private val heads = HeadProfiles(plugin)
 

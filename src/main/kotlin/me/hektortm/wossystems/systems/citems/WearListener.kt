@@ -10,13 +10,14 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockDispenseArmorEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * The unwearable flag: an item with it can't be worn, whatever it is (armor,
  * a head, an item with the equippable component).
  */
 class WearListener : Listener {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** Right-clicking with armor in hand puts it on: stopped here, so nothing is swapped. */
     @EventHandler

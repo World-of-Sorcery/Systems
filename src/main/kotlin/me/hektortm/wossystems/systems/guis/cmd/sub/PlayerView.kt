@@ -11,13 +11,14 @@ import me.hektortm.wossystems.systems.guis.GUIManager
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * `/gui playerview <player> <id>[:page]`: opens a GUI for the sender as
  * another (online) player sees it. Nothing can be bought or run in it.
  */
 class PlayerView(private val hub: DAOHub) : SubCommand() {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val manager: GUIManager = plugin.guiManager
 
     override val name: String

@@ -38,7 +38,7 @@ object Locations {
                 ?: throw IllegalArgumentException("World '$worldName' not found")
             return Location(world, x, y, z, yaw, pitch)
         } catch (e: Exception) {
-            WoSSystems.getInstance()?.logger?.log(Level.WARNING, "Failed to parse location string: $text", e)
+            WoSSystems.instanceOrNull()?.logger?.log(Level.WARNING, "Failed to parse location string: $text", e)
             return null
         }
     }

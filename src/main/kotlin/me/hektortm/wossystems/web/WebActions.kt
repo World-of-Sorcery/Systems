@@ -81,7 +81,7 @@ class WebActions(private val plugin: WoSSystems, private val hub: DAOHub) {
     }
 
     private fun startQuest(player: Player, id: String): Result {
-        val result = plugin.questEngine.start(player, id, null)
+        val result = plugin.questEngine!!.start(player, id, null)
         if (result == QuestEngine.Start.UNKNOWN) return Result.notFound("published quest", id)
         if (result != QuestEngine.Start.STARTED) {
             return Result(409, "not_started", "Quest " + id + " was not started: " + result.name.lowercase())

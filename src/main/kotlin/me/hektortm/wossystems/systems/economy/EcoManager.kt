@@ -5,6 +5,7 @@ import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.economy.model.Currency
 import me.hektortm.wossystems.util.Operations
 import java.util.UUID
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Service layer for the economy system.
@@ -17,7 +18,7 @@ import java.util.UUID
  * @param hub the DAO hub used to access economy persistence
  */
 class EcoManager(private val hub: DAOHub) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /**
      * Modifies a currency balance for an online player. The operation is

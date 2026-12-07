@@ -2,6 +2,7 @@ package me.hektortm.wossystems.systems.citems
 
 import me.hektortm.wossystems.WoSSystems
 import org.bukkit.NamespacedKey
+import org.bukkit.plugin.java.JavaPlugin
 
 enum class Keys(private val keyName: String) {
 
@@ -27,7 +28,7 @@ enum class Keys(private val keyName: String) {
 
     fun get(): NamespacedKey {
         if (key == null) {
-            key = NamespacedKey(WoSSystems.getPlugin(WoSSystems::class.java), keyName)
+            key = NamespacedKey(JavaPlugin.getPlugin(WoSSystems::class.java), keyName)
         }
         return key!!
     }

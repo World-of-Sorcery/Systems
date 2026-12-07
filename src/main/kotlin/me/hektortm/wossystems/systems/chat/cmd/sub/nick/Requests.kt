@@ -6,10 +6,11 @@ import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/nick requests`: the menu of pending requests (staff). */
 class Requests : SubCommand() {
-    private val manager: NicknameManager = WoSSystems.getPlugin(WoSSystems::class.java).nickManager
+    private val manager: NicknameManager = JavaPlugin.getPlugin(WoSSystems::class.java).nickManager
 
     override val name: String
         get() = "requests"

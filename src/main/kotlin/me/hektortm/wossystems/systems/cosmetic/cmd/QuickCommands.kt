@@ -8,11 +8,12 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /** `/badges` and `/titles`: open the cosmetic menu on that tab. */
 object QuickCommands {
 
-    private val cosmeticManager: CosmeticManager by lazy { WoSSystems.getPlugin(WoSSystems::class.java).cosmeticManager }
+    private val cosmeticManager: CosmeticManager by lazy { JavaPlugin.getPlugin(WoSSystems::class.java).cosmeticManager }
 
     class BadgeCommand : CommandExecutor {
         override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {

@@ -17,6 +17,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.Player
 import java.util.UUID
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * /balance [player]: your balances, or (with permission) another player's —
@@ -44,7 +45,7 @@ class BalanceCommand(private val ecoManager: EcoManager, core: WoSCore) : Comman
         }
 
         // Offline: the lookup and the balances both come from wos-api (blocking).
-        val plugin = WoSSystems.getPlugin(WoSSystems::class.java)
+        val plugin = JavaPlugin.getPlugin(WoSSystems::class.java)
         Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
             val uuid = ecoManager.findPlayerUuid(name)
             val lines = if (uuid == null) null else lines(uuid)

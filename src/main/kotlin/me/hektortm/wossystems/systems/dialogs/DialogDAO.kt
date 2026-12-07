@@ -16,6 +16,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
 import org.bukkit.entity.Player
 import java.util.logging.Logger
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Builds LuxDialogues [Dialogue]s from the dialog definitions in wos-api
@@ -26,7 +27,7 @@ import java.util.logging.Logger
  * object as edited in the portal (character name, colors).
  */
 class DialogDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val store: ContentStore<RawDialog> =
         registry.register(ContentStore("dialogs", "Dialog", ApiSource.tree(api, "/v1/content/dialogs", { map(it) }, log)))
 

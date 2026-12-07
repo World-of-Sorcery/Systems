@@ -20,6 +20,7 @@ import org.bukkit.inventory.InventoryHolder
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Opens GUIs and keeps what each player has open, so clicks map back to the right item:
@@ -30,7 +31,7 @@ import java.util.logging.Level
 @Suppress("DEPRECATION") // legacy-text titles, as before
 class GUIManager(private val hub: DAOHub) : Listener {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val conditions: ConditionHandler = plugin.conditionHandler
     private val actionHandler: ActionHandler = ActionHandler(hub)
     private val items = GuiItems(hub)

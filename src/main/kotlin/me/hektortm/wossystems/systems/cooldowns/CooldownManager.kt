@@ -7,6 +7,7 @@ import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.scheduler.BukkitRunnable
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Periodic task that removes run-out cooldowns of online players once per
@@ -15,7 +16,7 @@ import java.util.logging.Level
  * @param hub the DAO hub used to access cooldowns
  */
 class CooldownManager(private val hub: DAOHub) : BukkitRunnable() {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /**
      * Tick body — runs once per second on the main thread. Expiry is an

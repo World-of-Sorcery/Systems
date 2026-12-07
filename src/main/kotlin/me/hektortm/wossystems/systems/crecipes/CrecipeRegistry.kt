@@ -21,6 +21,7 @@ import org.bukkit.inventory.recipe.CookingBookCategory
 import org.bukkit.inventory.recipe.CraftingBookCategory
 import java.util.Collections
 import java.util.Locale
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Turns custom recipes into server recipes and keeps track of which server
@@ -30,7 +31,7 @@ import java.util.Locale
  */
 internal class CrecipeRegistry(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** Every server recipe of ours and the custom recipe it was made from. */
     private val registered = LinkedHashMap<NamespacedKey, Crecipe>()

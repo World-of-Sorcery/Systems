@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
 import java.util.Collections
 import java.util.UUID
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Nicknames for commands and the staff's request menu: the pending requests and the
@@ -92,7 +93,7 @@ class NicknameManager(private val hub: DAOHub) {
 
     /** Looks the name up off the main thread (a blocking API read) and answers on it. */
     fun getRealNameOrNickname(sender: CommandSender, input: String) {
-        val plugin = WoSSystems.getPlugin(WoSSystems::class.java)
+        val plugin = JavaPlugin.getPlugin(WoSSystems::class.java)
         Bukkit.getScheduler().runTaskAsynchronously(plugin, Runnable {
             val result = hub.nicknameDAO.getRealNameOrNickname(input)
             Bukkit.getScheduler().runTask(plugin, Runnable {

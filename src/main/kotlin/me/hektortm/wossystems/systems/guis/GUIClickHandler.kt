@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.ClickType
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * What a click on a GUI item does, in order:
@@ -30,7 +31,7 @@ import org.bukkit.inventory.ItemStack
  */
 class GUIClickHandler(private val guis: GUIManager, private val items: GuiItems, private val hub: DAOHub, private val actionHandler: ActionHandler) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** The confirm screen: which item was clicked, with which click, on which page of which GUI. */
     @JvmRecord

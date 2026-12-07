@@ -9,9 +9,10 @@ import me.hektortm.wossystems.permission.Permissions
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.logging.Level
+import org.bukkit.plugin.java.JavaPlugin
 
 class Remove(private val hub: DAOHub) : SubCommand() {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     override val name: String
         get() = "remove"

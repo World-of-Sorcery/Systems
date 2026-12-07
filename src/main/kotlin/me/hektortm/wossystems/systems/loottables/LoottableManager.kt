@@ -8,10 +8,11 @@ import me.hektortm.wossystems.systems.quests.QuestHooks
 import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /** Rolls a loot table for a player and gives what was drawn. */
 class LoottableManager(private val hub: DAOHub) {
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val actionHandler: ActionHandler = plugin.actionHandler
 
     /** Whether no loot table has this id. */

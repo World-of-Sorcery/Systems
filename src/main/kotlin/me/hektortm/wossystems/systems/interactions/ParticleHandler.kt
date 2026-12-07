@@ -13,10 +13,11 @@ import org.bukkit.entity.Player
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import org.bukkit.plugin.java.JavaPlugin
 
 class ParticleHandler(private val hub: DAOHub) {
 
-    private val plugin: WoSSystems = WoSSystems.getPlugin(WoSSystems::class.java)
+    private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val conditionHandler: ConditionHandler = plugin.conditionHandler
 
     fun spawnParticlesForPlayer(player: Player, inter: Interaction, location: Location, npc: Boolean, key: InteractionKey?) {
