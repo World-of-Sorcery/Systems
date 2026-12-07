@@ -11,7 +11,6 @@ object Shift {
     private const val MAX = 1023
 
     /** The characters for `px`; "" for 0; null when |px| is above 1023. */
-    @JvmStatic
     fun of(px: Int): String? {
         if (px == 0) return ""
         if (px > MAX || px < -MAX) return null

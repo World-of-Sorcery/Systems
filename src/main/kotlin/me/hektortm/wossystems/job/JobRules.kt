@@ -12,13 +12,11 @@ import me.hektortm.wosCore.server.ServerIdentity
  */
 object JobRules {
 
-    @JvmStatic
     fun runsScheduled(id: ServerIdentity): Boolean {
         if (!id.configured()) return true
         return "live" == id.tag() || "staging" == id.tag()
     }
 
     /** [runsScheduled] for this server (Core's identity). */
-    @JvmStatic
     fun runsScheduled(): Boolean = runsScheduled(WoSCore.identity())
 }

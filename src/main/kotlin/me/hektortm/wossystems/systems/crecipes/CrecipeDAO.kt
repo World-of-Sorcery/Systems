@@ -51,7 +51,6 @@ class CrecipeDAO(content: ContentRegistry, api: WosApi, private val conditions: 
         private val CONDITION_TYPES = setOf("recipe")
 
         /** The slots as stored: a JSON list of `{"items": [{"kind", "id"}]}`. Anything else reads as no slots. */
-        @JvmStatic
         fun slots(json: String?): List<Crecipe.Slot> {
             val out = ArrayList<Crecipe.Slot>()
             val parsed = parse(json)
@@ -70,7 +69,6 @@ class CrecipeDAO(content: ContentRegistry, api: WosApi, private val conditions: 
             return out
         }
 
-        @JvmStatic
         fun cooking(settings: JsonObject): Crecipe.Cooking {
             val stations = Json.array(settings, "stations").filter { it.isJsonPrimitive }.map { it.asString }
             return Crecipe.Cooking(
@@ -88,7 +86,6 @@ class CrecipeDAO(content: ContentRegistry, api: WosApi, private val conditions: 
             }
         }
 
-        @JvmStatic
         fun `object`(json: String?): JsonObject {
             val parsed = parse(json)
             return if (parsed != null && parsed.isJsonObject) parsed.asJsonObject else JsonObject()

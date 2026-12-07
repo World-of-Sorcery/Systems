@@ -18,18 +18,15 @@ object CscreenRules {
      * Whether an element shows: without conditions always; with match type
      * `one` when any condition is met, otherwise when all are.
      */
-    @JvmStatic
     fun shows(matchtype: String?, conditions: Int, met: Int): Boolean {
         if (conditions == 0) return true
         return if ("one".equals(matchtype, ignoreCase = true)) met > 0 else met == conditions
     }
 
     /** An input's key as Minecraft accepts it: letters, digits and `_`. */
-    @JvmStatic
     fun validKey(key: String?): Boolean = key != null && KEY.matches(key)
 
     /** The buttons a screen shows: its own in order, and the exit button below them (null: none). */
-    @JvmRecord
     data class Layout<T>(val buttons: List<T>, val exit: T?)
 
     /**
@@ -41,7 +38,6 @@ object CscreenRules {
      * @param passing the buttons whose conditions pass, in order
      * @param exit    which of them are exit buttons (same order)
      */
-    @JvmStatic
     fun <T> layout(type: String, passing: List<T>, exit: List<Boolean>): Layout<T> {
         val normal = ArrayList<T>()
         var exitButton: T? = null
@@ -65,7 +61,6 @@ object CscreenRules {
      * form a clickable chat link (`[text](action:…)` runs a command),
      * and it is cut after [MAX_VALUE_LENGTH] characters.
      */
-    @JvmStatic
     fun clean(value: String?): String {
         if (value == null) return ""
         val out = StringBuilder(minOf(value.length, MAX_VALUE_LENGTH))
@@ -81,7 +76,6 @@ object CscreenRules {
     }
 
     /** A slider's value as text: `5` for 5.0, `2.5` for 2.5. */
-    @JvmStatic
     fun number(value: Float): String {
         if (value.toDouble() == Math.rint(value.toDouble()) && abs(value) < 1e9) return value.toLong().toString()
         val text = String.format(Locale.ROOT, "%.3f", value)
@@ -97,7 +91,6 @@ object CscreenRules {
      * `{<namespace>.<key>}`: an interaction run by a spell hit has
      * `hit.spell` … (`SpellHits`); unknown ones stay as written.
      */
-    @JvmStatic
     fun fillInputs(text: String?, inputs: Map<String, String>?): String? {
         if (inputs == null) return text
         return Placeholders.replace(text) { token ->

@@ -10,7 +10,7 @@ import me.hektortm.wossystems.database.BaseEntity
  *
  * @param isTemp `true` if this is a temporary unlockable (cleared when the player quits)
  */
-class Unlockable @JvmOverloads constructor(
+class Unlockable(
     id: String?,
     val isTemp: Boolean = false,
 ) : BaseEntity(id)

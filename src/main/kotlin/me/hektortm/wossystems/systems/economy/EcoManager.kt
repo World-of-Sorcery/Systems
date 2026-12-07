@@ -95,7 +95,6 @@ class EcoManager(private val hub: DAOHub) {
 
     companion object {
         /** The balance after an operation, within the currency's limits (an unknown currency has none). */
-        @JvmStatic
         fun newBalance(currency: Currency?, current: Long, amount: Long, operation: Operations): Long {
             val wanted = when (operation) {
                 Operations.GIVE -> current + amount
@@ -106,7 +105,6 @@ class EcoManager(private val hub: DAOHub) {
             return currency?.clamp(wanted) ?: maxOf(0, wanted)
         }
 
-        @JvmStatic
         fun findCurrency(currencies: Map<String, Currency>, typed: String?): Currency? {
             if (typed.isNullOrBlank()) return null
             val wanted = typed.trim { it <= ' ' }

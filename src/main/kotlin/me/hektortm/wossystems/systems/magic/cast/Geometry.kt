@@ -12,7 +12,6 @@ import kotlin.math.sin
 object Geometry {
 
     /** Whether `p` is within `range` of `apex` and within half of `angleDeg` of `axis`. */
-    @JvmStatic
     fun inCone(apex: Vector, axis: Vector, range: Double, angleDeg: Double, p: Vector): Boolean {
         val to = p.clone().subtract(apex)
         val d = to.length()
@@ -22,7 +21,6 @@ object Geometry {
     }
 
     /** A round column of radius `r` standing `h` high on `c`. */
-    @JvmStatic
     fun inCylinder(c: Vector, r: Double, h: Double, p: Vector): Boolean {
         val dy = p.y - c.y
         if (dy < 0 || dy > h) return false
@@ -35,7 +33,6 @@ object Geometry {
      * A wall standing on `c` across `facing` (made flat): `width` wide,
      * `height` high and 1 block thick.
      */
-    @JvmStatic
     fun inWall(c: Vector, facing: Vector, width: Double, height: Double, p: Vector): Boolean {
         val along = ParticleShapes.horizontal(facing)
         val across = Vector(-along.z, 0.0, along.x)
@@ -45,7 +42,6 @@ object Geometry {
     }
 
     /** Orb `i` of `n`, evenly around `c` at `r`, `h` up, the whole ring turned `angleDeg`. */
-    @JvmStatic
     fun orbitPoint(c: Vector, r: Double, h: Double, angleDeg: Double, i: Int, n: Int): Vector {
         val a = Math.toRadians(angleDeg + 360.0 * i / maxOf(1, n))
         return c.clone().add(Vector(cos(a) * r, h, sin(a) * r))
@@ -56,7 +52,6 @@ object Geometry {
      * of `r`; a flat ring at `r`; a column `r` up; a wall `2r + 1`
      * wide across `facing` (made flat) and `r + 1` high.
      */
-    @JvmStatic
     fun fakeCells(form: String, r: Int, facing: Vector): List<IntArray> {
         val cells = LinkedHashMap<String, IntArray>()
         val add = { c: IntArray -> cells.putIfAbsent(c[0].toString() + "," + c[1] + "," + c[2], c) }
@@ -87,7 +82,6 @@ object Geometry {
      * The nearest candidate within `range` of `from` that is not `used` and
      * that `allowed` accepts (line of sight, PvP …), or -1.
      */
-    @JvmStatic
     fun chainNext(from: Vector, candidates: List<Vector>, range: Double, used: Set<Int>, allowed: IntPredicate): Int {
         var best = -1
         var bestD = range * range

@@ -18,7 +18,7 @@ import java.util.function.Predicate
  * @param extras      lines for related commands (permission → `help.` key), listed after the
  *                    sub-commands (economy: `/balance`, `/pay`, `/baltop`)
  */
-class HelpSubCommand @JvmOverloads constructor(
+class HelpSubCommand(
     private val subCommands: Collection<SubCommand>,
     private val langFile: String,
     private val extras: Map<Permissions, String> = mapOf(),
@@ -48,7 +48,6 @@ class HelpSubCommand @JvmOverloads constructor(
          * permission passes `allowed`. A sub-command registered under two names (an alias)
          * is listed once; `help` itself is left out, it has its own closing line.
          */
-        @JvmStatic
         fun visibleNames(subCommands: Collection<SubCommand>, allowed: Predicate<Permissions>): List<String> {
             val names = LinkedHashSet<String>()
             for (subCommand in subCommands) {

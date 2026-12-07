@@ -14,16 +14,12 @@ import org.bukkit.plugin.Plugin
  */
 object MagicCommands {
 
-    @JvmStatic
     fun spell(plugin: Plugin, magic: MagicSystem): CommandExecutor = SpellCommands(plugin, magic).command()
 
-    @JvmStatic
     fun mana(magic: MagicSystem): CommandExecutor = ManaCommands(magic).command()
 
-    @JvmStatic
     fun wand(magic: MagicSystem): CommandExecutor = WandCommands(magic).command()
 
-    @JvmStatic
     fun spells(magic: MagicSystem): CommandExecutor = CommandExecutor { sender, _, _, _ ->
         if (sender is Player) magic.spellbook.open(sender) else Utils.error(sender, MagicText.FILE, "error.players_only")
         true

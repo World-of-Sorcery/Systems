@@ -34,7 +34,6 @@ class GUIClickHandler(private val guis: GUIManager, private val items: GuiItems,
     private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
 
     /** The confirm screen: which item was clicked, with which click, on which page of which GUI. */
-    @JvmRecord
     data class ConfirmHolder(val guiId: String?, val page: Int, val slotId: Int, val click: ClickType) : InventoryHolder {
         override fun getInventory(): Inventory = Bukkit.createInventory(null, 9) // never used: the holder only identifies the screen
     }

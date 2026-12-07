@@ -31,7 +31,6 @@ import java.util.TreeSet
 object ActivitySchedule {
 
     /** One happening of an activity. */
-    @JvmRecord
     data class Occurrence(val activity: Activity, val start: Instant, val end: Instant)
 
     /**
@@ -44,14 +43,12 @@ object ActivitySchedule {
     private const val MAX_LOOKAHEAD_DAYS = 366L * 40
 
     /** The wall clock starts of the occurrences that end after `from` and start before `to`, in order. */
-    @JvmStatic
     fun localStarts(a: Activity, from: LocalDateTime, to: LocalDateTime): List<LocalDateTime> {
         if (!usable(a)) return listOf()
         return starts(a, from.minusMinutes(a.durationMinutes.toLong()), to)
     }
 
     /** The occurrences that end after `from` and start before `to`, in order. */
-    @JvmStatic
     fun between(a: Activity, zone: ZoneId, from: Instant, to: Instant): List<Occurrence> {
         if (!usable(a)) return listOf()
         // A day of margin on both sides covers any shift a summer time change can cause.
@@ -67,7 +64,6 @@ object ActivitySchedule {
     }
 
     /** The first occurrence that starts strictly after `after`; empty when none ever does. */
-    @JvmStatic
     fun nextAfter(a: Activity, zone: ZoneId, after: Instant): Optional<Occurrence> {
         if (!usable(a)) return Optional.empty()
         val lower = LocalDateTime.ofInstant(after, zone).minusDays(1)

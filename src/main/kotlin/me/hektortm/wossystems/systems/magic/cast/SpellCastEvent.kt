@@ -8,8 +8,8 @@ import org.bukkit.event.HandlerList
 
 /** A spell was cast (after its checks; quest events and other plugins listen). */
 class SpellCastEvent(
-    @get:JvmName("caster") val caster: Player,
-    @get:JvmName("spell") val spell: SpellDef,
+    val caster: Player,
+    val spell: SpellDef,
     private val where: Location,
 ) : Event() {
 

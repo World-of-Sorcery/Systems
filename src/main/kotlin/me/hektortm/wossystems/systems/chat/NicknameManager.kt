@@ -25,7 +25,6 @@ class NicknameManager(private val hub: DAOHub) {
     private val lang: LangManager by lazy { LangManager(WoSCore.getPlugin(WoSCore::class.java)) }
     private val nickRequests = HashMap<UUID, String>()
 
-    @JvmField
     val reservedNicks: MutableMap<UUID, String> = HashMap()
 
     init {

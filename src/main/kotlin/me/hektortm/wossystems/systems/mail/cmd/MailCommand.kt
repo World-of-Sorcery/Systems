@@ -25,15 +25,12 @@ import java.util.Locale
 class MailCommand(private val service: MailService, client: MailClient) : CommandExecutor, TabCompleter {
 
     /** `/mail send <player>`: a package from the sender. */
-    @JvmRecord
     data class SendPlayer(val player: String)
 
     /** `/mail send <targets> <preset>`: a preset to a player, everyone online, or everyone. */
-    @JvmRecord
     data class SendPreset(val targets: String, val preset: String) {
         companion object {
             /** "online" or "all" (any case): not a player's name. */
-            @JvmStatic
             fun everyone(targets: String): Boolean = "online".equals(targets, ignoreCase = true) || "all".equals(targets, ignoreCase = true)
         }
     }
@@ -70,7 +67,6 @@ class MailCommand(private val service: MailService, client: MailClient) : Comman
 
     companion object {
         /** The words after "send": one = a package, two = a preset; anything else is wrong (null). */
-        @JvmStatic
         fun parseSend(args: Array<String>): Any? =
             when (args.size) {
                 1 -> SendPlayer(args[0])

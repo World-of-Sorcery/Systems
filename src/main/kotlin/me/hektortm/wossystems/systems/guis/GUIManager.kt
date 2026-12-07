@@ -44,7 +44,6 @@ class GUIManager(private val hub: DAOHub) : Listener {
      * `subject` is whose values it shows: the player themself, or in a
      * player view (`/gui playerview`) the player being looked at.
      */
-    @JvmRecord
     data class OpenView(
         val guiId: String?,
         val page: Int,
@@ -292,7 +291,6 @@ class GUIManager(private val hub: DAOHub) : Listener {
 
     companion object {
         /** Whether an inventory with this holder is one of our screens: a GUI or its confirm screen (not judged by its title). */
-        @JvmStatic
         fun isGuiScreen(holder: InventoryHolder?): Boolean = holder is GUIHolder || holder is GUIClickHandler.ConfirmHolder
     }
 }

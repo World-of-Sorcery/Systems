@@ -89,7 +89,6 @@ class TimeDAO(registry: ContentRegistry, private val api: WosApi, private val lo
          *
          * @throws RuntimeException when a value can't be read
          */
-        @JvmStatic
         fun fromJson(j: JsonObject): Activity {
             val weekdays = EnumSet.noneOf(DayOfWeek::class.java)
             for (day in Json.array(j, "repeat_weekdays")) weekdays.add(DayOfWeek.of(day.asInt))

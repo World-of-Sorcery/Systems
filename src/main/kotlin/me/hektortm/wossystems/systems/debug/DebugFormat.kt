@@ -14,7 +14,6 @@ object DebugFormat {
      * The line above a list of commands: where they come from, e.g.
      * `interaction shop_keeper · row 2 · npc:12`. Empty details are left out.
      */
-    @JvmStatic
     fun header(source: String?, id: String?, vararg details: String?): String {
         val out = StringBuilder(PREFIX).append("§e").append(source).append(' ').append(id).append("§7")
         for (detail in details) {
@@ -27,14 +26,12 @@ object DebugFormat {
      * One command: as written, and as it ran if filling in the placeholders
      * and `@p` changed it. Colour codes are shown, not applied.
      */
-    @JvmStatic
     fun command(written: String, run: String): String {
         val line = PREFIX + "§7  " + visible(written)
         return if (written == run) line else line + " §8→ §f" + visible(run)
     }
 
     /** A remark under a header: a skipped row, where a click led … */
-    @JvmStatic
     fun note(text: String?): String = PREFIX + "§7  " + text
 
     /**
@@ -42,7 +39,6 @@ object DebugFormat {
      * the condition as set up, and what it found for the player if known, e.g.
      * `✘ has_stats_greater_than kills 10 (is 6)`.
      */
-    @JvmStatic
     fun condition(name: String?, value: String?, parameter: String?, met: Boolean, actual: String?): String {
         val out = StringBuilder(PREFIX).append(if (met) "§a  ✔ " else "§c  ✘ ").append(name)
         if (!value.isNullOrBlank()) out.append(' ').append(value)
@@ -52,11 +48,9 @@ object DebugFormat {
     }
 
     /** The lore line of a GUI item: which slot it is and which of the slot's configs shows. */
-    @JvmStatic
     fun guiItem(slot: Int, config: String?): String = "§8slot $slot${SEPARATOR}config $config"
 
     /** The label above a bound block / NPC: the interaction and what it is bound to. */
-    @JvmStatic
     fun label(interactionId: String?, binding: String?): String = "§e$interactionId\n§7$binding"
 
     private fun visible(text: String): String = text.replace('§', '&')

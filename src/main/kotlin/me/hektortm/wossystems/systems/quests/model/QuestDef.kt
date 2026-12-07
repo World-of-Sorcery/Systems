@@ -124,7 +124,6 @@ class QuestDef(
         }
 
         /** The conditions of a Check node or the start conditions (key, value, parameter). */
-        @JvmStatic
         fun conditions(list: Iterable<JsonElement>): List<Condition> {
             val out = ArrayList<Condition>()
             for (e in list) {

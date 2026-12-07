@@ -82,7 +82,6 @@ enum class LettersBg(val letter: String) {
 
     companion object {
         /** The boxed glyph of an ASCII letter or digit, a space or a colon; null for anything else. */
-        @JvmStatic
         fun glyphOf(c: Char): LettersBg? = when {
             Character.isLetter(c) -> BY_NAME[c.toString()]
             c in '0'..'9' -> DIGITS[c - '0']

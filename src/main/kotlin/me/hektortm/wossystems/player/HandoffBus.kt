@@ -15,7 +15,6 @@ interface HandoffBus {
     fun onRequest(type: String, handler: Function<JsonObject, CompletableFuture<JsonObject>>)
 
     companion object {
-        @JvmStatic
         fun of(bus: NetworkBus): HandoffBus = object : HandoffBus {
             override fun isEnabled(): Boolean = bus.isEnabled
 

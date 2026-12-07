@@ -17,7 +17,7 @@ import org.bukkit.entity.Player
  */
 class QuestClicks internal constructor(private val e: QuestEngine) {
 
-    @get:JvmName("menu") val menu = RecipeMenu(e)
+    val menu = RecipeMenu(e)
 
     /**
      * A player clicked something running `interactionId` at `key`.

@@ -220,7 +220,6 @@ class CitemManager(private val hub: DAOHub) {
         }
 
         /** The citem id stored on an item, or `null` if it isn't a citem. */
-        @JvmStatic
         fun citemIdOf(item: ItemStack?): String? = CitemTags.text(item, Keys.ID)
     }
 }

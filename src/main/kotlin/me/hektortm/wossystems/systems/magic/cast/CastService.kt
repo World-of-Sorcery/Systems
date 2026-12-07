@@ -171,7 +171,6 @@ class CastService(
          */
         private fun pvp(): PvpCheck = Bukkit.getServicesManager().load(PvpCheck::class.java) ?: PvpCheck { _, _ -> false }
 
-        @JvmStatic
         fun wandColor(data: MagicData): String = data.wand?.color ?: "#FFFFFF"
     }
 }

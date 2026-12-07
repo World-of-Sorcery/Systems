@@ -16,7 +16,6 @@ object PackRules {
      *
      * @param joinRequest true while the player has not loaded the pack since joining
      */
-    @JvmStatic
     fun onStatus(status: Status?, joinRequest: Boolean): Outcome =
         when (status) {
             null -> Outcome.NONE
@@ -27,6 +26,5 @@ object PackRules {
         }
 
     /** True for a known protocol below 1.21.8; an unknown protocol (zero or negative) is let through. */
-    @JvmStatic
     fun tooOld(protocol: Int): Boolean = protocol > 0 && protocol < MIN_PROTOCOL
 }

@@ -20,7 +20,6 @@ import org.bukkit.entity.Player
 class SpellLocks(private val plugin: WoSSystems, private val hub: DAOHub) {
 
     /** One place an interaction is bound to, with its key (local cooldowns, once per cast). */
-    @JvmRecord
     data class Lock(val interactionId: String, val key: InteractionKey, val where: Location)
 
     /** The lock at that block (a bound block or a placed item); null when there is none. */

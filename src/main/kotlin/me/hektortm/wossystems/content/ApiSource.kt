@@ -74,12 +74,10 @@ class ApiSource<T : Any> private constructor(
 
     companion object {
         /** Entities come complete from the collection endpoint. */
-        @JvmStatic
         fun <T : Any> flat(api: WosApi, collection: String, idField: String, mapper: Mapper<T>, log: Logger): ApiSource<T> =
             ApiSource(api, collection, idField, false, mapper, log)
 
         /** The collection lists ids; each entity is fetched as a tree. */
-        @JvmStatic
         fun <T : Any> tree(api: WosApi, collection: String, mapper: Mapper<T>, log: Logger): ApiSource<T> =
             ApiSource(api, collection, "id", true, mapper, log)
 

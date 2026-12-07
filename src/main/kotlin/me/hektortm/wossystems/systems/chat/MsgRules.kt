@@ -20,27 +20,22 @@ object MsgRules {
     const val SERVER_NAME = "Server"
 
     /** The sender uuid of such a message (the nil uuid, no player's). */
-    @JvmField
     val SERVER_UUID = UUID(0L, 0L)
 
     /** Whether a message came from the server, not a player: it is shown, but nobody can /r to it. */
-    @JvmStatic
     fun isServer(sender: UUID?): Boolean = SERVER_UUID == sender
 
     /** Whom /r answers: the last player someone messaged or got a message from. */
-    @JvmRecord
     data class Partner(val uuid: UUID, val name: String)
 
     /**
      * The player named `name` on another server. Someone the list still has on this server
      * is not here any more (the list lags behind a quit): not found.
      */
-    @JvmStatic
     fun findRemote(name: String, selfId: String, online: Collection<NetworkPlayer>): Optional<NetworkPlayer> =
         NetworkPresenceRules.find(name, online).filter { it.server() != selfId }
 
     /** The message body: `{from, from_name, to, to_name, text}`. */
-    @JvmStatic
     fun body(from: UUID, fromName: String, to: UUID, toName: String, text: String): JsonObject {
         val o = JsonObject()
         o.addProperty("from", from.toString())

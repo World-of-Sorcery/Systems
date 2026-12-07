@@ -271,15 +271,12 @@ class TimedStates(private val plugin: Plugin, private val falls: FallGuard) : Li
 
     companion object {
         /** When (epoch ms) a spell's freeze of the entity ends; kept with the entity, so a restart or unload can't leave it locked. */
-        @JvmField
         val FROZEN = NamespacedKey("wos", "spell_frozen")
 
         /** On a player flying by a spell: the fly speed to restore. */
-        @JvmField
         val FLYING = NamespacedKey("wos", "spell_fly")
 
         /** With [FLYING]: the flight is the spell's and goes when it ends. */
-        @JvmField
         val FLIGHT_GIVEN = NamespacedKey("wos", "spell_fly_given")
 
         /** A glide never ends by landing in its first half second, so it can take off from the ground. */
@@ -302,12 +299,10 @@ class TimedStates(private val plugin: Plugin, private val falls: FallGuard) : Li
          * Whether a spell's flight may be taken away again when it ends: only from a survival /
          * adventure player who couldn't fly before.
          */
-        @JvmStatic
         fun mayTakeFlight(hadAllowFlight: Boolean, mode: GameMode): Boolean =
             !hadAllowFlight && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE)
 
         /** Whether a spell's glide goes on when the game would stop it. */
-        @JvmStatic
         fun keepsGliding(endsOnLand: Boolean, sinceStartMs: Long, onGround: Boolean, inWater: Boolean, riding: Boolean): Boolean {
             if (riding) return false
             if (!endsOnLand || sinceStartMs < GLIDE_TAKE_OFF_MS) return true

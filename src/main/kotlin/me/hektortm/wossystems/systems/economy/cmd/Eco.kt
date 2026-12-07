@@ -19,7 +19,6 @@ import java.util.OptionalLong
 object Eco {
 
     /** The currency typed (id or name), or null after telling the sender it doesn't exist. */
-    @JvmStatic
     fun currency(eco: EcoManager, sender: CommandSender, typed: String?): Currency? {
         val currency = eco.findCurrency(typed)
         if (currency == null) Utils.error(sender, "economy", "error.currency-exist")
@@ -31,7 +30,6 @@ object Eco {
      * sender it isn't one. `all`: what "all" stands for, negative if it
      * has no meaning here.
      */
-    @JvmStatic
     fun amount(sender: CommandSender, typed: String?, all: Long): OptionalLong {
         val amount = Amounts.parse(typed, all)
         if (amount.isEmpty) Utils.error(sender, "economy", "error.invalid-amount")
@@ -39,7 +37,6 @@ object Eco {
     }
 
     /** As [amount], and it must be above zero. */
-    @JvmStatic
     fun positiveAmount(sender: CommandSender, typed: String?, all: Long): OptionalLong {
         val amount = amount(sender, typed, all)
         if (amount.isPresent && amount.asLong <= 0) {
@@ -50,7 +47,6 @@ object Eco {
     }
 
     /** The online player typed, or null after telling the sender they aren't online. */
-    @JvmStatic
     fun online(sender: CommandSender, name: String): Player? {
         val player = Bukkit.getPlayerExact(name)
         if (player == null) Utils.error(sender, "general", "error.online")
@@ -58,11 +54,9 @@ object Eco {
     }
 
     /** The currency's name in its colour. */
-    @JvmStatic
     fun label(currency: Currency): String = currency.color + currency.name
 
     /** The currency's icon, "" when it has none. */
-    @JvmStatic
     fun icon(currency: Currency): String {
         val icon = currency.icon
         return if (icon.isNullOrBlank()) "" else icon
@@ -70,7 +64,6 @@ object Eco {
 
     /** "+ 1,000 Gold" over the hotbar: the message `key` with the currency's icon, colour and name. */
     @Suppress("DEPRECATION") // the lang files are legacy-formatted strings
-    @JvmStatic
     fun actionBar(player: Player, lang: LangManager, key: String, currency: Currency, amount: Long) {
         val text = lang.getMessage("economy", key)
             .replace("%icon%", icon(currency))

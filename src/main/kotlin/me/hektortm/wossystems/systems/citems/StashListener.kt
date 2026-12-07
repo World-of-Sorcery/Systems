@@ -58,10 +58,8 @@ class StashListener : Listener {
         )
 
         /** Whether items left in an inventory of this type stay there (a chest, a furnace, an ender chest …). */
-        @JvmStatic
         fun stores(type: InventoryType): Boolean = !NOT_STORAGE.contains(type)
 
-        @JvmStatic
         fun isUnstashable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNSTASHABLE)
 
         private fun isBundle(item: ItemStack?): Boolean = item != null && Tag.ITEMS_BUNDLES.isTagged(item.type)

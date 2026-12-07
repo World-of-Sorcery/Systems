@@ -33,7 +33,6 @@ class Give(private val citemManager: CitemManager, private val usage: String) : 
 
     companion object {
         /** A player, a custom item and an amount. */
-        @JvmField
         val ARGUMENTS: List<TabArg> = listOf(TabArg.PLAYER, TabArg.content("citems"), TabArg.NONE)
     }
 }

@@ -15,12 +15,10 @@ import org.bukkit.persistence.PersistentDataType
 object CitemTags {
 
     /** Whether the boolean tag `key` is set to true on the item. */
-    @JvmStatic
     fun isSet(item: ItemStack?, key: Keys): Boolean =
         item != null && item.hasItemMeta() && true == item.persistentDataContainer.get(key.get(), PersistentDataType.BOOLEAN)
 
     /** The text tag `key` of the item, or null. */
-    @JvmStatic
     fun text(item: ItemStack?, key: Keys): String? =
         if (item == null || !item.hasItemMeta()) null else item.persistentDataContainer.get(key.get(), PersistentDataType.STRING)
 

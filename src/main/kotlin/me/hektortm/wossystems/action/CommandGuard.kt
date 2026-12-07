@@ -36,15 +36,12 @@ object CommandGuard {
     private val PERMISSION_COMMANDS = listOf("lp", "luckperms", "lpb", "lpv", "perm", "perms", "permission", "permissions", "pex")
 
     /** Whether `sudo` refuses a command. */
-    @JvmStatic
     fun isBlockedCommand(command: String): Boolean = isOneOf(command, COMMAND_BLACKLIST)
 
     /** Whether a command run by the console is refused: operator rights and the server itself. */
-    @JvmStatic
     fun isBlockedConsoleCommand(command: String): Boolean = isOneOf(command, CONSOLE_BLACKLIST)
 
     /** Whether the command changes permissions (LuckPerms and the like). */
-    @JvmStatic
     fun isPermissionCommand(command: String): Boolean = isOneOf(command, PERMISSION_COMMANDS)
 
     /**

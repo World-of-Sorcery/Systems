@@ -30,7 +30,7 @@ import java.util.logging.Logger
  * @param viewers    the local players (read on the main thread)
  * @param canRead    whether a viewer may read lines of a chat channel
  */
-class NetworkChat @JvmOverloads constructor(
+class NetworkChat(
     private val selfId: String,
     private val mainThread: Executor,
     private val viewers: Supplier<out Collection<Audience>>,
@@ -69,7 +69,6 @@ class NetworkChat @JvmOverloads constructor(
         const val GLOBAL = "global"
 
         /** Publishes a line this server rendered. A no-op when the bus is disabled. */
-        @JvmStatic
         fun publish(bus: NetworkBus, channel: String, line: Component, sender: String) {
             if (!bus.isEnabled) return
             try {
@@ -80,7 +79,6 @@ class NetworkChat @JvmOverloads constructor(
         }
 
         /** The message body: `{channel, line (Adventure JSON), sender}`. */
-        @JvmStatic
         fun body(channel: String, line: Component, sender: String): JsonObject {
             val o = JsonObject()
             o.addProperty("channel", channel)
@@ -90,7 +88,6 @@ class NetworkChat @JvmOverloads constructor(
         }
 
         /** The viewers of `viewers` who may read `channel`. */
-        @JvmStatic
         fun <T> recipients(channel: String, viewers: Collection<T>, canRead: BiPredicate<in T, String>): List<T> =
             viewers.filter { canRead.test(it, channel) }
 
@@ -100,7 +97,6 @@ class NetworkChat @JvmOverloads constructor(
          * hovers into a plain text hover with the item's id. Goes through children and translation
          * arguments. The text, colours and text hovers stay.
          */
-        @JvmStatic
         fun stripCallbacks(component: Component): Component {
             var c = component
             if (c.clickEvent() != null) c = c.clickEvent(null)

@@ -170,18 +170,15 @@ class BugCommand(private val plugin: WoSSystems) : CommandExecutor {
         private val ONCE: ClickCallback.Options = ClickCallback.Options.builder().uses(1).build()
 
         /** Option ids must be simple: "GUIs" → "guis", "Time & events" → "time_events". */
-        @JvmStatic
         fun optionId(value: String): String =
             value.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_").replace(Regex("^_|_\$"), "")
 
         /** The option's value for a picked id ("" for "pick one" or an unknown id). */
-        @JvmStatic
         fun fromOptionId(values: List<String>, id: String?): String {
             if (id == null) return ""
             return values.firstOrNull { optionId(it) == id } ?: ""
         }
 
-        @JvmStatic
         fun location(l: Location): String {
             val world = l.world ?: return ""
             return String.format("%s %d %d %d", world.name, l.blockX, l.blockY, l.blockZ)

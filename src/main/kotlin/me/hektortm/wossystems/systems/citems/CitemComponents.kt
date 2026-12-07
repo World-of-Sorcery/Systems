@@ -22,7 +22,6 @@ import java.math.BigDecimal
 object CitemComponents {
 
     /** Applied by CitemBuilder through ItemMeta, not through the item parser. */
-    @JvmField
     val TYPED: Set<String> = setOf(
         "minecraft:rarity", "minecraft:enchantment_glint_override", "minecraft:hide_tooltip",
         "minecraft:hide_additional_tooltip", "minecraft:item_name", "minecraft:damage",
@@ -36,7 +35,6 @@ object CitemComponents {
     private val COMPONENT_ID = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
 
     /** `equippable` → `minecraft:equippable`. */
-    @JvmStatic
     fun namespaced(id: String): String = if (id.contains(":")) id else "minecraft:$id"
 
     /**
@@ -44,7 +42,6 @@ object CitemComponents {
      * in the order given. Leaves out the [TYPED] ones, components
      * switched off (`false` / null) and ids that aren't component ids.
      */
-    @JvmStatic
     fun vanilla(components: JsonObject): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for ((key, value) in components.entrySet()) {
@@ -57,7 +54,6 @@ object CitemComponents {
     }
 
     /** `minecraft:stick[a=1,b={}]`: what `ItemFactory#createItemStack` parses. */
-    @JvmStatic
     fun itemString(itemId: String, components: Map<String, String>): String {
         if (components.isEmpty()) return itemId
         val sb = StringBuilder(itemId).append('[')
@@ -71,7 +67,6 @@ object CitemComponents {
     }
 
     /** One component's value in component syntax; null when the component is off. */
-    @JvmStatic
     fun snbt(id: String, value: JsonElement?): String? {
         if (value == null || value.isJsonNull) return null
         // A component without settings ("glider", "intangible_projectile"): the portal stores true.
@@ -187,7 +182,6 @@ object CitemComponents {
     // ── JSON → SNBT ───────────────────────────────────────────────────────────
 
     /** Any JSON value as SNBT: objects and lists as they are, strings quoted, null members left out. */
-    @JvmStatic
     fun snbt(value: JsonElement): String {
         if (value.isJsonObject) {
             val sb = StringBuilder("{")

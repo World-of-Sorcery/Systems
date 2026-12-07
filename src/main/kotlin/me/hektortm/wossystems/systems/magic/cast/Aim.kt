@@ -11,10 +11,8 @@ import org.bukkit.entity.Player
  */
 object Aim {
 
-    @JvmRecord
     data class Hit(val point: Location, val entity: LivingEntity?)
 
-    @JvmStatic
     fun of(caster: Player, range: Double): Hit {
         val eye = caster.eyeLocation
         val world = eye.world ?: return Hit(eye.clone(), null)

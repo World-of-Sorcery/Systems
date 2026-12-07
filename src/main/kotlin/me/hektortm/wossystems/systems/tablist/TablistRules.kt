@@ -16,7 +16,6 @@ object TablistRules {
      * codes, as a LuckPerms prefix has them), its place in the list (the weight of their heaviest
      * LuckPerms group: the higher, the further up) and their skin (`null` when their server sent none).
      */
-    @JvmRecord
     data class Entry(val name: String, val text: String, val order: Int, val skinValue: String?, val skinSignature: String?) {
         constructor(name: String, text: String) : this(name, text, 0, null, null)
 
@@ -24,14 +23,12 @@ object TablistRules {
     }
 
     /** A name in the tab list: the prefix's display, a space, the name; just the name without a prefix. */
-    @JvmStatic
     fun listName(prefix: String?, name: String): String = if (prefix.isNullOrEmpty()) name else "$prefix $name"
 
     /**
      * The text of a fake entry: shown like a player on this server (their LuckPerms prefix and name), and
      * only a player on a hub gets a grey " · Hub" after it.
      */
-    @JvmStatic
     fun displayName(prefix: String?, name: String, onHub: Boolean): String = listName(prefix, name) + if (onHub) " &7· Hub" else ""
 
     /**
@@ -39,7 +36,6 @@ object TablistRules {
      * out (`selfId`), and so is anyone listed for real here (`localUuids`): the list can be
      * a moment behind a player who just arrived, and they must not appear twice.
      */
-    @JvmStatic
     fun wanted(network: List<NetworkPlayer>, selfId: String, localUuids: Set<UUID>): MutableMap<UUID, Entry> {
         val out = LinkedHashMap<UUID, Entry>()
         for (p in network) {
@@ -54,7 +50,6 @@ object TablistRules {
     }
 
     /** What to send: entries to add, entries whose text or place changed, uuids to remove. */
-    @JvmRecord
     data class Diff(val add: Map<UUID, Entry>, val rename: Map<UUID, Entry>, val remove: Set<UUID>) {
         fun isEmpty(): Boolean = add.isEmpty() && rename.isEmpty() && remove.isEmpty()
     }
@@ -66,7 +61,6 @@ object TablistRules {
      * before the server adds them, at login: `NetworkTablist`.) An entry whose skin changed is
      * removed and added again: a client keeps the profile of an entry it already holds.
      */
-    @JvmStatic
     fun diff(shown: Map<UUID, Entry>, wanted: Map<UUID, Entry>, localUuids: Set<UUID>): Diff {
         val add = LinkedHashMap<UUID, Entry>()
         val rename = LinkedHashMap<UUID, Entry>()
@@ -89,6 +83,5 @@ object TablistRules {
     }
 
     /** True once `failures` refreshes in a row failed and the fake entries should go. */
-    @JvmStatic
     fun clearAfterFailures(failures: Int): Boolean = failures >= MAX_FAILURES
 }

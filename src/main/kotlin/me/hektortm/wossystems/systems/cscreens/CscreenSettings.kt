@@ -18,7 +18,6 @@ object CscreenSettings {
     private val THENS = listOf("default", "reopen", "open")
 
     /** A screen's own settings. `afterAction`: close, none or wait_for_response. */
-    @JvmRecord
     data class Screen(
         val externalTitle: String,
         val canCloseWithEscape: Boolean,
@@ -29,7 +28,6 @@ object CscreenSettings {
     )
 
     /** A body element: a text, or an item (a material or a custom item) with a description next to it. */
-    @JvmRecord
     data class Body(
         val item: Boolean,
         val text: String,
@@ -44,11 +42,9 @@ object CscreenSettings {
         val height: Int,
     )
 
-    @JvmRecord
     data class Option(val id: String, val label: String, val initial: Boolean)
 
     /** An input. `kind`: text, boolean, option or number; the fields of the other kinds hold their defaults. */
-    @JvmRecord
     data class Input(
         val kind: String,
         val key: String,
@@ -77,7 +73,6 @@ object CscreenSettings {
      * `clickMatchtype` (all / one): how many of the conditions to click must pass; `refused`: the
      * message when they don't (empty: the language file's).
      */
-    @JvmRecord
     data class Button(
         val exit: Boolean,
         val label: String,
@@ -92,7 +87,6 @@ object CscreenSettings {
         val refused: String,
     )
 
-    @JvmStatic
     fun screen(json: String?): Screen {
         val o = `object`(json)
         var after = Json.str(o, "after_action", "close")
@@ -103,7 +97,6 @@ object CscreenSettings {
         )
     }
 
-    @JvmStatic
     fun body(json: String?): Body {
         val o = `object`(json)
         val item = "item" == Json.str(o, "kind", "text")
@@ -115,7 +108,6 @@ object CscreenSettings {
         )
     }
 
-    @JvmStatic
     fun input(json: String?): Input {
         val o = `object`(json)
         val kind = Json.str(o, "kind", "text")
@@ -161,7 +153,6 @@ object CscreenSettings {
         return out
     }
 
-    @JvmStatic
     fun button(json: String?): Button {
         val o = `object`(json)
         var action = Json.str(o, "action", "commands")

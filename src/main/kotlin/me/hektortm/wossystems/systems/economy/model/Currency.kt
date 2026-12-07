@@ -48,7 +48,6 @@ class Currency(
          * (messages understand § codes and #RRGGBB, not &). No colour is "", never
          * null, so it can be concatenated safely.
          */
-        @JvmStatic
         fun colorCode(raw: String?): String {
             if (raw == null) return ""
             val c = raw.trim { it <= ' ' }

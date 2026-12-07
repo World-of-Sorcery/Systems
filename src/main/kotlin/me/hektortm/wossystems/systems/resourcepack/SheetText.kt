@@ -11,11 +11,9 @@ package me.hektortm.wossystems.systems.resourcepack
 object SheetText {
 
     /** A sheet's letters (letter code point → the cell's glyph character) and how many px two are pulled together. */
-    @JvmRecord
     data class Sheet(val letters: Map<Int, String>, val overlap: Int)
 
     /** sheet → its letters, from the glyphs that are sheet cells with a letter. */
-    @JvmStatic
     fun index(glyphs: Collection<Glyph>): Map<String, Sheet> {
         val letters = HashMap<String, MutableMap<Int, String>>()
         val overlap = HashMap<String, Int>()
@@ -32,7 +30,6 @@ object SheetText {
     }
 
     /** `text` written with a sheet's letters; null if the sheet has no letters (unknown). */
-    @JvmStatic
     fun write(sheet: Sheet?, text: String): String? {
         if (sheet == null || sheet.letters.isEmpty()) return null
         val letters = sheet.letters

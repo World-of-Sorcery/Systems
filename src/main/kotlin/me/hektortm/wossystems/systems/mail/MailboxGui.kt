@@ -34,13 +34,13 @@ class MailboxGui(
 
     /** Whose mailbox is open, which page, which mail and button sits in which slot. */
     class Holder(
-        @JvmField val owner: UUID,
-        @JvmField val ownerName: String,
-        @JvmField val readOnly: Boolean,
-        @JvmField val page: Int,
-        @JvmField val mails: List<Mail>,
-        @JvmField val mailAt: Map<Int, Int>,
-        @JvmField val buttonAt: Map<Int, String>,
+        val owner: UUID,
+        val ownerName: String,
+        val readOnly: Boolean,
+        val page: Int,
+        val mails: List<Mail>,
+        val mailAt: Map<Int, Int>,
+        val buttonAt: Map<Int, String>,
     ) : InventoryHolder {
         lateinit var inv: Inventory
 
@@ -126,7 +126,6 @@ class MailboxGui(
         )
 
         /** Slot → index into the mail list (newest first) for one page. */
-        @JvmStatic
         fun slotsFor(box: MailSettings.Box, page: Int, count: Int): Map<Int, Int> {
             val out = LinkedHashMap<Int, Int>()
             val slots = box.mailSlots
@@ -140,7 +139,6 @@ class MailboxGui(
         }
 
         /** How many pages the mail takes (at least one, so an empty mailbox still opens). */
-        @JvmStatic
         fun pages(box: MailSettings.Box, count: Int): Int {
             val per = maxOf(1, box.mailSlots.size)
             return maxOf(1, (count + per - 1) / per)
@@ -155,7 +153,6 @@ class MailboxGui(
             }
 
         /** When it was received, in the settings' timezone and format. */
-        @JvmStatic
         fun date(m: Mail, s: MailSettings): String =
             try {
                 DateTimeFormatter.ofPattern(s.general.dateFormat).withZone(ZoneId.of(s.general.timezone)).format(m.createdAt)

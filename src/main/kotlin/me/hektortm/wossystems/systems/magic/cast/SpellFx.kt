@@ -15,7 +15,6 @@ import java.util.Locale
 /** Particles and sounds of spells, by the ids staff type in the portal. */
 object SpellFx {
 
-    @JvmStatic
     fun key(id: String?): NamespacedKey? {
         if (id.isNullOrBlank()) return null
         val s = id.lowercase(Locale.ROOT).trim()
@@ -26,7 +25,6 @@ object SpellFx {
      * Particles at a point. Coloured kinds (dust …) take `colorHex`; a particle that
      * needs other data (a block, an item) is not drawn rather than throw.
      */
-    @JvmStatic
     fun particle(at: Location, id: String, colorHex: String, count: Int, spread: Double) {
         brush(Look(id, colorHex, "", 1.1f, "", 0.0))?.draw(at, 0.0, count, spread)
     }
@@ -36,7 +34,6 @@ object SpellFx {
      * second colour ("" for none), the dust size, a block / item id for particles showing
      * one, and the drift speed.
      */
-    @JvmRecord
     data class Look(val id: String, val color: String, val color2: String?, val size: Float, val material: String, val speed: Double)
 
     /** A [Look] resolved once, drawn at many points. */
@@ -73,7 +70,6 @@ object SpellFx {
     }
 
     /** The brush of a look, or null when the particle is unknown or needs data the look can't give. */
-    @JvmStatic
     fun brush(look: Look): Brush? {
         val key = key(look.id) ?: return null
         val p = Registry.PARTICLE_TYPE.get(key) ?: return null
@@ -103,7 +99,6 @@ object SpellFx {
         return Brush(p, type, from, to, look.size, fixed, look.speed)
     }
 
-    @JvmStatic
     fun sound(at: Location, id: String, volume: Float, pitch: Float) {
         val key = key(id) ?: return
         val world = at.world ?: return
@@ -115,7 +110,6 @@ object SpellFx {
      * States the block doesn't have give its default look; null for an unknown id or an item
      * that is no block.
      */
-    @JvmStatic
     fun blockData(spec: String?): BlockData? {
         if (spec.isNullOrBlank()) return null
         val s = spec.trim().lowercase(Locale.ROOT)

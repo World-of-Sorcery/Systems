@@ -56,13 +56,11 @@ class NetworkLeaderboards(
         const val CHANNEL = "wos:leaderboard"
 
         /** Tells the other servers. A no-op without Redis. */
-        @JvmStatic
         fun publish(bus: NetworkBus, realm: String, id: String, action: String) {
             if (bus.isEnabled) bus.publish(CHANNEL, body(realm, id, action))
         }
 
         /** The message body: `{realm, id, action}`. */
-        @JvmStatic
         fun body(realm: String, id: String, action: String): JsonObject {
             val o = JsonObject()
             o.addProperty("realm", realm)

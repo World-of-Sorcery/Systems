@@ -9,7 +9,6 @@ package me.hektortm.wossystems.systems.magic.cast
  * @param slot  the held hotbar slot at the click
  * @param world the caster's world at the click
  */
-@JvmRecord
 data class Charge(
     val spellId: String,
     val mode: CastService.Mode,
@@ -21,7 +20,6 @@ data class Charge(
 ) {
 
     /** What the caster is doing now. */
-    @JvmRecord
     data class View(val online: Boolean, val holdsWand: Boolean, val slot: Int, val world: String, val castAllowed: Boolean)
 
     enum class Step { WAIT, FIRE, OFFLINE, NO_WAND, SLOT, WORLD, REGION }
@@ -45,7 +43,6 @@ data class Charge(
 
     companion object {
         /** The charge bar: `cells` cells, the done ones lit (& colours). */
-        @JvmStatic
         fun bar(done: Double, cells: Int): String {
             val lit = Math.round(maxOf(0.0, minOf(1.0, done)) * cells).toInt()
             return (if (lit > 0) "&e" + "▮".repeat(lit) else "") + "&7" + "▮".repeat(cells - lit)

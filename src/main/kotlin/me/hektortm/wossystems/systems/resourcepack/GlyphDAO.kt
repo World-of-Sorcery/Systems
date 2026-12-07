@@ -37,7 +37,6 @@ class GlyphDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
     fun sheetText(sheet: String, text: String): String? = SheetText.write(sheets[sheet], text)
 
     companion object {
-        @JvmStatic
         fun map(j: JsonObject): Glyph {
             val codepoint = Json.integer(j, "codepoint", 0)
             require(codepoint > 0 && Character.isValidCodePoint(codepoint)) { "no usable codepoint ($codepoint)" }
@@ -51,7 +50,6 @@ class GlyphDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
         }
 
         /** A sheet's letter overlap (0–2 px); an API from before letters_overlap sends only letters_touch (1 px). */
-        @JvmStatic
         fun lettersOverlap(j: JsonObject): Int {
             if (j.has("letters_overlap")) return maxOf(0, Json.integer(j, "letters_overlap", 0))
             return if (Json.bool(j, "letters_touch", false)) 1 else 0

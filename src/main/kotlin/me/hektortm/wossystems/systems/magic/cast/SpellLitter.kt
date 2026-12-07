@@ -180,10 +180,8 @@ class SpellLitter(private val plugin: WoSSystems, private val citems: CitemDAO) 
     }
 
     companion object {
-        @JvmField
         val KEY = NamespacedKey("wos", "spell_litter")
 
-        @JvmStatic
         fun tagged(e: Entity): Boolean = e.persistentDataContainer.has(KEY, PersistentDataType.BYTE)
 
         private fun scatter(spread: Double, lift: Double): Vector {

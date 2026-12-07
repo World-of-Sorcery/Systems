@@ -98,7 +98,6 @@ class BaltopCommand(private val ecoManager: EcoManager, private val lang: LangMa
         const val PAGE_SIZE = 10
 
         /** A page number (1 and up), or null when the argument isn't one. */
-        @JvmStatic
         fun pageNumber(arg: String): Int? {
             val n = arg.toIntOrNull() ?: return null
             return if (n >= 1) n else null

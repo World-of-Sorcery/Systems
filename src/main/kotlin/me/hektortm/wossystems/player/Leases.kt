@@ -68,7 +68,6 @@ class ApiLeases(private val api: WosApi, private val log: Logger, private val na
          * without it: the API's message "the player is held by server <id>", which WosApi
          * appends as " (<message>)". Null when it can't be read.
          */
-        @JvmStatic
         fun holderOf(e: ApiException): String? {
             if ("lease_held" != e.code()) return null
             val fromBody = e.field("held_by").map { it.trim { c -> c <= ' ' } }.orElse("")

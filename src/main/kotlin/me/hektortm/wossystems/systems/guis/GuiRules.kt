@@ -26,7 +26,6 @@ object GuiRules {
      * shift + right and drop (Q, also with Ctrl) have their own lists; other
      * clicks use the global one.
      */
-    @JvmStatic
     fun actionsFor(click: ClickType, config: GUISlotConfig): List<String> {
         val b = config.behaviour
         val specific = when (click) {
@@ -59,10 +58,8 @@ object GuiRules {
         override fun toString(): String = "Close[]"
     }
 
-    @JvmRecord
     data class OpenPage(val page: Int) : After
 
-    @JvmRecord
     data class OpenGui(val guiId: String, val page: Int) : After {
         constructor(guiId: String) : this(guiId, 0)
     }
@@ -72,7 +69,6 @@ object GuiRules {
      * previous stay on the last / first page; a bad target (no page number, no
      * GUI id) redraws instead of doing something surprising.
      */
-    @JvmStatic
     fun afterClick(itemPostUse: String?, itemTarget: String?, guiPostUse: String?, guiTarget: String?, currentPage: Int, pageCount: Int): After {
         val useGui = itemPostUse == null || itemPostUse.isBlank() || "default" == itemPostUse
         val postUse = if (useGui) guiPostUse else itemPostUse
@@ -96,7 +92,6 @@ object GuiRules {
      * GUI's page sound. Null if the click leads elsewhere, the GUI has none,
      * or the item has a click sound of its own (that one plays instead).
      */
-    @JvmStatic
     fun pageSound(after: After, guiPageSound: String?, itemSound: String?): String? {
         val ownSound = itemSound != null && itemSound.isNotBlank()
         if (after !is OpenPage || ownSound || guiPageSound == null || guiPageSound.isBlank()) return null
@@ -125,7 +120,6 @@ object GuiRules {
      * @param playerName the viewed player's name
      * @param postUse    where the click would lead by its post-use
      */
-    @JvmStatic
     fun viewMove(actions: List<String?>, playerName: String, postUse: After): After {
         for (action in actions) {
             val move = moveOf(action, playerName)
@@ -168,7 +162,6 @@ object GuiRules {
      * and the like), so the page is redrawn every second while open. Null texts
      * are skipped.
      */
-    @JvmStatic
     fun showsCooldown(texts: List<String?>): Boolean = texts.any { it != null && COOLDOWN_TOKEN.containsMatchIn(it) }
 
     // ── Fluid layout ────────────────────────────────────────────────────────────
@@ -178,7 +171,6 @@ object GuiRules {
      * at. Static: every item at its own slot. Fluid: the shown items, in slot
      * order, fill the inventory from the first slot without gaps (as many as fit).
      */
-    @JvmStatic
     fun layout(shownSlots: List<Int>, inventorySize: Int, fluid: Boolean): Map<Int, Int> {
         val out = LinkedHashMap<Int, Int>()
         var next = 0
@@ -196,7 +188,6 @@ object GuiRules {
      * (textures.minecraft.net/texture/…), which is wrapped as the game expects;
      * anything else is taken as the base64 value already.
      */
-    @JvmStatic
     fun skinTexture(headTexture: String): String {
         val t = headTexture.trim { it <= ' ' }
         if (!t.startsWith("http://") && !t.startsWith("https://")) return t
@@ -210,11 +201,9 @@ object GuiRules {
     sealed interface HeadSkin
 
     /** A "textures" value (see [skinTexture]). */
-    @JvmRecord
     data class Texture(val value: String) : HeadSkin
 
     /** A player's name: their current skin. */
-    @JvmRecord
     data class Owner(val name: String) : HeadSkin
 
     /**
@@ -222,7 +211,6 @@ object GuiRules {
      * base64 value, or a Minecraft name (1-16 letters, digits or _, e.g. from
      * {player_name}); null if blank.
      */
-    @JvmStatic
     fun headSkin(head: String?): HeadSkin? {
         if (head == null || head.isBlank()) return null
         val t = head.trim { it <= ' ' }
@@ -236,7 +224,6 @@ object GuiRules {
      * price entry the player has and doesn't have (%entry%, e.g. "3× bass");
      * the line above what a trade gives, and one entry of that (%entry%).
      */
-    @JvmRecord
     data class PriceFormats(
         val cost: String,
         val costUnmet: String,
@@ -260,7 +247,6 @@ object GuiRules {
      * and `currencyName` give the name a custom item and a currency are
      * listed by, from their id.
      */
-    @JvmStatic
     fun loreWithPrice(
         lore: List<String>,
         b: GUIItemBehaviour,
@@ -298,7 +284,6 @@ object GuiRules {
     }
 
     /** A custom-item look's lore: the item's, the config's, or both (the item's first). */
-    @JvmStatic
     fun citemLore(itemLore: List<String>, configLore: List<String>, mode: String?): List<String> =
         when (mode ?: "citem") {
             "config" -> ArrayList(configLore)
@@ -307,7 +292,6 @@ object GuiRules {
         }
 
     /** A custom-item look's name: the item's, unless it's set not to be and the config has one. */
-    @JvmStatic
     fun citemName(itemName: String?, configName: String?, useItemName: Boolean): String? =
         if (useItemName || configName == null || configName.isBlank()) itemName else configName
 
@@ -324,7 +308,6 @@ object GuiRules {
     }
 
     /** The first requirement not met: kind "inventory", "citem" or "currency", what, and how much is needed. */
-    @JvmRecord
     data class Unmet(val kind: String, val id: String?, val needed: Long)
 
     /**
@@ -332,7 +315,6 @@ object GuiRules {
      * least") come first; then what the click would charge: the cost plus
      * everything the trade takes, added up per currency and per item.
      */
-    @JvmStatic
     fun firstUnmet(checks: List<GUICheck>, b: GUIItemBehaviour, player: PlayerState): Unmet? {
         for (check in checks) {
             val unmet = when (check.type) {
@@ -352,7 +334,6 @@ object GuiRules {
     }
 
     /** Everything a click takes, summed: "currency:gold" → 45, "citem:bass" → 3. */
-    @JvmStatic
     fun charges(b: GUIItemBehaviour): Map<String, Long> {
         val out = TreeMap<String, Long>()
         if (b.hasCost()) out.merge("currency:" + b.costCurrency, b.costAmount.toLong(), Long::plus)
@@ -363,7 +344,6 @@ object GuiRules {
     }
 
     /** A tooltip value that hides the item's tooltip instead of styling it. */
-    @JvmStatic
     fun hidesTooltip(tooltip: String?): Boolean =
         tooltip != null && (tooltip.equals("hide", ignoreCase = true) || tooltip.equals("hidden", ignoreCase = true))
 
@@ -371,7 +351,6 @@ object GuiRules {
     private val KEY_PATH = Regex("[a-z0-9_./-]+")
 
     /** A resource key: namespace and path. */
-    @JvmRecord
     data class Key(val namespace: String, val path: String)
 
     /**
@@ -379,7 +358,6 @@ object GuiRules {
      * a bare `"path"` in `defaultNamespace`; null if blank or not a
      * valid key (e.g. a placeholder that was left unfilled).
      */
-    @JvmStatic
     fun resourceKey(raw: String?, defaultNamespace: String): Key? {
         if (raw == null || raw.isBlank()) return null
         val value = raw.trim { it <= ' ' }.lowercase(Locale.ROOT)

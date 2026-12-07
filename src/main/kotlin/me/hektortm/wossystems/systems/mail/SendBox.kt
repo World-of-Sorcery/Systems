@@ -64,7 +64,7 @@ class SendBox(
     private data class Held(val recipient: UUID, val recipientName: String, val items: List<ItemStack>)
 
     /** The open chest. */
-    class Holder(@JvmField val recipient: UUID, @JvmField val recipientName: String) : InventoryHolder {
+    class Holder(val recipient: UUID, val recipientName: String) : InventoryHolder {
         lateinit var inv: Inventory
 
         override fun getInventory(): Inventory = inv
@@ -226,7 +226,6 @@ class SendBox(
         private val ONCE: ClickCallback.Options = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build()
 
         /** The typed text as custom screen inputs clean it (no § codes, no clickable links, no line breaks), cut. */
-        @JvmStatic
         fun clean(text: String?, max: Int): String {
             val s = CscreenRules.clean(text ?: "").trim { it <= ' ' }
             return if (s.length > max) s.substring(0, max) else s

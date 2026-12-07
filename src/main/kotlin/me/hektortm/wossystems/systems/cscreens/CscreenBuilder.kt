@@ -35,7 +35,6 @@ import org.bukkit.plugin.java.JavaPlugin
 internal class CscreenBuilder(private val hub: DAOHub, private val manager: CscreenManager) {
 
     /** An input that is on the screen, for reading its value out of a click. */
-    @JvmRecord
     data class ShownInput(val key: String, val settings: CscreenSettings.Input)
 
     private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)

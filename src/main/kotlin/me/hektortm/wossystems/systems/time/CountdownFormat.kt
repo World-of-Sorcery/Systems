@@ -10,7 +10,6 @@ object CountdownFormat {
      * A started second counts as a whole one (the last second reads 00:01, not 00:00); a time
      * that has passed is 00:00.
      */
-    @JvmStatic
     fun format(left: Duration): String {
         val seconds = maxOf(0L, Math.floorDiv(left.toMillis() + 999, 1000L))
         val days = seconds / 86_400

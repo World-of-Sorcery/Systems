@@ -23,11 +23,9 @@ object MailRules {
      * One kind of item a claim gives: how many, its stack size, and how many more of it the inventory's partial
      * stacks of the same item still take (they need no free slot). The caller groups similar items.
      */
-    @JvmRecord
     data class StackNeed(val amount: Int, val maxStack: Int, val mergeRoom: Int)
 
     /** Free slots a claim needs. */
-    @JvmStatic
     fun slotsNeeded(needs: List<StackNeed>): Int =
         needs.sumOf { n ->
             val rest = maxOf(0, n.amount - n.mergeRoom)
@@ -36,14 +34,12 @@ object MailRules {
         }
 
     /** True when every item of a claim fits: the claim never gives part of a mail. */
-    @JvmStatic
     fun fits(needs: List<StackNeed>, emptySlots: Int): Boolean = slotsNeeded(needs) <= emptySlots
 
     /**
      * Who sent it, as the mailbox shows it: a player's name; the server as `serverWord`, or "<name> ·
      * <serverWord>" when staff gave the sender a name of its own.
      */
-    @JvmStatic
     fun senderLine(m: Mail, serverWord: String): String {
         if ("player" == m.senderKind) return m.senderName
         val name = m.senderName.trim { it <= ' ' }
@@ -52,7 +48,6 @@ object MailRules {
     }
 
     /** unclaimed / claimed for a claimable mail; new / read for a message. */
-    @JvmStatic
     fun status(m: Mail): String =
         if (m.claimable) {
             if (m.claimed()) "claimed" else "unclaimed"
@@ -65,7 +60,6 @@ object MailRules {
      * unstashable item in it, nothing in it, or the sender's last package less than 30 s ago. Undroppable items may
      * be sent (the owner's choice, 2026-11-06).
      */
-    @JvmStatic
     fun refusePlayerMail(self: Boolean, recipientKnown: Boolean, unstashable: List<Boolean>, lastSendMs: Long, nowMs: Long): Optional<String> =
         when {
             self -> Optional.of("send.self")
@@ -77,7 +71,6 @@ object MailRules {
         }
 
     /** Seconds left of the sender's cooldown (at least 1 while it runs). */
-    @JvmStatic
     fun cooldownLeftSeconds(lastSendMs: Long, nowMs: Long): Long {
         val left = PLAYER_COOLDOWN_MS - (nowMs - lastSendMs)
         return if (left <= 0) 0 else maxOf(1, (left + 999) / 1000)
@@ -90,18 +83,15 @@ object MailRules {
      * GIVE the items; MAIL_BACK when the API claimed it but the player left meanwhile (their inventory is no longer
      * saved, so the items go back to the mailbox); ALREADY when it was claimed before; FAILED otherwise.
      */
-    @JvmStatic
     fun claimAnswer(online: Boolean, r: MailClient.ClaimResult): ClaimAnswer {
         if (r.mail != null) return if (online) ClaimAnswer.GIVE else ClaimAnswer.MAIL_BACK
         return if ("mail_claimed" == r.error) ClaimAnswer.ALREADY else ClaimAnswer.FAILED
     }
 
     /** Items are per server; the hub's inventory isn't the game's, so nothing is claimed there. */
-    @JvmStatic
     fun claimAllowedHere(serverTag: String): Boolean = !"hub".equals(serverTag, ignoreCase = true)
 
     /** The subject of an overflow mail: the reason, cut to 64 characters. */
-    @JvmStatic
     fun overflowSubject(reason: String?): String {
         val s = reason?.trim { it <= ' ' } ?: ""
         if (s.isEmpty()) return "Inventory full"

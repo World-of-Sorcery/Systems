@@ -84,7 +84,6 @@ class ItemDelivery(
          * The custom items that went into the inventory, at least in part (citem.obtained; mailed ones count when
          * claimed). `before` holds each stack's amount from before addItem.
          */
-        @JvmStatic
         fun obtained(stacks: List<ItemStack>, before: IntArray, leftover: Map<Int, ItemStack>, citemOf: Function<ItemStack, String?>): Set<String> {
             val obtained = LinkedHashSet<String>()
             for (i in stacks.indices) {

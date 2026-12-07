@@ -14,10 +14,10 @@ import org.bukkit.event.HandlerList
  * quest events may listen (part 5).
  */
 class SpellHitEvent(
-    @get:JvmName("caster") val caster: Player,
-    @get:JvmName("spell") val spell: SpellDef,
-    @get:JvmName("entity") val entity: Entity?,
-    @get:JvmName("block") val block: Block?,
+    val caster: Player,
+    val spell: SpellDef,
+    val entity: Entity?,
+    val block: Block?,
     private val at: Location,
 ) : Event() {
 

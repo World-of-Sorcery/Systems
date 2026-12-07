@@ -39,7 +39,6 @@ class MissingAsEmpty<T : Any> private constructor(
     override fun loadOne(id: String): Optional<T> = inner.loadOne(id)
 
     companion object {
-        @JvmStatic
         fun <T : Any> of(inner: ContentStore.Source<T>, label: String, log: Logger): ContentStore.Source<T> =
             MissingAsEmpty(inner, label, log)
     }

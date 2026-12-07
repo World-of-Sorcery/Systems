@@ -12,11 +12,10 @@ import me.hektortm.wossystems.content.Json
 class SpellCatalog private constructor(
     private val kinds: Map<String, Kind>,
     private val settingDefaults: Map<String, JsonElement>,
-    @get:JvmName("limits") val limits: Limits,
+    val limits: Limits,
 ) {
 
     /** One node kind: its defaults by field key, its outlet keys, whether it acts on a target entity. */
-    @JvmRecord
     data class Kind(
         val type: String,
         val category: String,
@@ -39,7 +38,6 @@ class SpellCatalog private constructor(
     }
 
     /** The caps every spell obeys (spec §3.4). */
-    @JvmRecord
     data class Limits(
         val maxShapes: Int, val maxAreas: Int, val maxCommands: Int, val areaEntitiesPerTick: Int, val maxAnimations: Int,
         val maxLevel: Int, val maxVelocity: Int, val maxRuns: Int, val maxItems: Int, val maxDisplays: Int, val maxFakeBlocks: Int,
@@ -51,7 +49,6 @@ class SpellCatalog private constructor(
     fun settingDefault(key: String): JsonElement? = settingDefaults[key]
 
     companion object {
-        @JvmStatic
         fun parse(json: JsonObject): SpellCatalog {
             val kinds = HashMap<String, Kind>()
             for (e in Json.array(json, "kinds")) {
@@ -88,7 +85,6 @@ class SpellCatalog private constructor(
         }
 
         /** A catalogue that knows nothing (before the first load): every spell's nodes are skipped. */
-        @JvmStatic
         fun empty(): SpellCatalog = parse(JsonObject())
 
         private fun defaults(fields: Iterable<JsonElement>): Map<String, JsonElement> {

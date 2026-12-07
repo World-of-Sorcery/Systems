@@ -37,7 +37,6 @@ object Maths {
     }
 
     /** `text` with every calculation in braces replaced by its result; inner braces first. */
-    @JvmStatic
     fun fill(text: String?): String? {
         if (text == null || text.indexOf('{') < 0) return text
         val out = StringBuilder(text.length)
@@ -65,7 +64,6 @@ object Maths {
     }
 
     /** The result of a calculation as text, or null if `expression` isn't one. */
-    @JvmStatic
     fun calculate(expression: String): String? {
         if (!looksLikeMaths(expression)) return null
         return try {
@@ -81,7 +79,6 @@ object Maths {
      *
      * @throws IllegalArgumentException when it isn't one (a typo, an unknown name)
      */
-    @JvmStatic
     fun compile(expression: String, vararg variables: String): Formula {
         val names = variables.map { it.lowercase(Locale.ROOT) }
         val parser = Parser(expression.lowercase(Locale.ROOT), names)
@@ -92,7 +89,6 @@ object Maths {
     }
 
     /** A number as the calculations show it: up to two decimals, none when whole. */
-    @JvmStatic
     fun format(value: Double): String {
         val rounded = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros()
         if (rounded.signum() == 0) return "0"

@@ -29,14 +29,12 @@ object CitemRules {
     private const val TURN_STEP = 45
 
     /** Whether the item data marks the one wand item (magic spec §6.2): `"wand": true`. */
-    @JvmStatic
     fun isWand(data: JsonObject): Boolean {
         val w = data.get("wand")
         return w != null && w.isJsonPrimitive && w.asJsonPrimitive.isBoolean && w.asBoolean
     }
 
     /** The item data's magic component as JSON (kept on the item for the engine), or null for none (spec §6.3). */
-    @JvmStatic
     fun magicComponent(data: JsonObject): String? {
         val m = data.get("magic")
         return if (m != null && m.isJsonObject) m.toString() else null
@@ -46,7 +44,6 @@ object CitemRules {
      * The item data's tooltip style: `"ns:name"` as written, a bare name is
      * ours (`wos`); null for none or a value that is no valid key.
      */
-    @JvmStatic
     fun tooltipStyle(data: JsonObject): GuiRules.Key? {
         val t = data.get("tooltip")
         if (t == null || !t.isJsonPrimitive) return null
@@ -60,14 +57,12 @@ object CitemRules {
      * but it places citems today, and a release before the network exists must not stop that.
      * Hub, backend and staging may place them.
      */
-    @JvmStatic
     fun placeRefused(identity: ServerIdentity): Boolean = identity.configured() && identity.isLive
 
     /**
      * The yaw of an item placed by a player looking along `playerYaw`: turned
      * to face them, at the nearest 45° step, as 0 up to (not including) 360.
      */
-    @JvmStatic
     fun facingYaw(playerYaw: Float): Float {
         val steps = ((playerYaw + 180f) / TURN_STEP).roundToInt()
         return Math.floorMod(steps * TURN_STEP, 360).toFloat()
@@ -77,7 +72,6 @@ object CitemRules {
      * The portal's placeable flag as the number stored on the item: "small",
      * "normal" (older items: "large"), anything else is not placeable.
      */
-    @JvmStatic
     fun placeable(flag: String?): Int {
         if (flag == null) return PLACE_NONE
         return when (flag.trim { it <= ' ' }.lowercase(Locale.ROOT)) {
@@ -93,7 +87,6 @@ object CitemRules {
      * `<gradient:…>`) and `{placeholders}` are kept as written, so
      * they still work.
      */
-    @JvmStatic
     fun stylize(text: String?): String? {
         if (text == null || text.isEmpty()) return text
         val out = StringBuilder(text.length + 8)

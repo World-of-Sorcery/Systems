@@ -116,15 +116,12 @@ class NetworkJoinLeave(
         private val KEEP_JOINS: Duration = Duration.ofMinutes(1)
 
         /** The line for a join; the look of the old join message. */
-        @JvmStatic
         fun joinLine(name: String, isNew: Boolean): String = (if (isNew) "§7(New) " else "") + "§x§7§a§9§9§7§2§o" + name + " joined"
 
         /** The line for a leave, in the same look. */
-        @JvmStatic
         fun leaveLine(name: String): String = "§x§7§a§9§9§7§2§o$name left"
 
         /** The message body. */
-        @JvmStatic
         fun body(uuid: UUID, name: String, event: String, announce: Boolean, isNew: Boolean): JsonObject {
             val o = JsonObject()
             o.addProperty("uuid", uuid.toString())

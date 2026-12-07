@@ -9,7 +9,6 @@ object PermissionRegistry {
 
     private val REGISTERED: MutableSet<String> = HashSet()
 
-    @JvmStatic
     fun registerAll(plugin: JavaPlugin, defaultValue: PermissionDefault) {
         val pm = plugin.server.pluginManager
 
@@ -62,7 +61,6 @@ object PermissionRegistry {
         plugin.logger.info("Registered " + REGISTERED.size + " permission nodes")
     }
 
-    @JvmStatic
     fun unregisterAll() {
         val pm = Bukkit.getPluginManager()
 

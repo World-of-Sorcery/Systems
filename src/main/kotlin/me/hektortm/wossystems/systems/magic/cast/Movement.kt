@@ -16,7 +16,6 @@ object Movement {
      * directions and the vector point anywhere. A direction of no length (pushing yourself
      * away from yourself) falls back to the caster's look, then south.
      */
-    @JvmStatic
     fun push(
         direction: String, casterAt: Vector, targetAt: Vector, point: Vector, casterLook: Vector,
         targetLook: Vector, fixed: Vector, strength: Double, lift: Double,
@@ -37,7 +36,6 @@ object Movement {
     }
 
     /** `v` no faster than `max` blocks per tick. */
-    @JvmStatic
     fun cap(v: Vector, max: Double): Vector {
         val length = v.length()
         return if (length > max) v.clone().multiply(max / length) else v
@@ -48,7 +46,6 @@ object Movement {
      * behind it (`around`), or the direction of `yaw` / `pitch` (`set`;
      * Minecraft's angles: yaw 0 south, 90 west; pitch −90 up).
      */
-    @JvmStatic
     fun lookPoint(to: String, eye: Vector, look: Vector, point: Vector, casterEye: Vector, yaw: Double, pitch: Double): Vector =
         when (to) {
             "caster" -> casterEye.clone()

@@ -27,7 +27,6 @@ import java.util.UUID
 class BossBarManager {
 
     /** `[label] [clock countdown]`; without a countdown (null) just `[label]`. */
-    @JvmRecord
     data class Entry(val label: String?, val countdown: String?)
 
     private val playerBars = HashMap<UUID, BossBar>()
@@ -79,7 +78,6 @@ class BossBarManager {
 
     companion object {
         /** [title] of one entry. */
-        @JvmStatic
         fun title(left: String?, right: String?): Component = title(listOf(Entry(left, right)))
 
         /**
@@ -87,7 +85,6 @@ class BossBarManager {
          * in the boxed font and without a shadow (the boxes carry their own). Each box is its own
          * piece, so a colour in a label ends with it.
          */
-        @JvmStatic
         fun title(entries: List<Entry>): Component {
             val neg = NEGATIVE_SPACE.letter
             val out = Component.text().shadowColor(ShadowColor.shadowColor(0))

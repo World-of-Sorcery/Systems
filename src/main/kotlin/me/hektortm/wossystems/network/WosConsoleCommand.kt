@@ -40,15 +40,12 @@ class WosConsoleCommand : CommandExecutor {
 
     companion object {
         /** The servers players can be sent to (the network's server tags). */
-        @JvmField
         val SERVERS: List<String> = listOf("hub", "backend", "staging", "live")
 
         /** Whether the sender is the console (the server's own or RCON). */
-        @JvmStatic
         fun isConsole(sender: CommandSender): Boolean = sender is ConsoleCommandSender || sender is RemoteConsoleCommandSender
 
         /** The target server of `sendall <server>`, or null when the arguments are wrong. */
-        @JvmStatic
         fun sendAllTarget(args: Array<String>): String? {
             if (args.size != 2 || !args[0].equals("sendall", ignoreCase = true)) return null
             val server = args[1].lowercase(Locale.ROOT)

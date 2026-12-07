@@ -9,11 +9,11 @@ package me.hektortm.wossystems.systems.bugs
 class BugReportForm {
 
     // The answers ("" = not given).
-    @JvmField var title: String = ""
-    @JvmField var what: String = ""
-    @JvmField var steps: String = ""
-    @JvmField var severity: String = ""
-    @JvmField var frequency: String = ""
+    var title: String = ""
+    var what: String = ""
+    var steps: String = ""
+    var severity: String = ""
+    var frequency: String = ""
 
     /** What's still missing or wrong, as short phrases (empty: ready to send). */
     fun problems(): List<String> {
@@ -40,13 +40,11 @@ class BugReportForm {
 
     companion object {
         /** value → label (the API stores the value, the dialog shows the label). */
-        @JvmField
         val SEVERITIES: Map<String, String> = ordered(
             "blocker", "I can't play", "major", "Something doesn't work",
             "minor", "It works, but not right", "cosmetic", "It only looks wrong",
         )
 
-        @JvmField
         val FREQUENCIES: Map<String, String> = ordered(
             "always", "Every time", "sometimes", "Sometimes", "once", "It happened once",
         )

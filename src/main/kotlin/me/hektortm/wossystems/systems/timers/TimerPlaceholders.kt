@@ -9,7 +9,6 @@ import me.hektortm.wossystems.text.TimeFormat
  */
 object TimerPlaceholders {
 
-    @JvmStatic
     fun value(key: String, runningMs: Long?, bestMs: Long?, lastMs: Long?): String? =
         when (key) {
             "duration" -> if (runningMs == null) "" else TimeFormat.millis(runningMs)

@@ -19,11 +19,9 @@ object Compare {
     private val HEX = Regex("(?i)#[0-9a-f]{6}")
 
     /** Whether `name` is one of the compare conditions. */
-    @JvmStatic
     fun `is`(name: String?): Boolean = name != null && name.lowercase(Locale.ROOT).startsWith("compare_")
 
     /** The compare condition `name` for `left` and `right`; false for an unknown one. */
-    @JvmStatic
     fun test(name: String, left: String?, right: String?): Boolean {
         val how = name.lowercase(Locale.ROOT).substring("compare_".length)
         val a = number(left)
@@ -49,7 +47,6 @@ object Compare {
     }
 
     /** The number `s` holds, or null. */
-    @JvmStatic
     fun number(s: String?): BigDecimal? {
         if (s == null) return null
         val t = s.trim { it <= ' ' }

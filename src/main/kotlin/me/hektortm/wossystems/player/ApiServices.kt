@@ -9,5 +9,4 @@ import java.util.logging.Logger
  * the client (blocking reads), the content registry (definitions), the player
  * sessions (online state) and the writer (background persistence).
  */
-@JvmRecord
 data class ApiServices(val api: WosApi, val content: ContentRegistry, val sessions: PlayerSessions, val writer: ApiWriter, val log: Logger)

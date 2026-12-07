@@ -71,14 +71,12 @@ object CitemText {
      *   - <gradient:#FROM:#TO>text</gradient>
      * All three are normalised to MiniMessage before parsing.
      */
-    @JvmStatic
     fun parseText(raw: String?): Component {
         if (raw == null || raw.isEmpty()) return Component.empty()
         return MM.deserialize("<!italic>" + preprocessLegacy(raw))
     }
 
     /** A name or lore line: [parseText], in the custom font when the item uses it. */
-    @JvmStatic
     fun text(raw: String?, font: Boolean): Component = parseText(if (font) CitemRules.stylize(raw) else raw)
 
     /**

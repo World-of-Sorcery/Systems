@@ -5,21 +5,17 @@ import me.hektortm.wossystems.content.Json
 import java.util.UUID
 
 /** A leaderboard as the API answers it: locked (frozen) or live, and its entries, best first. */
-@JvmRecord
 data class Board(val locked: Boolean, val entries: List<Entry>) {
 
-    @JvmRecord
     data class Entry(val rank: Int, val uuid: UUID, val name: String?, val value: Long)
 
     /** The entry at this rank (1 is the best), or null when nobody holds it. */
     fun entry(rank: Int): Entry? = entries.firstOrNull { it.rank == rank }
 
     companion object {
-        @JvmField
         val EMPTY = Board(false, listOf())
 
         /** The API's `{"ranks": [{uuid, rank, value}]}` as player → own rank; unreadable rows are left out. */
-        @JvmStatic
         fun parseRanks(answer: JsonElement?): MutableMap<UUID, Int> {
             val out = HashMap<UUID, Int>()
             if (answer == null || !answer.isJsonObject) return out
@@ -38,7 +34,6 @@ data class Board(val locked: Boolean, val entries: List<Entry>) {
         }
 
         /** The API's answer as a board; anything unreadable is [EMPTY] (an unreadable entry is left out). */
-        @JvmStatic
         fun parse(answer: JsonElement?): Board {
             if (answer == null || !answer.isJsonObject) return EMPTY
             val o = answer.asJsonObject

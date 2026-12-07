@@ -19,7 +19,6 @@ object ColorText {
     private val HEX_PATTERN: Pattern = Pattern.compile("&?#([A-Fa-f0-9]{6})")
 
     /** The text as a component, every colour form above understood. */
-    @JvmStatic
     fun component(text: String?): Component =
         LegacyComponentSerializer.legacySection().deserialize(legacy(text ?: ""))
 
@@ -27,7 +26,6 @@ object ColorText {
      * Converts <#RRGGBB>, &#RRGGBB and #RRGGBB hex codes to the §x§R§R§G§G§B§B format that
      * LegacyComponentSerializer understands, then converts & to §.
      */
-    @JvmStatic
     fun legacy(text: String): String = hex(text).replace('&', '§')
 
     /**
@@ -35,7 +33,6 @@ object ColorText {
      * §x§R§R§G§G§B§B; every other `&` stays (for texts whose `&` codes are translated
      * elsewhere, such as the magic language texts).
      */
-    @JvmStatic
     fun hex(text: String): String {
         if (text.indexOf('#') < 0) return text // every hex form needs a '#'
         val normalised = text.replace(TAG_PATTERN, "&#\$1")
@@ -54,7 +51,6 @@ object ColorText {
      * A Bukkit colour from Bukkit's own text form `Color:[argb0xAARRGGBB]` (alpha ignored).
      * `null` for a missing or empty text, [Color.WHITE] for any other unreadable one.
      */
-    @JvmStatic
     fun bukkitColorArgb(text: String?): Color? {
         if (text.isNullOrEmpty()) return null
         val prefix = "Color:[argb0x"
@@ -71,7 +67,6 @@ object ColorText {
     }
 
     /** A Bukkit colour from six hex digits, with or without `#`; `null` when they aren't. */
-    @JvmStatic
     fun bukkitColorHex(hex: String): Color? {
         val digits = hex.removePrefix("#")
         if (digits.length != 6) return null

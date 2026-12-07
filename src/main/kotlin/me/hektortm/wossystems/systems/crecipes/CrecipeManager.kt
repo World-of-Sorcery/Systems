@@ -246,7 +246,6 @@ class CrecipeManager(private val hub: DAOHub) {
         private const val BOOK_PERIOD_TICKS = 100L
 
         /** The material a vanilla ingredient or result names, or null if there is no such item. */
-        @JvmStatic
         fun material(id: String): Material? {
             val material = Material.matchMaterial(id)
             return if (material != null && material.isItem && !material.isAir) material else null

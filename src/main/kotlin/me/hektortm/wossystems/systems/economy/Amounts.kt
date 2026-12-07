@@ -12,7 +12,6 @@ import java.util.OptionalLong
 object Amounts {
 
     /** 1250000 → "1,250,000". */
-    @JvmStatic
     fun format(amount: Long): String = String.format(Locale.US, "%,d", amount)
 
     /**
@@ -21,7 +20,6 @@ object Amounts {
      * @param all what "all" / "max" stands for (the player's balance), or a
      *            negative number where "all" makes no sense
      */
-    @JvmStatic
     fun parse(typed: String?, all: Long): OptionalLong {
         if (typed == null) return OptionalLong.empty()
         val s = typed.trim { it <= ' ' }.lowercase(Locale.ROOT).replace(",", "").replace("_", "")

@@ -25,15 +25,12 @@ import java.util.UUID
  */
 class CitemDAO(s: ApiServices) {
     /** An item placed in the world as a display entity. */
-    @JvmRecord
     data class Placed(val blockLocation: String, val citemId: String, val owner: UUID, val displayLocation: String, val creative: Boolean)
 
     /** A placed item a pull-back took away: its display and block are still in this server's world. */
-    @JvmRecord
     data class Removal(val blockLocation: String, val citemId: String, val displayLocation: String)
 
     /** A placed item whose custom item has a placed interaction: where it stands and which interaction. */
-    @JvmRecord
     data class PlacedAction(val block: Location, val interactionId: String)
 
     private val writer: ApiWriter = s.writer

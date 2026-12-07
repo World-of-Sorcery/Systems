@@ -18,7 +18,6 @@ package me.hektortm.wossystems.systems.guis.model
  * @param postUse          "default" (the GUI's), "stay", "close", "next", "previous", "page" or "gui"
  * @param postUseTarget    the page number ("page") or GUI id ("gui")
  */
-@JvmRecord
 data class GUIItemBehaviour(
     val headTexture: String?,
     val citemId: String?,
@@ -43,19 +42,16 @@ data class GUIItemBehaviour(
      * taken. `show`: the price (what's taken) is shown in the item's lore;
      * `showGive`: what the player gets is shown there too.
      */
-    @JvmRecord
     data class Trade(val take: List<Entry>, val give: List<Entry>, val show: Boolean, val showGive: Boolean) {
         /** A trade that doesn't show what it gives. */
         constructor(take: List<Entry>, give: List<Entry>, show: Boolean) : this(take, give, show, false)
 
         companion object {
-            @JvmField
             val NONE = Trade(listOf(), listOf(), false)
         }
     }
 
     /** One item or currency in a trade. `type` is "citem" or "currency". */
-    @JvmRecord
     data class Entry(val type: String, val id: String, val amount: Int) {
         fun isCitem(): Boolean = "citem" == type
     }
@@ -64,7 +60,6 @@ data class GUIItemBehaviour(
 
     companion object {
         /** An item with none of the features: the behaviour of configs saved before them. */
-        @JvmField
         val PLAIN = GUIItemBehaviour(null, null, true, "citem", null, 0, false, null,
             listOf(), listOf(), listOf(), listOf(), Trade.NONE, true, "default", null)
     }

@@ -27,10 +27,8 @@ import java.util.Locale
 class Nametags {
 
     /** What a team should hold: the prefix in front of the name and the name's colour. */
-    @JvmRecord
     data class Tag(val prefix: Component, val color: NamedTextColor) {
         companion object {
-            @JvmField
             val PLAIN = Tag(Component.empty(), NamedTextColor.WHITE)
         }
     }
@@ -108,11 +106,9 @@ class Nametags {
             if (!team.hasEntry(name)) team.addEntry(name)
         }
 
-        @JvmStatic
         fun teamName(name: String): String = TEAM_PREFIX + name.lowercase(Locale.ROOT)
 
         /** The tag for a prefix: the same text the tab list shows ([TablistRules.listName]), split at the name. */
-        @JvmStatic
         fun tagOf(prefix: String?, name: String): Tag {
             if (prefix.isNullOrEmpty()) return Tag.PLAIN
             val color = colorAtEnd(Utils.parseColorCodes(TablistRules.listName(prefix, name)))
@@ -120,7 +116,6 @@ class Nametags {
         }
 
         /** The colour of the last text in a component (inherited from its parents), `null` for the default. */
-        @JvmStatic
         fun colorAtEnd(component: Component): TextColor? {
             val last = arrayOfNulls<TextColor>(1)
             walk(component, null, last)

@@ -9,7 +9,6 @@ import me.hektortm.wossystems.systems.cscreens.CscreenSettings
  *
  * @param type notice, confirmation, buttons, list or links
  */
-@JvmRecord
 data class Cscreen(
     val id: String?,
     val title: String,
@@ -20,6 +19,5 @@ data class Cscreen(
     val buttons: List<Element<CscreenSettings.Button>>,
 ) {
     /** One body element, input or button. `matchtype`: all or one of its conditions. */
-    @JvmRecord
     data class Element<T>(val id: Int, val matchtype: String, val settings: T)
 }

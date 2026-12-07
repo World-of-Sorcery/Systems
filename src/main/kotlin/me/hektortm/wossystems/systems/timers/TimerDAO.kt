@@ -23,7 +23,6 @@ import java.util.function.Consumer
  */
 class TimerDAO(s: ApiServices) {
     /** How one stop ended: the run's time, and whether it beat the player's best. */
-    @JvmRecord
     data class StopResult(val millis: Long, val newBest: Boolean)
 
     private val sessions: PlayerSessions = s.sessions

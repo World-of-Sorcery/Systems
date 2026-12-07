@@ -134,7 +134,6 @@ class ActivityScheduleTest {
     companion object {
         private val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
 
-        @JvmStatic
         fun activity(id: String, startsAt: String, minutes: Int, repeat: Repeat, interval: Int, weekdays: Set<DayOfWeek>, until: String?): Activity =
             Activity(
                 id, true, id, null, LocalDateTime.parse(startsAt), minutes, repeat, interval,

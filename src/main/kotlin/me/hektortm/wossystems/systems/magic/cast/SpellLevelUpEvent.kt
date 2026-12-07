@@ -7,9 +7,9 @@ import org.bukkit.event.HandlerList
 
 /** A player reached a new level of a spell (one event per level; quest events listen, part 5). */
 class SpellLevelUpEvent(
-    @get:JvmName("player") val player: Player,
-    @get:JvmName("spell") val spell: SpellDef,
-    @get:JvmName("level") val level: Int,
+    val player: Player,
+    val spell: SpellDef,
+    val level: Int,
 ) : Event() {
 
     override fun getHandlers(): HandlerList = HANDLERS

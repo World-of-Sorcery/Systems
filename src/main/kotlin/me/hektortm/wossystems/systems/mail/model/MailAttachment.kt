@@ -8,11 +8,9 @@ import me.hektortm.wossystems.content.Json
  * material and an amount) or stack (an exact item: `data` is its serialised bytes in base64, `summary`
  * a plain description for the portal).
  */
-@JvmRecord
 data class MailAttachment(val kind: String, val id: String, val amount: Int, val data: String?, val summary: Summary?) {
 
     /** A stack described without Minecraft's format. `citem`: the custom item id, empty for a vanilla item. */
-    @JvmRecord
     data class Summary(val material: String, val amount: Int, val name: String, val citem: String)
 
     fun toJson(): JsonObject {
@@ -33,10 +31,8 @@ data class MailAttachment(val kind: String, val id: String, val amount: Int, val
     }
 
     companion object {
-        @JvmStatic
         fun stack(data: String, summary: Summary): MailAttachment = MailAttachment("stack", "", summary.amount, data, summary)
 
-        @JvmStatic
         fun of(o: JsonObject): MailAttachment {
             var summary: Summary? = null
             if (o.has("summary") && o.get("summary").isJsonObject) {

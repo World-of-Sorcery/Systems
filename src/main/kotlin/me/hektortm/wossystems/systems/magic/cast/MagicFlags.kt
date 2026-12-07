@@ -17,7 +17,6 @@ object MagicFlags {
 
     private var spells: StateFlag? = null
 
-    @JvmStatic
     fun register(registry: FlagRegistry) {
         try {
             val flag = StateFlag("wos-spells", true)
@@ -31,7 +30,6 @@ object MagicFlags {
     }
 
     /** Whether the player may cast where they stand. */
-    @JvmStatic
     fun castAllowed(p: Player): Boolean {
         val flag = spells ?: return true
         return WorldGuard.getInstance().platform.regionContainer.createQuery()

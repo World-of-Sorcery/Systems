@@ -16,7 +16,6 @@ object SmallCaps {
         "/", "?", "\\", "|", "`", "~", " ",
     )
 
-    @JvmStatic
     fun convert(input: String): String {
         val out = StringBuilder(input.length)
         for (c in input) {

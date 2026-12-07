@@ -299,7 +299,6 @@ class ProfileDialogs(private val hub: DAOHub, private val nickManager: NicknameM
             ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES).build()
 
         /** Slots from `profile.showcase.<n>` (highest wins), else [DEFAULT_SLOTS]. */
-        @JvmStatic
         fun allowedSlots(player: Player): Int {
             for (n in MAX_SLOTS downTo DEFAULT_SLOTS + 1) {
                 if (player.hasPermission("profile.showcase.$n")) return n

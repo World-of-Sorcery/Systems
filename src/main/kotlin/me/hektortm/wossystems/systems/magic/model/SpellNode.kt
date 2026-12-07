@@ -10,13 +10,13 @@ import me.hektortm.wossystems.content.Json
  * of each outlet. A field missing or of the wrong JSON type reads as the catalogue's default.
  */
 class SpellNode private constructor(
-    @get:JvmName("kind") val kind: SpellCatalog.Kind,
-    @get:JvmName("id") val id: String,
+    val kind: SpellCatalog.Kind,
+    val id: String,
     private val data: JsonObject,
     private val children: Map<String, List<SpellNode>>,
 ) {
 
-    @get:JvmName("type") val type: String get() = kind.type
+    val type: String get() = kind.type
 
     val isShape: Boolean get() = kind.isShape()
 
@@ -76,7 +76,6 @@ class SpellNode private constructor(
          * skipped, each with a warning; their siblings stay. Nodes nest as deep as the spell has
          * them (no depth limit since 2026-11-03). An `at_level` node above `level` is left out (spec §3.5).
          */
-        @JvmStatic
         fun parseList(list: JsonArray, catalog: SpellCatalog, warnings: MutableList<String>, path: String, level: Int): List<SpellNode> {
             val out = ArrayList<SpellNode>()
             for (i in 0 until list.size()) {
@@ -106,7 +105,6 @@ class SpellNode private constructor(
             return out
         }
 
-        @JvmStatic
         fun isNumber(e: JsonElement?): Boolean = e != null && e.isJsonPrimitive && e.asJsonPrimitive.isNumber
     }
 }

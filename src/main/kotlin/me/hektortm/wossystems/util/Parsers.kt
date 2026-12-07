@@ -12,21 +12,15 @@ import org.bukkit.Location
  */
 object Parsers {
 
-    @JvmStatic
     fun parseUniStatic(input: String): String = SmallCaps.convert(input)
 
-    @JvmStatic
     fun locationToString(loc: Location): String = Locations.serialize(loc)
 
-    @JvmStatic
     fun stringToLocation(locationString: String?): Location? = Locations.parse(locationString)
 
-    @JvmStatic
     fun formatCooldownTime(totalSeconds: Long): String = TimeFormat.cooldown(totalSeconds)
 
-    @JvmStatic
     fun parseColorFromString(colorString: String?): Color? = ColorText.bukkitColorArgb(colorString)
 
-    @JvmStatic
     fun hexToBukkitColor(hex: String): Color? = ColorText.bukkitColorHex(hex)
 }

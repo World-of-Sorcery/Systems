@@ -19,7 +19,6 @@ object LeaderboardPlaceholders {
      * @param rankOf a player's own rank on a board (board id, player), also below the
      *               shown ranks; null when they have none (no points yet, or not read yet)
      */
-    @JvmStatic
     fun value(
         key: String,
         id: String,

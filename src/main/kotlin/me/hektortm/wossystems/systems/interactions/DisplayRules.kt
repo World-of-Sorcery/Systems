@@ -14,20 +14,16 @@ import kotlin.math.sin
 object DisplayRules {
 
     /** A rotation as the client wants it: x, y, z, w. */
-    @JvmRecord
     data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
         companion object {
-            @JvmField
             val IDENTITY = Quat(0f, 0f, 0f, 1f)
         }
     }
 
     /** What changes while a display is animated: its translation and left rotation. */
-    @JvmRecord
     data class Pose(val translation: Vec3, val leftRotation: Quat)
 
     /** An axis-aligned box, by its lowest and highest corner. */
-    @JvmRecord
     data class Box(val minX: Double, val minY: Double, val minZ: Double, val maxX: Double, val maxY: Double, val maxZ: Double) {
         fun overlaps(o: Box): Boolean =
             minX < o.maxX && maxX > o.minX &&
@@ -38,7 +34,6 @@ object DisplayRules {
     // ── rotation ───────────────────────────────────────────────────────────────
 
     /** A turn of `degrees` around one axis ('x', 'y' or 'z'). */
-    @JvmStatic
     fun turn(axis: Char, degrees: Double): Quat {
         val half = Math.toRadians(degrees) / 2
         val s = sin(half).toFloat()
@@ -49,7 +44,6 @@ object DisplayRules {
     }
 
     /** The rotation "first b, then a". */
-    @JvmStatic
     fun multiply(a: Quat, b: Quat): Quat = Quat(
         a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
         a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
@@ -58,7 +52,6 @@ object DisplayRules {
     )
 
     /** Degrees around x, y and z (applied in that order) as one rotation. */
-    @JvmStatic
     fun fromDegrees(deg: Vec3): Quat = multiply(turn('z', deg.z), multiply(turn('y', deg.y), turn('x', deg.x)))
 
     // ── animation ──────────────────────────────────────────────────────────────
@@ -70,7 +63,6 @@ object DisplayRules {
      * and a bob needs enough keyframes to look like a wave. Always even, because
      * the animation task runs every second tick.
      */
-    @JvmStatic
     fun keyframeInterval(s: DisplaySettings): Int {
         if (!s.animated()) return 0
         var interval = 10
@@ -80,7 +72,6 @@ object DisplayRules {
     }
 
     /** Translation and left rotation of a display at a server tick. */
-    @JvmStatic
     fun poseAt(s: DisplaySettings, tick: Long): Pose {
         var t = s.translation
         if (s.bob.enabled) {
@@ -102,7 +93,6 @@ object DisplayRules {
      * It is centred on the resting model: the entity position plus the
      * translation, and for a block (drawn from its corner) plus half its size.
      */
-    @JvmStatic
     fun touchBox(s: DisplaySettings, x: Double, y: Double, z: Double): Box {
         val t = s.translation
         var cx = x + t.x
@@ -122,7 +112,6 @@ object DisplayRules {
      * Keeps track of who is inside which box. Returns true only at the moment of
      * walking in: staying inside does not count again, leaving resets it.
      */
-    @JvmStatic
     fun entered(inside: MutableSet<String>, key: String, overlapping: Boolean): Boolean {
         if (!overlapping) {
             inside.remove(key)
@@ -134,10 +123,8 @@ object DisplayRules {
     // ── values the client wants as numbers ─────────────────────────────────────
 
     /** Block and sky light (0–15 each) packed the way the client reads a brightness override. */
-    @JvmStatic
     fun packBrightness(block: Int, sky: Int): Int = (block shl 4) or (sky shl 20)
 
-    @JvmStatic
     fun billboard(name: String): Byte = when (name.lowercase(Locale.ROOT)) {
         "vertical" -> 1
         "horizontal" -> 2
@@ -151,7 +138,6 @@ object DisplayRules {
         "firstperson_righthand", "head", "gui", "ground", "fixed",
     )
 
-    @JvmStatic
     fun itemDisplay(name: String): Byte {
         for (i in ITEM_DISPLAYS.indices) {
             if (ITEM_DISPLAYS[i].equals(name, ignoreCase = true)) return i.toByte()

@@ -17,18 +17,14 @@ object ClickableMessage {
     enum class Kind { INTERACTION, ACTION, URL }
 
     /** What a click does, and whether it can be clicked again. */
-    @JvmRecord
     data class Link(val kind: Kind, val target: String, val repeat: Boolean)
 
     /** A piece of the message: its text, and its link if it is clickable. */
-    @JvmRecord
     data class Part(val text: String, val link: Link?)
 
-    @JvmStatic
     fun hasLinks(message: String): Boolean = parse(message).any { it.link != null }
 
     /** The message's pieces in order; one text piece if it has no link. */
-    @JvmStatic
     fun parse(message: String): List<Part> {
         val parts = ArrayList<Part>()
         val link = LINK.matcher(message)

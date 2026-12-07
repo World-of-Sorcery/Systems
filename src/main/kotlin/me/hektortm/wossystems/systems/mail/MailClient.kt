@@ -30,11 +30,9 @@ class MailClient(private val api: Api, private val async: Executor, private val 
     }
 
     /** One page of a mailbox with its counts. */
-    @JvmRecord
     data class MailPage(val unclaimed: Int, val unread: Int, val total: Int, val items: List<Mail>)
 
     /** A claim's answer: the mail (claimed now) or the API's error code (mail_claimed, nothing_to_claim …). */
-    @JvmRecord
     data class ClaimResult(val mail: Mail?, val error: String?)
 
     private fun <T> run(work: () -> T): CompletableFuture<T> =
@@ -147,13 +145,11 @@ class MailClient(private val api: Api, private val async: Executor, private val 
         private const val ATTEMPTS = 4
 
         /** The real client: GETs through [WosApi.getJson] (retried reads), writes through [WosApi.send]. */
-        @JvmStatic
         fun of(wos: WosApi, async: Executor, log: Logger): MailClient =
             MailClient({ method, path, body, headers -> if ("GET" == method) wos.getJson(path) else wos.send(method, path, body, headers) }, async, log)
 
         private fun box(player: UUID): String = "/v1/players/$player/mail"
 
-        @JvmStatic
         fun page(e: JsonElement?): MailPage {
             val o = if (e != null && e.isJsonObject) e.asJsonObject else JsonObject()
             val items = Json.array(o, "items").filter { it.isJsonObject }.map { Mail.fromJson(it.asJsonObject) }

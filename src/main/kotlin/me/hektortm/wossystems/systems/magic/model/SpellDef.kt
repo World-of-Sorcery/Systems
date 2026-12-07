@@ -19,24 +19,24 @@ import java.util.Collections
  * The parsed spell itself is level 1.
  */
 class SpellDef private constructor(
-    @get:JvmName("id") val id: String,
-    @get:JvmName("version") val version: Int,
+    val id: String,
+    val version: Int,
     private val rawName: String,
-    @get:JvmName("description") val description: String,
-    @get:JvmName("icon") val icon: String,
+    val description: String,
+    val icon: String,
     private val settings: JsonObject,
-    @get:JvmName("catalog") val catalog: SpellCatalog,
-    @get:JvmName("roots") val roots: List<SpellNode>,
+    val catalog: SpellCatalog,
+    val roots: List<SpellNode>,
     /** What could not be read (unknown types …), for one warning at load. */
-    @get:JvmName("warnings") val warnings: List<String>,
+    val warnings: List<String>,
     /** The level of this tier (1 for the parsed spell). */
-    @get:JvmName("level") val level: Int,
+    val level: Int,
     /** Every tier of the spell, level 1 first (shared by all of them). */
     private val tiers: List<SpellDef>,
     /** `costs[i]`: the XP from level `i + 1` to `i + 2`. */
     private val costs: DoubleArray,
     /** Every effect of the spell is on the caster (no shape but self). */
-    @get:JvmName("casterOnly") val casterOnly: Boolean,
+    val casterOnly: Boolean,
 ) {
 
     /** The name players see; the id made readable when it has none. */
@@ -130,7 +130,6 @@ class SpellDef private constructor(
     fun levelUpActions(): List<String> = Json.strings(settings, "level_up_actions")
 
     companion object {
-        @JvmStatic
         fun parse(v: JsonObject, catalog: SpellCatalog): SpellDef {
             val settings = Json.`object`(v, "settings")
             val graph = Json.`object`(v, "graph")

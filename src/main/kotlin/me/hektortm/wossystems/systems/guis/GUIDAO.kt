@@ -149,7 +149,6 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
         }
 
         /** A config's cost, cooldown, trade, extra click types and post-use (defaults when absent). */
-        @JvmStatic
         fun behaviour(c: JsonObject): GUIItemBehaviour = GUIItemBehaviour(
             blankToNull(Json.str(c, "head_texture")),
             blankToNull(Json.str(c, "citem_id")),
@@ -168,7 +167,6 @@ class GUIDAO(registry: ContentRegistry, api: WosApi, private val conditionDAO: C
             Json.str(c, "post_use", "default"),
             blankToNull(Json.str(c, "post_use_target")))
 
-        @JvmStatic
         fun trade(t: JsonObject): GUIItemBehaviour.Trade = GUIItemBehaviour.Trade(
             tradeEntries(Json.array(t, "take")), tradeEntries(Json.array(t, "give")),
             Json.bool(t, "show", false), Json.bool(t, "show_give", false))

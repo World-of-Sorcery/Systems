@@ -19,14 +19,12 @@ object Placeholders {
         Pattern.compile("(glyph|shift):[A-Za-z0-9_-]+|text:[a-z0-9_]+:[^{}]*|[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+(:[A-Za-z0-9_.:/-]+)?)?")
 
     /** A token split into its parts; `key` and `id` are null when absent. */
-    @JvmRecord
     data class Token(val raw: String, val namespace: String, val key: String?, val id: String?) {
         /** A token without a namespace: `{name}`. */
         fun isBare(): Boolean = key == null
     }
 
     /** The token, or null if `raw` (without braces) isn't one. */
-    @JvmStatic
     fun parse(raw: String): Token? {
         if (!TOKEN.matcher(raw).matches()) return null
         if (raw.startsWith("glyph:") || raw.startsWith("shift:")) {
@@ -59,7 +57,6 @@ object Placeholders {
      * hold player tokens), custom item texts and leaderboards (the viewer's own rank) count as
      * per player, so does an unknown token.
      */
-    @JvmStatic
     fun perPlayer(text: String?): Boolean {
         var per = false
         replace(text) { token ->
@@ -70,7 +67,6 @@ object Placeholders {
     }
 
     /** `input` with every token that `lookup` knows replaced by its value. */
-    @JvmStatic
     fun replace(input: String?, lookup: Function<Token, String?>): String? {
         if (input == null || input.indexOf('{') < 0) return input
         val out = StringBuilder(input.length)
@@ -102,7 +98,6 @@ object Placeholders {
      * Lines with their tokens replaced; a value with line breaks (like a custom
      * item's lore) becomes several lines.
      */
-    @JvmStatic
     fun replaceLines(lines: List<String?>, lookup: Function<Token, String?>): MutableList<String?> {
         val out = ArrayList<String?>(lines.size)
         for (line in lines) {

@@ -22,7 +22,6 @@ object PermissionUtil {
      * @param sender the command sender to check
      * @return `true` if the sender is a player
      */
-    @JvmStatic
     fun isPlayer(sender: CommandSender): Boolean {
         if (sender !is Player) {
             Utils.error(sender, "general", "error.notplayer")
@@ -42,7 +41,6 @@ object PermissionUtil {
      * @param permission the required permission, or `null` for no restriction
      * @return `true` if the sender is permitted
      */
-    @JvmStatic
     fun hasPermission(sender: CommandSender, permission: Permissions?): Boolean {
         if (sender is ConsoleCommandSender) {
             return true
@@ -67,7 +65,6 @@ object PermissionUtil {
      * @param permission the required permission, or `null` for no restriction
      * @return `true` if the sender is permitted
      */
-    @JvmStatic
     fun hasPermissionNoMsg(sender: CommandSender, permission: Permissions?): Boolean =
         permission == null || sender.hasPermission(permission.permission)
 
@@ -79,7 +76,6 @@ object PermissionUtil {
      * @param permissions one or more permissions to test
      * @return `true` if any permission is held
      */
-    @JvmStatic
     fun hasAnyPermission(sender: CommandSender, vararg permissions: Permissions): Boolean =
         permissions.any { sender.hasPermission(it.permission) }
 }

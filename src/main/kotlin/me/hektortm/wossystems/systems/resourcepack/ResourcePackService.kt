@@ -25,7 +25,7 @@ import java.util.logging.Logger
  * within [DEBOUNCE_MS] cause one fetch, and players get a new request only when the sha1
  * differs. Everything that touches the server or the network is injected so tests need neither.
  */
-class ResourcePackService @JvmOverloads constructor(
+class ResourcePackService(
     private val fetcher: Fetcher,
     private val scheduler: Scheduler,
     private val clients: ClientInfo,
@@ -33,7 +33,6 @@ class ResourcePackService @JvmOverloads constructor(
     private val log: Logger = Logger.getLogger("ResourcePack"),
 ) : Listener {
 
-    @JvmRecord
     data class Pack(val url: String, val sha1: String, val id: UUID)
 
     /** Blocking; never on the main thread. */
@@ -160,13 +159,11 @@ class ResourcePackService @JvmOverloads constructor(
 
     companion object {
         /** The pack's fixed id; the same on every server, so a new request replaces the old pack. */
-        @JvmField
         val PACK_ID: UUID = UUID.fromString("5f0d3c8e-6b1a-4a57-9a43-0d6f0c1e7a01")
         const val DEBOUNCE_MS = 10_000L
         const val RETRY_MS = 60_000L
 
         /** Parses the API answer `{url, sha1, id}`. */
-        @JvmStatic
         fun parse(json: JsonElement?): Pack {
             if (json == null || !json.isJsonObject) throw IllegalStateException("no pack in the answer")
             val o = json.asJsonObject
@@ -183,7 +180,6 @@ class ResourcePackService @JvmOverloads constructor(
         }
 
         /** The real thing: wos-api for the pack, Bukkit for the rest. */
-        @JvmStatic
         fun create(plugin: WoSSystems): ResourcePackService {
             val fetcher = Fetcher { parse(plugin.core.api.getJson("/v1/server/resourcepack")) }
             val scheduler = Scheduler { task, delayMs ->

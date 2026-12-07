@@ -14,7 +14,6 @@ object Steering {
      * Rotates `vel` toward `desired` by at most `maxDegrees`, preserving the speed of `vel`.
      * If `maxDegrees <= 0`, turns all the way at once.
      */
-    @JvmStatic
     fun turnToward(vel: Vector, desired: Vector, maxDegrees: Double): Vector {
         val speed = vel.length()
         if (speed < 1e-9 || desired.lengthSquared() < 1e-9) return vel.clone()
@@ -38,7 +37,6 @@ object Steering {
     }
 
     /** Reflects `vel` off a surface with given `normal`. */
-    @JvmStatic
     fun reflect(vel: Vector, normal: Vector): Vector {
         if (normal.lengthSquared() < 1e-9) return vel.clone()
         val n = normal.clone().normalize()
@@ -49,7 +47,6 @@ object Steering {
      * Calculates the new speed with acceleration applied. Clamped to at most 4.0.
      * Speed <= 0.05 means it ends (returns 0.0).
      */
-    @JvmStatic
     fun nextSpeed(speed: Double, acc: Double): Double {
         val s = speed + acc
         if (s <= 0.05) return 0.0
@@ -57,7 +54,6 @@ object Steering {
     }
 
     /** Spreads `dir` into `count` directions according to `pattern` (fan or random). */
-    @JvmStatic
     fun spread(dir: Vector, count: Int, degrees: Double, pattern: String, r: Random): List<Vector> {
         if (count <= 0) return listOf()
         val base = dir.clone().normalize()
@@ -86,7 +82,6 @@ object Steering {
      * surface they may fly into: `sphere` every way, `dome` the upper half,
      * `cone` within half of `angleDegrees` of `facing`.
      */
-    @JvmStatic
     fun burst(facing: Vector, count: Int, pattern: String, angleDegrees: Double, r: Random): List<Vector> {
         val axis = if ("cone" == pattern && facing.lengthSquared() >= 1e-9) facing.clone().normalize() else Vector(0, 1, 0)
         val maxTheta = when (pattern) {

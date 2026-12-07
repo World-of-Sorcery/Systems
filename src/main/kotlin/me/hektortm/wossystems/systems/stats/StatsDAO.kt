@@ -134,7 +134,6 @@ class StatsDAO(s: ApiServices) {
 
     companion object {
         /** The delta a give / take sends; null for set and reset (absolute). */
-        @JvmStatic
         fun deltaOf(operation: Operations, amount: Long): Long? =
             when (operation) {
                 Operations.GIVE -> amount
@@ -143,7 +142,6 @@ class StatsDAO(s: ApiServices) {
             }
 
         /** Puts the realm's value from a delta answer (`{"value": n}`) into the cache; anything else is ignored. */
-        @JvmStatic
         fun storeAnswer(cache: MutableMap<String, Long>, statId: String, answer: JsonElement?) {
             if (answer == null || !answer.isJsonObject) return
             val v = answer.asJsonObject.get("value")

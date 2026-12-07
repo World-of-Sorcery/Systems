@@ -136,7 +136,6 @@ class ChatManager(
         private val ITEM_TOKEN: Pattern = Pattern.compile("[item]", Pattern.LITERAL)
 
         /** `name` after the player's LuckPerms prefix and a space; just `name` without a prefix. */
-        @JvmStatic
         fun withPrefix(player: Player, name: String): String {
             val prefix = PlayerRank.of(player).prefix()
             return if (prefix.isEmpty()) name else "$prefix $name"

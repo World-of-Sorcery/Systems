@@ -27,7 +27,6 @@ class CitemMagicTest {
     }
 
     companion object {
-        @JvmStatic
         fun data(json: String): JsonObject = JsonParser.parseString(json).asJsonObject
     }
 }

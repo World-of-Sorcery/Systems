@@ -8,7 +8,6 @@ package me.hektortm.wossystems.systems.resourcepack
  * `lettersOverlap`: how many px the sheet's cells are pulled together in that text (0 keeps
  * the game's 1 px gap, 1 makes them touch, 2 overlaps them by 1 px).
  */
-@JvmRecord
 data class Glyph(
     val id: String?,
     val kind: String?,

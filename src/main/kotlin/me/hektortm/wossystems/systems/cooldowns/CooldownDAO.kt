@@ -30,7 +30,6 @@ import java.util.UUID
  */
 class CooldownDAO(s: ApiServices) {
     /** A cooldown that has just run out and been removed. */
-    @JvmRecord
     data class Expired(val player: UUID, val cooldownId: String)
 
     private val sessions: PlayerSessions = s.sessions

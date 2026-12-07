@@ -13,7 +13,6 @@ interface ClientInfo {
 
     companion object {
         /** Both plugins are reached by reflection so neither is a build dependency. */
-        @JvmStatic
         fun reflective(): ClientInfo = object : ClientInfo {
             override fun protocol(player: UUID): Int =
                 try {

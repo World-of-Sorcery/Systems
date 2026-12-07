@@ -54,7 +54,6 @@ class ConditionDAO(registry: ContentRegistry, api: WosApi) {
 
     companion object {
         /** Groups API condition rows by "<type>:<type_id>". */
-        @JvmStatic
         fun group(rows: JsonArray): Map<String, List<Condition>> {
             val out = HashMap<String, MutableList<Condition>>()
             for (el in rows) {
@@ -64,7 +63,6 @@ class ConditionDAO(registry: ContentRegistry, api: WosApi) {
             return out
         }
 
-        @JvmStatic
         fun toCondition(c: JsonObject): Condition = Condition(Json.str(c, "condition_key"), Json.str(c, "value"), Json.str(c, "parameter"))
     }
 }

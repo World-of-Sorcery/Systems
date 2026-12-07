@@ -21,16 +21,13 @@ object TabCompletion {
     private var source: Function<String, Collection<String>?> = Function { listOf() }
 
     /** Sets where content ids come from (the content stores); called once when the plugin starts. */
-    @JvmStatic
     fun contentSource(source: Function<String, Collection<String>?>) {
         this.source = source
     }
 
-    @JvmStatic
     fun contentIds(type: String): Collection<String> = source.apply(type) ?: listOf()
 
     /** For a command with sub-commands; `args` is what Bukkit hands to the completer. */
-    @JvmStatic
     fun complete(subCommands: Map<String, SubCommand>, sender: CommandSender, args: Array<String>): List<String> {
         if (args.isEmpty()) return listOf()
         if (args.size == 1) {
@@ -46,7 +43,6 @@ object TabCompletion {
     }
 
     /** For a command without sub-commands: `arguments` are its arguments in order. */
-    @JvmStatic
     fun complete(arguments: List<TabArg>, sender: CommandSender, args: Array<String>): List<String> =
         complete(arguments, sender, args, 0)
 
@@ -62,7 +58,6 @@ object TabCompletion {
     }
 
     /** The options that start with the typed text (any case), sorted, at most [MAX_SUGGESTIONS]. */
-    @JvmStatic
     fun matching(options: Collection<String?>, typed: String): List<String> {
         val start = typed.lowercase(Locale.ROOT)
         val found = ArrayList<String>()

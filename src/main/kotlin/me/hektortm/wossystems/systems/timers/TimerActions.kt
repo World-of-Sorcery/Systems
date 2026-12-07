@@ -22,7 +22,6 @@ object TimerActions {
      * fails at the first use (after an unknown timer has been logged).
      *
      * @return the stop's result for `stop` (null when nothing counted); null for the other verbs */
-    @JvmStatic
     fun run(timers: TimerDAO, player: Player?, verb: String, id: String, key: InteractionKey?): TimerDAO.StopResult? {
         val plugin = JavaPlugin.getPlugin(WoSSystems::class.java)
         val def = timers.getTimer(id)

@@ -51,7 +51,6 @@ class WearListener : Listener {
     }
 
     companion object {
-        @JvmStatic
         fun isUnwearable(item: ItemStack?): Boolean = CitemTags.isSet(item, Keys.UNWEARABLE)
 
         /** Whether the game would put the item on: armor and heads, or the equippable component. */

@@ -14,12 +14,10 @@ import java.time.Instant
  * @param entries  the pairs of boxes, in order
  * @param progress how full the bar is, 0 to 1
  */
-@JvmRecord
 data class BarContent(val entries: List<Entry>, val progress: Float) {
 
     companion object {
         /** @param nextWord the language file's word before the next activity ("Next:") */
-        @JvmStatic
         fun of(tick: Tick, now: Instant, nextWord: String): BarContent {
             val entries = ArrayList<Entry>(2)
             var progress = 1f

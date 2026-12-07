@@ -306,10 +306,8 @@ class Handoff(
     companion object {
         const val RELEASE = "handoff.release"
 
-        @JvmField
         val BUDGET: Duration = Duration.ofSeconds(5)
 
-        @JvmField
         val REQUEST_TIMEOUT: Duration = Duration.ofSeconds(4)
         const val RETRY_MS = 250L
 
@@ -317,7 +315,6 @@ class Handoff(
         const val RECLAIM_EVERY_MS = 3_000L
 
         /** The production wiring: real lease routes, the Core bus, real time, a small daemon pool. */
-        @JvmStatic
         fun create(
             api: WosApi,
             bus: NetworkBus,

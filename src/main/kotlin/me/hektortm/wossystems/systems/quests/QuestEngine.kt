@@ -33,7 +33,7 @@ class QuestEngine(internal val plugin: WoSSystems, internal val hub: DAOHub) {
     internal val steps = QuestSteps(this)
     internal val places = QuestPlaces(hub)
     internal val visuals = QuestVisuals(plugin, hub)
-    @get:JvmName("clicks") val clicks = QuestClicks(this)
+    val clicks = QuestClicks(this)
     private val tracker = QuestTracker(this)
 
     /** Runs stepping on from a checkpoint right now: failing again before the player does anything fails for real (no endless loop). */

@@ -139,7 +139,6 @@ class MailClaims(
 
     companion object {
         /** Free storage slots and what the claim's items need (similar items merged). */
-        @JvmStatic
         fun needs(give: List<ItemStack>, storage: Array<ItemStack?>): List<StackNeed> {
             val kinds = ArrayList<ItemStack>()
             val amounts = ArrayList<Int>()
@@ -160,7 +159,6 @@ class MailClaims(
             }
         }
 
-        @JvmStatic
         fun emptySlots(storage: Array<ItemStack?>): Int = storage.count { it == null || it.type.isAir }
     }
 }

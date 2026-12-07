@@ -28,7 +28,6 @@ class ActivityClock {
      *                first id), or null
      * @param next    the next occurrence to start, or null when nothing is scheduled
      */
-    @JvmRecord
     data class Tick(
         val started: List<Occurrence>,
         val ended: List<Occurrence>,
@@ -53,7 +52,6 @@ class ActivityClock {
     }
 
     /** One start (`start` true) or end of an occurrence. */
-    @JvmRecord
     data class Change(val occurrence: Occurrence, val start: Boolean) {
         fun at(): Instant = if (start) occurrence.start else occurrence.end
     }

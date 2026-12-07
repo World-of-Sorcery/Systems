@@ -22,7 +22,6 @@ class Timer(
 
     companion object {
         /** A timer as `/v1/content/timers` sends it; a missing list is empty, a missing duration an hour. */
-        @JvmStatic
         fun fromJson(j: JsonObject): Timer =
             Timer(
                 Json.str(j, "id"), Json.lng(j, "max_duration", 3600), Json.strings(j, "start_commands"),

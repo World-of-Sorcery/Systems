@@ -105,7 +105,6 @@ class ApiWriter(private val api: Sender, private val log: Logger, private val fr
         private const val ATTEMPTS = 4
 
         /** Convenience body: `body("value", 5, "temp", true)` → {"value":5,"temp":true}. */
-        @JvmStatic
         fun body(vararg keyValues: Any?): MutableMap<String, Any?> {
             val m = LinkedHashMap<String, Any?>()
             var i = 0
@@ -117,7 +116,6 @@ class ApiWriter(private val api: Sender, private val log: Logger, private val fr
         }
 
         /** URL-encodes one path segment (ids may contain spaces, commas, colons…). */
-        @JvmStatic
         fun seg(value: Any?): String = URLEncoder.encode(value.toString(), StandardCharsets.UTF_8).replace("+", "%20")
     }
 }

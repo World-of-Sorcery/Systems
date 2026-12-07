@@ -10,18 +10,15 @@ import me.hektortm.wossystems.systems.mail.model.MailIcon
  * Reading never fails: anything missing or unreadable gets its default; rows are kept to 3–6 and slots outside the
  * chest are dropped. The portal's `modules/mail/settings.ts` reads and writes the same keys.
  */
-@JvmRecord
 data class MailSettings(val box: Box, val letter: Letter, val general: General) {
 
     /** A button of the mailbox: where, how it looks (null: the default item), its name. */
-    @JvmRecord
     data class Button(val slot: Int, val item: MailIcon?, val label: String)
 
     /**
      * The mailbox chest. `mailSlots`: where mails show, in order (newest first); `buttons`: prev, next,
      * claim_all, delete_read, close; `background`: a resource pack glyph id, empty for none.
      */
-    @JvmRecord
     data class Box(
         val title: String,
         val rows: Int,
@@ -33,7 +30,6 @@ data class MailSettings(val box: Box, val letter: Letter, val general: General) 
     )
 
     /** The letter (a dialog): which lines show, button names, the default icons of mail without its own. */
-    @JvmRecord
     data class Letter(
         val showSender: Boolean,
         val showDate: Boolean,
@@ -43,11 +39,9 @@ data class MailSettings(val box: Box, val letter: Letter, val general: General) 
         val openedIcon: MailIcon?,
     )
 
-    @JvmRecord
     data class General(val timezone: String, val dateFormat: String)
 
     companion object {
-        @JvmField
         val BUTTONS = arrayOf("prev", "claim_all", "close", "delete_read", "next")
 
         /** Where each button sits in the last row by default (0 = its first slot). */
@@ -60,7 +54,6 @@ data class MailSettings(val box: Box, val letter: Letter, val general: General) 
         )
         private val LABELS = mapOf("claim" to "Claim", "delete" to "Delete", "back" to "Back")
 
-        @JvmStatic
         fun parse(json: String?): MailSettings {
             val root = `object`(json)
             return MailSettings(box(Json.`object`(root, "box")), letter(Json.`object`(root, "letter")), general(Json.`object`(root, "general")))

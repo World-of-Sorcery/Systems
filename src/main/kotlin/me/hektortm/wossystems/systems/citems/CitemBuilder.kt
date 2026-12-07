@@ -24,24 +24,18 @@ object CitemBuilder {
 
     private const val NS = "wos"
 
-    @JvmField
     val KEY_LORE_PAGES = NamespacedKey(NS, "lore_pages")
 
-    @JvmField
     val KEY_LORE_PAGE = NamespacedKey(NS, "lore_page")
 
     /** The display name as typed, on items whose name has placeholders. */
-    @JvmField
     val KEY_NAME_TEMPLATE = NamespacedKey(NS, "name_template")
 
     /** Set on items whose name and lore use the custom font. */
-    @JvmField
     val KEY_CUSTOM_FONT = NamespacedKey(NS, "custom_font")
 
-    @JvmStatic
     fun build(id: String?, rawJson: String): ItemStack = build(id, JsonParser.parseString(rawJson).asJsonObject)
 
-    @JvmStatic
     fun build(id: String?, data: JsonObject): ItemStack {
         val matName = data.stringOr("material", "PAPER")
         var material = Material.matchMaterial(matName)

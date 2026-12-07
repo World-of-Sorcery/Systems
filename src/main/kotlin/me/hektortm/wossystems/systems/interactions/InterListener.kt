@@ -73,7 +73,6 @@ class InterListener(private val hub: DAOHub) : Listener {
     }
 
     companion object {
-        @JvmStatic
         fun buildKey(loc: Location): InteractionKey {
             val world = loc.world.name
             val x = loc.x.toString()

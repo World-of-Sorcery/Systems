@@ -64,13 +64,11 @@ class MailItems(private val hub: DAOHub, private val log: Logger) {
     companion object {
         /** Text as staff type it: `&` and `§` codes and `#RRGGBB`, never italic. */
         @Suppress("DEPRECATION") // translateAlternateColorCodes: the texts are legacy-formatted
-        @JvmStatic
         fun text(s: String?): Component {
             if (s.isNullOrEmpty()) return Component.empty()
             return Utils.parseColorCodes(ChatColor.translateAlternateColorCodes('&', s)).decoration(TextDecoration.ITALIC, false)
         }
 
-        @JvmStatic
         fun material(id: String, amount: Int): ItemStack? {
             val m = Material.matchMaterial(id)
             if (m == null || !m.isItem || m.isAir) return null

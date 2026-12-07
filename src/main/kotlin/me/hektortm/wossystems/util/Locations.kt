@@ -12,7 +12,6 @@ import java.util.logging.Level
  */
 object Locations {
 
-    @JvmStatic
     fun serialize(loc: Location): String =
         loc.world!!.name + "," + loc.x + "," + loc.y + "," + loc.z + "," + loc.yaw + "," + loc.pitch
 
@@ -20,7 +19,6 @@ object Locations {
      * The location the text names, or `null` when the text is missing or malformed, or its
      * world is not loaded (logged as a warning).
      */
-    @JvmStatic
     fun parse(text: String?): Location? {
         try {
             // Java's split semantics: trailing empty parts are dropped

@@ -10,7 +10,6 @@ import kotlin.math.sqrt
 object Placement {
 
     /** The part a Place at value names: `feet`, `head`, else `body` (also for `point`). */
-    @JvmStatic
     fun bodyPart(at: String): String = when {
         at.endsWith("_feet") -> "feet"
         at.endsWith("_head") -> "head"
@@ -18,7 +17,6 @@ object Placement {
     }
 
     /** Where `point` ends up after moving along the flat facing; right is the facing turned clockwise seen from above. */
-    @JvmStatic
     fun offset(point: Vector, facing: Vector, forward: Double, up: Double, right: Double): Vector {
         var fx = facing.x
         var fz = facing.z
@@ -34,7 +32,6 @@ object Placement {
     }
 
     /** The facing a Move node leaves behind; a mode that needs a missing target keeps the facing. */
-    @JvmStatic
     fun facing(mode: String, keep: Vector, casterLook: Vector, point: Vector, caster: Vector, target: Vector?, r: Random): Vector =
         when (mode) {
             "caster_look" -> casterLook.clone()
@@ -48,7 +45,6 @@ object Placement {
         }
 
     /** `pick` distinct indices out of `size`, all of them when `pick` is not smaller. */
-    @JvmStatic
     fun pick(pick: Int, size: Int, r: Random): IntArray {
         val all = MutableList(size) { it }
         all.shuffle(r)
@@ -56,7 +52,6 @@ object Placement {
     }
 
     /** `below` / `above`: whether `value` is on that side of `limit`. */
-    @JvmStatic
     fun compare(compare: String, value: Double, limit: Double): Boolean = if ("above" == compare) value > limit else value < limit
 
     private fun unitOr(v: Vector, fallback: Vector): Vector = if (v.lengthSquared() < 1.0E-12) fallback.clone() else v.normalize()

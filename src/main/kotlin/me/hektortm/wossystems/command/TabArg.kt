@@ -15,11 +15,9 @@ fun interface TabArg {
 
     companion object {
         /** Free text (an amount, a nickname): nothing is suggested. */
-        @JvmField
         val NONE: TabArg = TabArg { listOf() }
 
         /** An online player the sender can see. */
-        @JvmField
         val PLAYER: TabArg = TabArg { sender ->
             val names = ArrayList<String>()
             for (online in Bukkit.getOnlinePlayers()) {
@@ -31,7 +29,6 @@ fun interface TabArg {
         }
 
         /** One of a fixed set of words. */
-        @JvmStatic
         fun of(vararg words: String): TabArg {
             val options = listOf(*words)
             return TabArg { options }
@@ -41,7 +38,6 @@ fun interface TabArg {
          * The id of a piece of content, by the content type's key ("citems", "guis",
          * "interactions", …): whatever is loaded at that moment.
          */
-        @JvmStatic
         fun content(type: String): TabArg = TabArg { TabCompletion.contentIds(type) }
     }
 }

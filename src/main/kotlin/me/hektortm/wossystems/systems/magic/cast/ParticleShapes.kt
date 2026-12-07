@@ -20,11 +20,9 @@ object ParticleShapes {
     private val GOLDEN = Math.PI * (3 - sqrt(5.0))
 
     /** The variables of a particle formula, in the order [point] passes them. */
-    @JvmField
     val VARIABLES: Array<String> = arrayOf("i", "n", "p", "a", "t", "life", "r", "h")
 
     /** What one particle shape draws; formulas only for the shape "formula". */
-    @JvmRecord
     data class Params(
         val shape: String, val points: Int, val radius: Double, val height: Double, val turns: Double, val strands: Int, val sides: Int,
         val x: Maths.Formula?, val y: Maths.Formula?, val z: Maths.Formula?,
@@ -32,7 +30,6 @@ object ParticleShapes {
     ) {
         companion object {
             /** @throws IllegalArgumentException when a formula can't be read (the API checks them, so only a bad hand edit) */
-            @JvmStatic
             fun of(n: SpellNode): Params {
                 val shape = n.str("shape")
                 val formula = "formula" == shape
@@ -45,7 +42,6 @@ object ParticleShapes {
             }
 
             /** A plain shape without animation (the area patterns). */
-            @JvmStatic
             fun plain(shape: String, points: Int, radius: Double, height: Double, turns: Double): Params =
                 Params(shape, points, radius, height, turns, 1, 5, null, null, null, 0.0, "none", false)
         }
@@ -56,7 +52,6 @@ object ParticleShapes {
      * duration: each {x, y, z, p} with p its place along the shape (0 to 1, for colour
      * fades). Spin, grow and trace are applied; a point whose formula fails is left out.
      */
-    @JvmStatic
     fun draw(s: Params, t: Double, life: Double): List<DoubleArray> {
         val n = s.points
         val shown = if (s.trace) ceil(n * maxOf(0.0, minOf(1.0, life))).toInt() else n
@@ -83,7 +78,6 @@ object ParticleShapes {
     private fun along(i: Int, n: Int): Double = if (n > 1) i.toDouble() / (n - 1) else 0.0
 
     /** Point i of n in the local frame, or null when a formula can't be calculated. */
-    @JvmStatic
     fun point(s: Params, i: Int, t: Double, life: Double): DoubleArray? {
         val n = s.points
         val p = along(i, n)
@@ -199,7 +193,6 @@ object ParticleShapes {
      * and z the horizontal look direction; facing the look: y is the look direction and z
      * as close to up as it can be.
      */
-    @JvmStatic
     fun frame(dir: Vector, look: Boolean): Array<Vector> {
         val up = Vector(0, 1, 0)
         val d = if (dir.lengthSquared() < 1e-8) Vector(0, 0, 1) else dir.clone().normalize()
@@ -214,14 +207,12 @@ object ParticleShapes {
     }
 
     /** The look direction flattened onto the ground (north when looking straight up or down). */
-    @JvmStatic
     fun horizontal(dir: Vector): Vector {
         val h = dir.clone().setY(0)
         return if (h.lengthSquared() < 1e-8) Vector(0, 0, 1) else h.normalize()
     }
 
     /** Local point q placed at origin in the frame f. */
-    @JvmStatic
     fun place(origin: Vector, f: Array<Vector>, x: Double, y: Double, z: Double): Vector =
         origin.clone().add(f[0].clone().multiply(x)).add(f[1].clone().multiply(y)).add(f[2].clone().multiply(z))
 
@@ -231,7 +222,6 @@ object ParticleShapes {
      * ring of 12 when the path has just passed a whole block (`step`: the distance
      * since the last call).
      */
-    @JvmStatic
     fun trail(pattern: String, at: Vector, dir: Vector, distance: Double, step: Double, radius: Double, turnsPerBlock: Double): List<Vector> {
         val out = ArrayList<Vector>()
         when (pattern) {

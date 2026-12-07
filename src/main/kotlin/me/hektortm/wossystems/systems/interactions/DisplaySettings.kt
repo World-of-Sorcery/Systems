@@ -9,7 +9,6 @@ import com.google.gson.JsonParser
  * Reading never fails: a missing or unreadable value gets its default.
  * No server types, so it can be unit-tested.
  */
-@JvmRecord
 data class DisplaySettings(
     val kind: Kind,
     val block: String,
@@ -41,31 +40,24 @@ data class DisplaySettings(
 
     enum class Kind { BLOCK, ITEM, CITEM }
 
-    @JvmRecord
     data class Vec3(val x: Double, val y: Double, val z: Double) {
         companion object {
-            @JvmField
             val ZERO = Vec3(0.0, 0.0, 0.0)
 
-            @JvmField
             val ONE = Vec3(1.0, 1.0, 1.0)
         }
     }
 
     /** Light levels 0–15 that replace the world's light on the display. */
-    @JvmRecord
     data class Brightness(val block: Int, val sky: Int)
 
     /** Floating up and down: `height` blocks from lowest to highest point, one cycle per `periodTicks`. */
-    @JvmRecord
     data class Bob(val enabled: Boolean, val height: Double, val periodTicks: Int)
 
     /** Turning around an axis ('x', 'y' or 'z'): one full turn per `periodTicks`. */
-    @JvmRecord
     data class Spin(val enabled: Boolean, val periodTicks: Int, val axis: Char, val reverse: Boolean)
 
     /** The box that runs the interaction: by walking into it, by clicking it, or both. */
-    @JvmRecord
     data class Touch(val walk: Boolean, val click: Boolean, val width: Double, val height: Double) {
         fun enabled(): Boolean = walk || click
     }
@@ -76,7 +68,6 @@ data class DisplaySettings(
         /** The fastest animation: half a second per cycle or turn. */
         const val MIN_PERIOD_TICKS = 10
 
-        @JvmStatic
         fun parse(json: String?): DisplaySettings {
             val o = jsonObject(json)
             val transformation = child(o, "transformation")

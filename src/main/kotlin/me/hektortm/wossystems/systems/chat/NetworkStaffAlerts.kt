@@ -42,14 +42,12 @@ class NetworkStaffAlerts(private val selfId: String, private val mainThread: Exe
         const val CHANNEL = "wos:staff"
 
         /** Sends a warning this server already showed to its staff to the other servers. A no-op without Redis. */
-        @JvmStatic
         fun publish(bus: NetworkBus, message: String) {
             if (!bus.isEnabled) return
             bus.publish(CHANNEL, body(message))
         }
 
         /** The message body: `{message}`. */
-        @JvmStatic
         fun body(message: String): JsonObject {
             val o = JsonObject()
             o.addProperty("message", message)

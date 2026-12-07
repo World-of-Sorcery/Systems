@@ -16,13 +16,10 @@ import java.util.UUID
 class WebActions(private val plugin: WoSSystems, private val hub: DAOHub) {
 
     /** The HTTP status for the portal, a machine-readable code and a message to show. */
-    @JvmRecord
     data class Result(val status: Int, val code: String, val message: String) {
         companion object {
-            @JvmStatic
             fun ok(message: String): Result = Result(200, "ok", message)
 
-            @JvmStatic
             fun notFound(what: String, id: String): Result = Result(404, "not_found", "No $what '$id'")
         }
     }

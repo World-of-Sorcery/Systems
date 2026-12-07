@@ -10,7 +10,6 @@ import com.google.gson.JsonObject
  * tooltip style of a mastered spell, the background glyph ids of the spellbook and the spell
  * picker; "" = the plain fallback.
  */
-@JvmRecord
 data class MagicSettings(
     val startMana: Double,
     val startMaxMana: Double,
@@ -25,14 +24,11 @@ data class MagicSettings(
 ) {
 
     /** The random wand colour's range: hue 0–360, saturation and brightness 0–100 %. */
-    @JvmRecord
     data class ColorRange(val hueMin: Double, val hueMax: Double, val satMin: Double, val satMax: Double, val briMin: Double, val briMax: Double)
 
     companion object {
-        @JvmStatic
         fun defaults(): MagicSettings = parse(JsonObject())
 
-        @JvmStatic
         fun parse(s: JsonObject): MagicSettings {
             val c = if (s.has("wand_color") && s.get("wand_color").isJsonObject) s.getAsJsonObject("wand_color") else JsonObject()
             return MagicSettings(num(s, "start_mana", 100.0), num(s, "start_max_mana", 100.0), num(s, "start_mana_regen", 2.0),

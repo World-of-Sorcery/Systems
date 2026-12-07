@@ -17,7 +17,7 @@ import java.util.Locale
  */
 class Activity(
     id: String?,
-    @get:JvmName("getIsEnabled") val isEnabled: Boolean,
+    val isEnabled: Boolean,
     val name: String?,
     val message: String?,
     val startsAt: LocalDateTime?,
@@ -35,7 +35,6 @@ class Activity(
 
         companion object {
             /** The API's lower-case name ("weekly"); null or empty is [NONE]. */
-            @JvmStatic
             fun of(name: String?): Repeat =
                 if (name.isNullOrEmpty()) NONE else valueOf(name.uppercase(Locale.ROOT))
         }

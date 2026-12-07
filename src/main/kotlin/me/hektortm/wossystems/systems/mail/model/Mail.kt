@@ -11,7 +11,6 @@ import java.util.UUID
  * One mail in a player's mailbox, as wos-api answers it. `senderKind`: server, player or overflow.
  * `claimable`: it has items or claim commands (only then can it be claimed); otherwise it is only read.
  */
-@JvmRecord
 data class Mail(
     val id: Long,
     val senderKind: String,
@@ -34,7 +33,6 @@ data class Mail(
     fun read(): Boolean = readAt != null
 
     companion object {
-        @JvmStatic
         fun fromJson(o: JsonObject): Mail {
             val attachments = Json.array(o, "attachments").filter { it.isJsonObject }.map { MailAttachment.of(it.asJsonObject) }
             return Mail(

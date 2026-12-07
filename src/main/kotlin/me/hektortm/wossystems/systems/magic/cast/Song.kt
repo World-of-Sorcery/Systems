@@ -12,15 +12,12 @@ import kotlin.math.pow
 object Song {
 
     /** One sound of the song: `tick` counted from the song's start. */
-    @JvmRecord
     data class Note(val sound: String, val pitch: Float, val volume: Float, val tick: Int)
 
     /** A note block's pitch: 12 is the sound's own pitch, each step a semitone, 0 and 24 an octave down / up. */
-    @JvmStatic
     fun pitch(note: Int): Float = 2.0.pow((maxOf(0, minOf(24, note)) - 12) / 12.0).toFloat()
 
     /** Every note of `list` with the tick it sounds at, played `loops` times in a row. */
-    @JvmStatic
     fun schedule(list: JsonArray, loops: Int): List<Note> {
         val once = ArrayList<Note>()
         var tick = 0

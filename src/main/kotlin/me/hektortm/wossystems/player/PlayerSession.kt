@@ -20,46 +20,45 @@ import java.util.concurrent.CopyOnWriteArrayList
 class PlayerSession(private val uuid: UUID, private val username: String?) {
 
     /** A cosmetic the player owns. */
-    @JvmRecord
     data class OwnedCosmetic(val id: String?, val type: CosmeticType, val obtainedAt: String?)
 
-    @JvmField val balances: MutableMap<String, Long> = ConcurrentHashMap()
-    @JvmField val stats: MutableMap<String, Long> = ConcurrentHashMap()
-    @JvmField val permanentUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    @JvmField val tempUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val balances: MutableMap<String, Long> = ConcurrentHashMap()
+    val stats: MutableMap<String, Long> = ConcurrentHashMap()
+    val permanentUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val tempUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Owned cosmetics keyed by [cosmeticKey]. */
-    @JvmField val cosmetics: MutableMap<String, OwnedCosmetic> = ConcurrentHashMap()
-    @JvmField val equippedCosmetics: MutableMap<CosmeticType, String> = ConcurrentHashMap()
+    val cosmetics: MutableMap<String, OwnedCosmetic> = ConcurrentHashMap()
+    val equippedCosmetics: MutableMap<CosmeticType, String> = ConcurrentHashMap()
 
     /** Global cooldown id → start. */
-    @JvmField val cooldowns: MutableMap<String, Instant> = ConcurrentHashMap()
+    val cooldowns: MutableMap<String, Instant> = ConcurrentHashMap()
 
     /** [localCooldownKey] → start. */
-    @JvmField val localCooldowns: MutableMap<String, Instant> = ConcurrentHashMap()
+    val localCooldowns: MutableMap<String, Instant> = ConcurrentHashMap()
 
     /** Running timer id → start (saved, dropped once older than the timer's max duration). */
-    @JvmField val timers: MutableMap<String, Instant> = ConcurrentHashMap()
+    val timers: MutableMap<String, Instant> = ConcurrentHashMap()
 
     /** Timer id → the player's best time in ms in this realm. */
-    @JvmField val timerBests: MutableMap<String, Long> = ConcurrentHashMap()
+    val timerBests: MutableMap<String, Long> = ConcurrentHashMap()
 
     /** Timer id → the time in ms of the run that stopped last (`{timers.last:<id>}`); not saved. */
-    @JvmField val lastRuns: MutableMap<String, Long> = ConcurrentHashMap()
+    val lastRuns: MutableMap<String, Long> = ConcurrentHashMap()
 
     /** Quest id → the quest engine's saved state document. */
-    @JvmField val quests: MutableMap<String, JsonObject> = ConcurrentHashMap()
-    @JvmField val completedQuests: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val quests: MutableMap<String, JsonObject> = ConcurrentHashMap()
+    val completedQuests: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Profile showcase: slot index → citem id. */
-    @JvmField val showcase: MutableMap<Int, String> = ConcurrentHashMap()
+    val showcase: MutableMap<Int, String> = ConcurrentHashMap()
 
     /** The session's magic (null: none written yet in this realm) and known spells (magic spec §4); read by MagicPlayers at load. */
-    @JvmField var magic: JsonObject? = null
-    @JvmField val spells: MutableList<String> = CopyOnWriteArrayList()
+    var magic: JsonObject? = null
+    val spells: MutableList<String> = CopyOnWriteArrayList()
 
     /** Level and XP per known spell ({id: {level, xp}}; null from an older API). */
-    @JvmField var spellProgress: JsonObject? = null
+    var spellProgress: JsonObject? = null
 
     @Volatile
     private var nickname: String? = null
@@ -85,14 +84,11 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
     }
 
     companion object {
-        @JvmStatic
         fun cosmeticKey(type: CosmeticType, id: String?): String = type.name + ":" + id
 
-        @JvmStatic
         fun localCooldownKey(cooldownId: String?, interactionKey: String?): String = cooldownId + "\u0000" + interactionKey
 
         /** Builds a session from the API's session document. */
-        @JvmStatic
         fun fromJson(json: JsonObject): PlayerSession {
             val player = Json.`object`(json, "player")
             val s = PlayerSession(UUID.fromString(Json.str(player, "uuid")), Json.str(player, "username"))

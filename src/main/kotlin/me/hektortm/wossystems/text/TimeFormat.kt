@@ -8,7 +8,6 @@ object TimeFormat {
      * (`1:23.45`), `h:mm:ss.cc` from one hour (`1:02:03.40`).
      * Hundredths are cut off, not rounded, so a shown time is never faster than the real one.
      */
-    @JvmStatic
     fun millis(ms: Long): String {
         val t = maxOf(0L, ms)
         val hundredths = (t / 10) % 100
@@ -26,7 +25,6 @@ object TimeFormat {
      * A remaining cooldown in seconds: `Dd HH:MM:SS` from one day, `HH:MM:SS` from one hour,
      * `MM:SS` from one minute, otherwise `SS`.
      */
-    @JvmStatic
     fun cooldown(totalSeconds: Long): String {
         val days = totalSeconds / 86400
         val hours = (totalSeconds % 86400) / 3600

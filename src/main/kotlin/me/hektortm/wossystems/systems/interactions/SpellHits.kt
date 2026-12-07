@@ -20,16 +20,13 @@ object SpellHits {
     const val LEVEL = "hit.level"
 
     /** The local values of a run started by that spell hitting the interaction. */
-    @JvmStatic
     fun values(spellId: String, spellName: String, level: Int): Map<String, String> =
         java.util.Map.of(SPELL, spellId, SPELL_NAME, spellName, LEVEL, level.toString())
 
     /** The spell that hit, if the run's values are a spell hit's. */
-    @JvmStatic
     fun spell(values: Map<String, String>?): String? = values?.get(SPELL)
 
     /** Whether a row with these conditions is a spell row. */
-    @JvmStatic
     fun isSpellRow(conditions: List<Condition>): Boolean {
         for (c in conditions) {
             val name = c.name?.lowercase(java.util.Locale.ROOT) ?: ""
@@ -42,7 +39,6 @@ object SpellHits {
      * Whether the spell that hit (`hit`, null: no spell hit) is the one the condition
      * names: an empty value or `*` means any spell.
      */
-    @JvmStatic
     fun matches(wanted: String?, hit: String?): Boolean {
         if (hit == null) return false
         val w = wanted?.trim { it <= ' ' } ?: ""

@@ -90,7 +90,6 @@ class RegionHandler(private val bossbar: RegionBossBar) : Listener {
         private fun displayName(regions: ApplicableRegionSet, player: Player): String =
             regions.queryValue(WorldGuardPlugin.inst().wrapPlayer(player), WoSSystems.DISPLAY_NAME) ?: ""
 
-        @JvmStatic
         fun getRegionDisplayName(player: Player): String {
             val localPlayer = WorldGuardPlugin.inst().wrapPlayer(player)
             val regionManager = WorldGuard.getInstance().platform.regionContainer.get(localPlayer.world) ?: return "§6Unknown"

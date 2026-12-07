@@ -25,8 +25,7 @@ import java.util.UUID
 class Coinflip(private val ecoManager: EcoManager, private val plugin: WoSSystems, private val lang: LangManager) : CommandExecutor, Listener {
 
     /** Open challenges by challenger. */
-    @JvmField
-    var challengeQueue: MutableMap<UUID, Challenge> = HashMap()
+    val challengeQueue: MutableMap<UUID, Challenge> = HashMap()
 
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<String>): Boolean {
         if (!PermissionUtil.isPlayer(sender)) return true
@@ -174,6 +173,4 @@ class Coinflip(private val ecoManager: EcoManager, private val plugin: WoSSystem
     }
 
     private fun randomInt(max: Int, min: Int): Int = (Math.random() * (max - min + 1)).toInt() + min
-
-    fun getChallengeQueue(): Map<UUID, Challenge> = challengeQueue
 }

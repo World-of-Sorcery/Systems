@@ -121,11 +121,9 @@ class EconomyDAO(s: ApiServices) {
     }
 
     /** A balance change made outside the game: whose, which currency, by how much, and its log id. */
-    @JvmRecord
     data class ExternalChange(val uuid: UUID, val currency: String, val delta: Long, val logId: Long) {
         companion object {
             /** Parses "uuid|currency|delta|logId" (what wos-api sends); null if it isn't that. */
-            @JvmStatic
             fun parse(message: String?): ExternalChange? {
                 val parts = message?.split("|")?.dropLastWhile { it.isEmpty() } ?: listOf()
                 if (parts.size != 4 || parts[1].isBlank()) return null
@@ -197,7 +195,6 @@ class EconomyDAO(s: ApiServices) {
          * (`compute`): the read and the write are one step, so changes made at the same time
          * from two threads are both kept. A missing balance is 0.
          */
-        @JvmStatic
         fun changeBalance(balances: MutableMap<String, Long>, currency: String, newBalance: (Long) -> Long): BalanceChange {
             var previous = 0L
             val current = balances.compute(currency) { _, old ->

@@ -16,7 +16,6 @@ import java.util.Locale
  * @param cooking   stations, experience and cook time (cooking only)
  * @param keepBase  smithing: the result keeps the base item's enchantments and damage
  */
-@JvmRecord
 data class Crecipe(
     val id: String?,
     val type: String,
@@ -31,7 +30,6 @@ data class Crecipe(
 ) {
 
     /** A custom item (`kind` citem) or a vanilla item (`kind` item, `id` a material). */
-    @JvmRecord
     data class Item(val kind: String, val id: String) {
         val isCitem: Boolean
             get() = "citem" == kind
@@ -41,19 +39,16 @@ data class Crecipe(
     }
 
     /** One slot: the items it accepts (none: the slot stays empty). */
-    @JvmRecord
     data class Slot(val items: List<Item>, val keys: Set<String>) {
         val isEmpty: Boolean
             get() = items.isEmpty()
 
         companion object {
-            @JvmStatic
             fun of(items: List<Item>): Slot = Slot(java.util.List.copyOf(items), items.mapTo(LinkedHashSet()) { it.key() })
         }
     }
 
     /** @param ticks the cook time in ticks */
-    @JvmRecord
     data class Cooking(val stations: List<String>, val experience: Float, val ticks: Int)
 
     val isCrafting: Boolean
@@ -65,10 +60,8 @@ data class Crecipe(
         const val COOKING = "cooking"
         const val SMITHING = "smithing"
 
-        @JvmStatic
         fun citemKey(id: String?): String = "citem:$id"
 
-        @JvmStatic
         fun itemKey(material: String): String = "item:" + material.uppercase(Locale.ROOT)
     }
 }
