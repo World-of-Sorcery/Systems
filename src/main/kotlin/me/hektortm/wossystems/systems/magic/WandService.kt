@@ -32,7 +32,7 @@ class WandService internal constructor(private val plugin: WoSSystems, private v
     /** A wand citem item without an owner (handed out by /cgive …): not a valid wand. */
     fun isUnboundWandCitem(item: ItemStack?): Boolean {
         if (item == null || !item.hasItemMeta()) return false
-        val pdc = item.itemMeta.persistentDataContainer
+        val pdc = item.persistentDataContainer
         return pdc.has(Keys.WAND.get(), PersistentDataType.BOOLEAN) && !pdc.has(Keys.WAND_OWNER.get(), PersistentDataType.STRING)
     }
 
@@ -155,9 +155,10 @@ class WandService internal constructor(private val plugin: WoSSystems, private v
     fun holdsWand(p: Player): Boolean = isOwnWand(p.inventory.itemInMainHand, p)
 
     private companion object {
+        /** The owner stamp (read from the item's data without copying the item meta: this runs for every slot every 5 s). */
         fun owner(item: ItemStack?): String? {
             if (item == null || !item.hasItemMeta()) return null
-            return item.itemMeta.persistentDataContainer.get(Keys.WAND_OWNER.get(), PersistentDataType.STRING)
+            return item.persistentDataContainer.get(Keys.WAND_OWNER.get(), PersistentDataType.STRING)
         }
     }
 }

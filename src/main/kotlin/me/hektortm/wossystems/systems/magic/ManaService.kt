@@ -76,9 +76,10 @@ class ManaService internal constructor(private val plugin: Plugin, private val m
             return inv.armorContents.fold(held) { a, armor -> a + MagicAttributes.parse(component(armor), "armor") }
         }
 
+        /** The item's magic component (read from its data without copying the item meta). */
         private fun component(item: ItemStack?): String? {
             if (item == null || !item.hasItemMeta()) return null
-            return item.itemMeta.persistentDataContainer.get(Keys.MAGIC.get(), PersistentDataType.STRING)
+            return item.persistentDataContainer.get(Keys.MAGIC.get(), PersistentDataType.STRING)
         }
     }
 }
