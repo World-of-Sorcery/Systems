@@ -65,7 +65,7 @@ class SpellLocks(private val plugin: WoSSystems, private val hub: DAOHub) {
      */
     fun hit(lock: Lock?, caster: Player, spell: SpellDef, done: MutableSet<String>) {
         if (lock == null || !done.add(lock.key.key)) return
-        val interactions = plugin.interactionManager ?: return
+        val interactions = plugin.interactionManager
         interactions.triggerBySpell(lock.interactionId, caster, lock.key, spell.id, spell.name(), spell.level)
     }
 }

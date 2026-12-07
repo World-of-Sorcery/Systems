@@ -52,7 +52,7 @@ class PayCommand(private val ecoManager: EcoManager, private val lang: LangManag
         }
 
         val source = sender.name + " -> " + target.name
-        when (ecoManager.transfer(sender.uniqueId, target.uniqueId, currency.id!!, amount, "pay", source)) {
+        when (ecoManager.transfer(sender.uniqueId, target.uniqueId, currency.id, amount, "pay", source)) {
             EcoManager.Transfer.DONE -> {}
             EcoManager.Transfer.NO_FUNDS -> {
                 error(sender, "economy", "error.funds")
