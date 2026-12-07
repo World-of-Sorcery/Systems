@@ -52,7 +52,7 @@ class EconomyOperation(
             return
         }
         val currency = Eco.currency(ecoManager, sender, args[1]) ?: return
-        val id = currency.id
+        val id = currency.id!!
 
         when (op) {
             Operations.GIVE -> {

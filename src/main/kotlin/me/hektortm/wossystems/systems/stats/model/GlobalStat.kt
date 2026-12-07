@@ -1,8 +1,6 @@
 package me.hektortm.wossystems.systems.stats.model
 
 import me.hektortm.wossystems.database.BaseEntity
-import me.hektortm.wossystems.database.annotation.Column
-import me.hektortm.wossystems.database.annotation.Table
 
 /**
  * Immutable definition and current value of a server-wide global stat.
@@ -12,12 +10,11 @@ import me.hektortm.wossystems.database.annotation.Table
  * @param max    the maximum allowed value (relevant only when `capped` is `true`)
  * @param capped whether the stat value is capped at `max`
  */
-@Table("global_stats")
 class GlobalStat(
     id: String?,
-    @field:Column(defaultValue = "0") val value: Long,
-    @field:Column(defaultValue = "0") val max: Long,
-    @field:Column(defaultValue = "FALSE") val capped: Boolean,
+    val value: Long,
+    val max: Long,
+    val capped: Boolean,
 ) : BaseEntity(id) {
 
     /** Definition only: the value is 0. */

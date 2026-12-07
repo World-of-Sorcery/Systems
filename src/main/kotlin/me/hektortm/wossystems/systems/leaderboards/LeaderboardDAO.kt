@@ -99,7 +99,7 @@ class LeaderboardDAO(s: ApiServices) {
     /** Reads again every board that ranks this source (after a new best time here). */
     fun refreshSource(sourceType: String, sourceId: String) {
         for (def in store.asMap().values) {
-            if (sourceType == def.sourceType && sourceId == def.sourceId) refresh(def.id)
+            if (sourceType == def.sourceType && sourceId == def.sourceId) refresh(def.id!!)
         }
     }
 

@@ -1,7 +1,5 @@
 package me.hektortm.wossystems.systems.commands.model
 
-import me.hektortm.wossystems.database.annotation.Column
-import me.hektortm.wossystems.database.annotation.Table
 
 /**
  * Immutable definition of a command registered at runtime.
@@ -15,9 +13,8 @@ import me.hektortm.wossystems.database.annotation.Table
  * @param permission  the optional permission node required to use the command;
  *                    may be `null` for public commands
  */
-@Table("commands")
 class BasicCommand(
-    @field:Column(name = "command", primaryKey = true, notNull = true) val command: String?,
-    @field:Column(notNull = true) val interaction: String?,
-    @field:Column val permission: String?,
+    val command: String?,
+    val interaction: String?,
+    val permission: String?,
 )

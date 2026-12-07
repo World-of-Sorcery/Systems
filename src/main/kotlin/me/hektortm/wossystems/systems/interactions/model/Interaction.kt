@@ -1,7 +1,6 @@
 package me.hektortm.wossystems.systems.interactions.model
 
 import me.hektortm.wossystems.database.BaseEntity
-import me.hektortm.wossystems.database.annotation.Table
 import org.bukkit.Location
 
 /**
@@ -9,7 +8,6 @@ import org.bukkit.Location
  * Actions, holograms, displays, particles, bound blocks and NPCs are loaded
  * from their own child tables via joins.
  */
-@Table("interactions")
 class Interaction(
     interactionId: String?,
     // These are loaded via child-table joins, not stored in the interactions row.

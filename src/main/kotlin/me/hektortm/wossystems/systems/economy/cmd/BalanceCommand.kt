@@ -59,7 +59,7 @@ class BalanceCommand(private val ecoManager: EcoManager, core: WoSCore) : Comman
     private fun lines(uuid: UUID): List<String> {
         val lines = ArrayList<String>()
         for (currency in ecoManager.getCurrencies().values) {
-            val balance = ecoManager.getCurrencyBalance(uuid, currency.id)
+            val balance = ecoManager.getCurrencyBalance(uuid, currency.id!!)
             if (currency.isHiddenIfZero && balance == 0L) continue
             val icon = Eco.icon(currency)
             lines.add(currency.color + (if (icon.isEmpty()) "" else "$icon ") + currency.name + ": §7" + Amounts.format(balance))

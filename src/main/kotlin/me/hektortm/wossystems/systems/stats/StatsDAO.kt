@@ -51,7 +51,7 @@ class StatsDAO(s: ApiServices) {
         )
             // The API's value (this server's realm) is the truth: every (re)load takes it over.
             // Between loads each give / take stores the value its delta answer returns.
-            .onChange { store -> store.all().forEach { g -> globalValues[g.id] = g.value } },
+            .onChange { store -> store.all().forEach { g -> globalValues[g.id!!] = g.value } },
     )
 
     // ─── Player stats ───────────────────────────────────────────────────────────

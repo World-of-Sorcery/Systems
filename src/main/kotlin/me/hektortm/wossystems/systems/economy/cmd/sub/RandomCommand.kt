@@ -49,7 +49,7 @@ class RandomCommand(private val ecoManager: EcoManager, private val lang: LangMa
         }
         if (amount == 0L) return // rolled nothing: nothing to give or announce
 
-        val given = ecoManager.modifyCurrency(target.uniqueId, currency.id, amount, Operations.GIVE, "command", sender.name)
+        val given = ecoManager.modifyCurrency(target.uniqueId, currency.id!!, amount, Operations.GIVE, "command", sender.name)
         if (given <= 0) {
             error(sender, "economy", "error.limit")
             return

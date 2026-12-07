@@ -83,10 +83,10 @@ class LeaderboardCommand(boards: LeaderboardDAO, actions: LeaderboardActions) : 
                 Utils.error(sender, LANG, "error.unknown", "%id%", args[0])
                 return
             }
-            val locked = boards.board(def.id).locked
+            val locked = boards.board(def.id!!).locked
             Utils.info(sender, LANG, if (locked) "show.locked" else "show.live", "%id%", def.id)
             // Java's split: trailing empty lines are dropped
-            for (line in LeaderboardLines.lines(def, boards.board(def.id)).split("\n").dropLastWhile { it.isEmpty() }) {
+            for (line in LeaderboardLines.lines(def, boards.board(def.id!!)).split("\n").dropLastWhile { it.isEmpty() }) {
                 sender.sendMessage(ColorText.component(line))
             }
         }

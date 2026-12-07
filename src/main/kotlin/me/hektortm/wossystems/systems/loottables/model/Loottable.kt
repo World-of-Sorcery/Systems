@@ -1,19 +1,16 @@
 package me.hektortm.wossystems.systems.loottables.model
 
 import me.hektortm.wossystems.database.BaseEntity
-import me.hektortm.wossystems.database.annotation.Column
-import me.hektortm.wossystems.database.annotation.Table
 import java.util.concurrent.ThreadLocalRandom
 
 /**
  * A loot table: how many items one roll gives, its display name and its weighted items.
  * An item with a weight of 0 or less is never drawn.
  */
-@Table("loottables")
 class Loottable(
     id: String?,
-    @field:Column(notNull = true, defaultValue = "1") val amount: Int,
-    @field:Column val name: String?,
+    val amount: Int,
+    val name: String?,
     /** Child-table relationship — not stored in the loottables row itself. */
     val items: List<LoottableItem>,
 ) : BaseEntity(id) {

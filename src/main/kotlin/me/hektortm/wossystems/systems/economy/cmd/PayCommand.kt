@@ -40,7 +40,7 @@ class PayCommand(private val ecoManager: EcoManager, private val lang: LangManag
             return true
         }
 
-        val balance = ecoManager.getCurrencyBalance(sender.uniqueId, currency.id)
+        val balance = ecoManager.getCurrencyBalance(sender.uniqueId, currency.id!!)
         val typed = Eco.positiveAmount(sender, args[2], balance) // "all" pays everything
         if (typed.isEmpty) return true
         val amount = typed.asLong
@@ -52,7 +52,7 @@ class PayCommand(private val ecoManager: EcoManager, private val lang: LangManag
         }
 
         val source = sender.name + " -> " + target.name
-        when (ecoManager.transfer(sender.uniqueId, target.uniqueId, currency.id, amount, "pay", source)) {
+        when (ecoManager.transfer(sender.uniqueId, target.uniqueId, currency.id!!, amount, "pay", source)) {
             EcoManager.Transfer.DONE -> {}
             EcoManager.Transfer.NO_FUNDS -> {
                 error(sender, "economy", "error.funds")

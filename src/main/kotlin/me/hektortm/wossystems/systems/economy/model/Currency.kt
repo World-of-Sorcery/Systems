@@ -1,8 +1,6 @@
 package me.hektortm.wossystems.systems.economy.model
 
 import me.hektortm.wossystems.database.BaseEntity
-import me.hektortm.wossystems.database.annotation.Column
-import me.hektortm.wossystems.database.annotation.Table
 
 /**
  * Immutable definition of an in-game currency managed by the economy system.
@@ -16,13 +14,12 @@ import me.hektortm.wossystems.database.annotation.Table
  * @param isPayable    whether players may /pay it to each other
  * @param maxBalance   the highest balance a player can have; 0 (or less) = no limit
  */
-@Table("currencies")
 class Currency(
     id: String?,
-    @field:Column(notNull = true) val name: String?,
-    @field:Column val icon: String?,
+    val name: String?,
+    val icon: String?,
     color: String?,
-    @field:Column(name = "hidden_if_zero", defaultValue = "FALSE") val isHiddenIfZero: Boolean,
+    val isHiddenIfZero: Boolean,
     val isPayable: Boolean,
     maxBalance: Long,
 ) : BaseEntity(id) {
@@ -31,7 +28,6 @@ class Currency(
         this(id, name, icon, color, hiddenIfZero, true, 0)
 
     /** The colour, ready to put in front of text ("" when the currency has none). */
-    @field:Column
     val color: String = colorCode(color)
 
     /** The highest balance a player can have; 0 = no limit. */
