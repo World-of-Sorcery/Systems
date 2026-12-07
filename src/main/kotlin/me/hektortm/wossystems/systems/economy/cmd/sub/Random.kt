@@ -16,7 +16,7 @@ import org.bukkit.entity.Player
 import java.util.concurrent.ThreadLocalRandom
 
 /** /economy random <player> <currency> <min> <max>: gives a random amount in that range (both ends included). */
-class RandomCommand(private val ecoManager: EcoManager, private val lang: LangManager, private val log: LogManager) : SubCommand() {
+class Random(private val ecoManager: EcoManager, private val lang: LangManager, private val log: LogManager) : SubCommand() {
 
     override val name: String
         get() = "random"

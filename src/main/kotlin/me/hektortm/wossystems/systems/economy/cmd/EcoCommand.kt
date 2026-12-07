@@ -8,9 +8,9 @@ import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.economy.EcoManager
-import me.hektortm.wossystems.systems.economy.cmd.sub.CurrenciesCommand
+import me.hektortm.wossystems.systems.economy.cmd.sub.Currencies
 import me.hektortm.wossystems.systems.economy.cmd.sub.EconomyOperation
-import me.hektortm.wossystems.systems.economy.cmd.sub.RandomCommand
+import me.hektortm.wossystems.systems.economy.cmd.sub.Random
 import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -25,12 +25,12 @@ class EcoCommand(manager: EcoManager, lang: LangManager, log: LogManager) : Comm
     private val help: SubCommand
 
     init {
-        subCommands["currencies"] = CurrenciesCommand(manager)
+        subCommands["currencies"] = Currencies(manager)
         for (op in listOf(Operations.GIVE, Operations.TAKE, Operations.SET, Operations.RESET)) {
             val sub = EconomyOperation(manager, lang, log, op)
             subCommands[sub.name] = sub
         }
-        subCommands["random"] = RandomCommand(manager, lang, log)
+        subCommands["random"] = Random(manager, lang, log)
         // The help also lists the economy's own commands.
         help = HelpSubCommand(
             subCommands.values, "economy",

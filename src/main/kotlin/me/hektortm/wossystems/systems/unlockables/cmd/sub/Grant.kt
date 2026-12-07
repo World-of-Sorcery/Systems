@@ -15,7 +15,7 @@ import org.bukkit.entity.Player
  * operation, its permission and texts. Giving refuses a player who already holds the
  * unlockable, taking one who does not (temp or permanent, by its definition).
  */
-class GrantCommand(private val hub: DAOHub, private val give: Boolean) : SubCommand() {
+class Grant(private val hub: DAOHub, private val give: Boolean) : SubCommand() {
 
     override val name: String
         get() = if (give) "give" else "take"

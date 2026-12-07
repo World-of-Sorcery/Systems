@@ -9,7 +9,7 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
 /** `/stats view <player> <id>`: a player's value of one stat. */
-class ViewCommand(private val manager: StatsManager) : SubCommand() {
+class View(private val manager: StatsManager) : SubCommand() {
 
     override val name: String
         get() = "view"

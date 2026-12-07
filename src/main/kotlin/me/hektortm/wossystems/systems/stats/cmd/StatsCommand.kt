@@ -7,7 +7,7 @@ import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.stats.StatsManager
 import me.hektortm.wossystems.systems.stats.cmd.sub.StatOperation
-import me.hektortm.wossystems.systems.stats.cmd.sub.ViewCommand
+import me.hektortm.wossystems.systems.stats.cmd.sub.View
 import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -25,7 +25,7 @@ class StatsCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
             val sub = StatOperation(manager, op, global = false)
             subCommands[sub.name] = sub
         }
-        subCommands["view"] = ViewCommand(manager)
+        subCommands["view"] = View(manager)
         subCommands["help"] = StatsHelp { statsHelp(it) }
     }
 

@@ -8,7 +8,7 @@ import me.hektortm.wossystems.systems.economy.EcoManager
 import org.bukkit.command.CommandSender
 
 /** `/economy currencies`: every currency with the id the commands take, in its colour. */
-class CurrenciesCommand(private val ecoManager: EcoManager) : SubCommand() {
+class Currencies(private val ecoManager: EcoManager) : SubCommand() {
 
     override val name: String
         get() = "currencies"

@@ -6,7 +6,7 @@ import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.systems.stats.StatsManager
-import me.hektortm.wossystems.systems.stats.cmd.sub.GlobalViewCommand
+import me.hektortm.wossystems.systems.stats.cmd.sub.GlobalView
 import me.hektortm.wossystems.systems.stats.cmd.sub.StatOperation
 import me.hektortm.wossystems.util.Operations
 import org.bukkit.command.Command
@@ -25,7 +25,7 @@ class GlobalStatCommand(manager: StatsManager) : CommandExecutor, TabCompleter {
             val sub = StatOperation(manager, op, global = true)
             subCommands[sub.name] = sub
         }
-        subCommands["view"] = GlobalViewCommand(manager)
+        subCommands["view"] = GlobalView(manager)
         subCommands["help"] = HelpSubCommand(subCommands.values, "global_stats")
     }
 

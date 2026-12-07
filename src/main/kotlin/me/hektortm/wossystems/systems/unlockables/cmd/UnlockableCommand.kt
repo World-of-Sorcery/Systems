@@ -5,7 +5,7 @@ import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.PermissionUtil
-import me.hektortm.wossystems.systems.unlockables.cmd.sub.GrantCommand
+import me.hektortm.wossystems.systems.unlockables.cmd.sub.Grant
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -17,8 +17,8 @@ class UnlockableCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
     private val subCommands: MutableMap<String, SubCommand> = LinkedHashMap()
 
     init {
-        register(GrantCommand(hub, give = true))
-        register(GrantCommand(hub, give = false))
+        register(Grant(hub, give = true))
+        register(Grant(hub, give = false))
         register(HelpSubCommand(subCommands.values, "unlockables"))
     }
 

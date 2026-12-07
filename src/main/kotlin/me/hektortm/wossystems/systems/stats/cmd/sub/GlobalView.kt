@@ -8,7 +8,7 @@ import me.hektortm.wossystems.systems.stats.StatsManager
 import org.bukkit.command.CommandSender
 
 /** `/globalstats view <id>`: the realm's value of one global stat. */
-class GlobalViewCommand(private val manager: StatsManager) : SubCommand() {
+class GlobalView(private val manager: StatsManager) : SubCommand() {
 
     override val name: String
         get() = "view"
