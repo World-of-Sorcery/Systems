@@ -137,17 +137,17 @@ class PlaceholderResolver(private val hub: DAOHub) {
     /** The magic placeholders (spec §4, §9): mana, max, regen per second, the selected spell's name, the wand colour. */
     private fun magic(name: String, player: Player): String? {
         val m = plugin.magic!!
-        val d = m.players().data(player) ?: return ""
+        val d = m.players.data(player) ?: return ""
         return when (name) {
-            "mana" -> MagicRules.manaText(d.mana())
-            "mana_max" -> MagicRules.manaText(d.max())
-            "mana_regen" -> BigDecimal.valueOf(d.regen()).stripTrailingZeros().toPlainString()
+            "mana" -> MagicRules.manaText(d.mana)
+            "mana_max" -> MagicRules.manaText(d.max)
+            "mana_regen" -> BigDecimal.valueOf(d.regen).stripTrailingZeros().toPlainString()
             "spell_selected" -> {
-                val selected = d.selected()
-                val spell = if (selected == null) null else m.stores().spell(selected)
+                val selected = d.selected
+                val spell = if (selected == null) null else m.stores.spell(selected)
                 spell?.name() ?: ""
             }
-            else -> d.wand()?.color() ?: ""
+            else -> d.wand?.color ?: ""
         }
     }
 
@@ -158,11 +158,11 @@ class PlaceholderResolver(private val hub: DAOHub) {
      */
     private fun spell(key: String, id: String, player: Player): String? {
         val m = plugin.magic!!
-        val d = m.players().data(player)
+        val d = m.players.data(player)
         return when (key) {
             "level" -> (if (d == null || !d.knows(id)) 0 else d.level(id)).toString()
-            "xp" -> if (d == null || !d.knows(id)) "0" else BigDecimal.valueOf(d.progress(id).xp()).stripTrailingZeros().toPlainString()
-            "name" -> m.stores().spell(id)?.name() ?: ""
+            "xp" -> if (d == null || !d.knows(id)) "0" else BigDecimal.valueOf(d.progress(id).xp).stripTrailingZeros().toPlainString()
+            "name" -> m.stores.spell(id)?.name() ?: ""
             "cooldown" -> (if (d == null) 0 else (d.cooldownLeft(id, System.currentTimeMillis()) + 999) / 1000).toString()
             else -> null
         }

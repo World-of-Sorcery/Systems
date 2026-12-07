@@ -18,7 +18,7 @@ class MagicConditionsTest {
 
     private fun withData(data: MagicData?): MagicConditions {
         val magic = mock(MagicSystem::class.java, RETURNS_DEEP_STUBS)
-        `when`(magic.players().data(player)).thenReturn(data)
+        `when`(magic.players.data(player)).thenReturn(data)
         return MagicConditions { magic }
     }
 
@@ -57,9 +57,9 @@ class MagicConditionsTest {
     @Test
     fun selectedCooldownManaAndWandComeFromTheData() {
         val data = mock(MagicData::class.java)
-        `when`(data.selected()).thenReturn("fire")
+        `when`(data.selected).thenReturn("fire")
         `when`(data.cooldownLeft(anyString(), anyLong())).thenReturn(1500L)
-        `when`(data.mana()).thenReturn(42.5)
+        `when`(data.mana).thenReturn(42.5)
         val c = withData(data)
         assertThat(c.selected(player)).isEqualTo("fire")
         assertThat(c.cooldownMs(player, "fire")).isEqualTo(1500L)

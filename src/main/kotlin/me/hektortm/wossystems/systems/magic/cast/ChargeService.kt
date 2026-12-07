@@ -78,7 +78,7 @@ class ChargeService internal constructor(
                 it.remove()
                 continue
             }
-            val view = Charge.View(p.isOnline, magic.wands().holdsWand(p), p.inventory.heldItemSlot,
+            val view = Charge.View(p.isOnline, magic.wands.holdsWand(p), p.inventory.heldItemSlot,
                 p.world.name, MagicFlags.castAllowed(p))
             when (a.charge.tick(now, view)) {
                 Charge.Step.WAIT -> draw(p, a, now)
@@ -103,7 +103,7 @@ class ChargeService internal constructor(
         if (d.chargeSoundLoop() && a.ticks % 20 == 0) SpellFx.sound(p.location, d.chargeSound(), 1f, 1f)
         if (a.ticks % 2 != 0) return
         if (d.chargeParticle().isNotBlank()) {
-            val data = magic.players().data(p)
+            val data = magic.players.data(p)
             val color = if ("wand" == d.chargeColor() || d.chargeColor().isBlank()) {
                 if (data == null) "#FFFFFF" else CastService.wandColor(data)
             } else {

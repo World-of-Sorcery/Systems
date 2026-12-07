@@ -102,7 +102,7 @@ internal class SpellFlow(private val cast: SpellRun) {
                 .any { it == t.type.key.toString() || it == t.type.key.key }
             "target_health" -> t != null && Placement.compare(n.str("compare"), healthPct(t), n.num("percent"))
             "caster_health" -> Placement.compare(n.str("compare"), healthPct(caster), n.num("percent"))
-            "caster_mana" -> Placement.compare(n.str("compare"), cast.services.magic(caster)?.mana() ?: 0.0, n.num("mana"))
+            "caster_mana" -> Placement.compare(n.str("compare"), cast.services.magic(caster)?.mana ?: 0.0, n.num("mana"))
             "caster_sneaking" -> caster.isSneaking
             "caster_on_ground" -> onGround(caster)
             "target_burning" -> t != null && t.fireTicks > 0

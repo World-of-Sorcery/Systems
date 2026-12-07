@@ -118,7 +118,6 @@ class SpellTierTest {
             """
 
         /** A spell "ember" on this test's catalogue; also used by the magic root's level tests. */
-        @JvmStatic
         fun spell(settings: String, graph: String): SpellDef {
             val c = SpellCatalog.parse(JsonParser.parseString(CATALOG).asJsonObject)
             val v = JsonParser.parseString(

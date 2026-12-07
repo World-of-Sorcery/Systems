@@ -56,7 +56,7 @@ class CastService(
     fun clicks(): ClickRouter = clicks
 
     fun cast(p: Player, spellId: String, mode: Mode): Result {
-        val d = magic.stores().spell(spellId) ?: return Result.UNKNOWN
+        val d = magic.stores.spell(spellId) ?: return Result.UNKNOWN
         return cast(p, d, mode)
     }
 
@@ -69,16 +69,16 @@ class CastService(
     fun cast(p: Player, spell: SpellDef, mode: Mode, testLevel: Int): Result {
         if (!magic.enabledHere()) return Result.DISABLED
         if (mode != Mode.TEST && !MagicFlags.castAllowed(p)) return Result.FORBIDDEN_HERE
-        val data = magic.players().data(p) ?: return Result.NO_DATA
+        val data = magic.players.data(p) ?: return Result.NO_DATA
         if (mode == Mode.PLAYER) {
-            if (!magic.wands().holdsWand(p)) return Result.NO_WAND
+            if (!magic.wands.holdsWand(p)) return Result.NO_WAND
             if (!data.knows(spell.id)) return Result.NOT_KNOWN
         }
         if (charges.isCharging(p)) return Result.BUSY
         val d = spell.at(if (mode == Mode.TEST && testLevel > 0) testLevel else data.level(spell.id))
         if (costs(mode)) {
             if (data.cooldownLeft(d.id, System.currentTimeMillis()) > 0) return Result.COOLDOWN
-            if (data.mana() < d.manaCost()) return Result.MANA
+            if (data.mana < d.manaCost()) return Result.MANA
             if (!conditionsPass(p, d)) return Result.CONDITIONS
         }
         if (mode != Mode.FREE && d.chargeTime() > 0) {
@@ -92,13 +92,13 @@ class CastService(
     fun fire(p: Player, d: SpellDef, mode: Mode): Result {
         if (!magic.enabledHere()) return Result.DISABLED
         if (mode != Mode.TEST && !MagicFlags.castAllowed(p)) return Result.FORBIDDEN_HERE
-        val data = magic.players().data(p) ?: return Result.NO_DATA
+        val data = magic.players.data(p) ?: return Result.NO_DATA
         if (costs(mode)) {
-            if (data.mana() < d.manaCost()) return Result.MANA
+            if (data.mana < d.manaCost()) return Result.MANA
             if (!conditionsPass(p, d)) return Result.CONDITIONS
             val now = System.currentTimeMillis()
-            data.setMana(data.mana() - d.manaCost())
-            data.startCooldown(d.id, now + MagicRules.cooldownMillis(d.cooldown(), data.attributes().cooldownPct()))
+            data.mana -= d.manaCost()
+            data.startCooldown(d.id, now + MagicRules.cooldownMillis(d.cooldown(), data.attributes.cooldownPct))
         }
         val eye = p.eyeLocation
         val dir = eye.direction.normalize()
@@ -121,12 +121,12 @@ class CastService(
             }
         }
         val spells: (String) -> SpellDef? = { id ->
-            val s = magic.stores().spell(id)
-            val now = magic.players().data(p)
+            val s = magic.stores.spell(id)
+            val now = magic.players.data(p)
             s?.at(if (now == null) 1 else now.level(id)) // level 1 when not known
         }
-        val services = SpellRun.Services(clicks, litter, barriers, states, visuals, locks, spells) { magic.players().data(it) }
-        SpellRun(plugin, p, d, wandColor, data.attributes().damagePct(), pvp(), deaths, xp, falls, services)
+        val services = SpellRun.Services(clicks, litter, barriers, states, visuals, locks, spells) { magic.players.data(it) }
+        SpellRun(plugin, p, d, wandColor, data.attributes.damagePct, pvp(), deaths, xp, falls, services)
             .run(d.roots, SpellRun.Ctx.of(tip, dir, null, p, 0.0))
         if (gainsXp) levels.giveXp(p, base, d.xpCast())
         return Result.CAST
@@ -144,7 +144,7 @@ class CastService(
     @Suppress("DEPRECATION") // translateAlternateColorCodes: a spell's fail message is legacy-formatted
     fun explain(p: Player, spell: SpellDef, r: Result) {
         var left = 0L
-        val data = magic.players().data(p)
+        val data = magic.players.data(p)
         val d = if (data == null) spell else spell.at(data.level(spell.id))
         if (data != null) left = data.cooldownLeft(d.id, System.currentTimeMillis())
         when (r) {
@@ -172,6 +172,6 @@ class CastService(
         private fun pvp(): PvpCheck = Bukkit.getServicesManager().load(PvpCheck::class.java) ?: PvpCheck { _, _ -> false }
 
         @JvmStatic
-        fun wandColor(data: MagicData): String = data.wand()?.color() ?: "#FFFFFF"
+        fun wandColor(data: MagicData): String = data.wand?.color ?: "#FFFFFF"
     }
 }

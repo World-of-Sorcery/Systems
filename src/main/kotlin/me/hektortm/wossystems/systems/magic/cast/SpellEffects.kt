@@ -185,13 +185,13 @@ internal class SpellEffects(private val cast: SpellRun) {
         val d = services.magic(t) ?: return
         val amount = n.num("amount")
         if ("give" == n.str("mode")) {
-            d.setMana(d.mana() + amount)
+            d.mana += amount
             return
         }
-        val taken = EffectRules.manaTaken(d.mana(), amount)
-        d.setMana(d.mana() - taken)
+        val taken = EffectRules.manaTaken(d.mana, amount)
+        d.mana -= taken
         val mine = if ("drain" == n.str("mode")) services.magic(caster) else null
-        mine?.setMana(mine.mana() + taken)
+        if (mine != null) mine.mana += taken
     }
 
     /**
