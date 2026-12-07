@@ -1,7 +1,6 @@
 package me.hektortm.wossystems.systems.guis
 
 import me.hektortm.wosCore.LangManager
-import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import me.hektortm.wossystems.systems.economy.EcoManager
 import me.hektortm.wossystems.systems.economy.cmd.Coinflip
@@ -20,7 +19,7 @@ import org.mockito.Mockito.`when`
 class InventoryClickListenerTest {
     private val lang = mock(LangManager::class.java)
     private val listener = InventoryClickListener(mock(EcoManager::class.java), mock(Coinflip::class.java), lang, mapOf(),
-        mock(NicknameManager::class.java), mock(DAOHub::class.java))
+        mock(NicknameManager::class.java))
 
     private fun click(title: String): InventoryClickEvent {
         `when`(lang.getMessage("economy", "coinflip.gui.title")).thenReturn("Coinflip")

@@ -2,7 +2,6 @@ package me.hektortm.wossystems.systems.guis
 
 import me.hektortm.wosCore.LangManager
 import me.hektortm.wosCore.Utils
-import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.chat.NicknameManager
 import me.hektortm.wossystems.systems.economy.EcoManager
 import me.hektortm.wossystems.systems.economy.cmd.Coinflip
@@ -27,7 +26,6 @@ class InventoryClickListener(
     private val lang: LangManager,
     private val nickRequests: Map<UUID, String>,
     private val nickManager: NicknameManager,
-    @Suppress("UNUSED_PARAMETER") hub: DAOHub, // as WoSSystems passes it
 ) : Listener {
 
     @EventHandler

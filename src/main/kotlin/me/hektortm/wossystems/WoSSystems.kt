@@ -485,7 +485,7 @@ class WoSSystems : JavaPlugin() {
         cmdReg("globalstats", GlobalStatCommand(statsManager))
         cmdReg("unlockable", UnlockableCommand(hub))
         cmdReg("economy", EcoCommand(ecoManager, lang, logManager))
-        cmdReg("balance", BalanceCommand(ecoManager, core))
+        cmdReg("balance", BalanceCommand(ecoManager))
         cmdReg("pay", PayCommand(ecoManager, lang))
         cmdReg("baltop", BaltopCommand(ecoManager, lang, core.api))
         cmdReg("coinflip", coinflipCommand)
@@ -528,9 +528,9 @@ class WoSSystems : JavaPlugin() {
         eventReg(CitemListener(hub))
         eventReg(WearListener())
         eventReg(StashListener())
-        eventReg(QuitListener(core, unlockableManager, hub, coinflipCommand, this))
+        eventReg(QuitListener(hub, coinflipCommand, this))
         eventReg(FishingListener(hub))
-        eventReg(JoinListener(this, hub))
+        eventReg(JoinListener(this))
         eventReg(ChatListener(chatManager, unlockableManager, core.network()))
         // Chat lines typed on other servers (nothing arrives without Redis). Chat has no channels yet: everyone reads "global".
         val selfId = WoSCore.identity().id()
@@ -556,7 +556,7 @@ class WoSSystems : JavaPlugin() {
         eventReg(CrecipeListener(crecipeManager!!))
         eventReg(debugMode)
         eventReg(debugLabels)
-        eventReg(InventoryClickListener(ecoManager, coinflipCommand, lang, nickManager.getNickRequests(), nickManager, hub))
+        eventReg(InventoryClickListener(ecoManager, coinflipCommand, lang, nickManager.getNickRequests(), nickManager))
     }
 
     /** Writes a log entry with the JUL [Logger] of the given name. */

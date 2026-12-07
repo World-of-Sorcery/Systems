@@ -2,7 +2,6 @@ package me.hektortm.wossystems.systems.economy.cmd
 
 import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.Utils.error
-import me.hektortm.wosCore.WoSCore
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.command.TabArg
 import me.hektortm.wossystems.command.TabCompletion
@@ -24,8 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin
  * online or not. An offline player is looked up through wos-api, off the main
  * thread.
  */
-@Suppress("UNUSED_PARAMETER") // core: part of the constructor WoSSystems calls
-class BalanceCommand(private val ecoManager: EcoManager, core: WoSCore) : CommandExecutor, TabCompleter {
+class BalanceCommand(private val ecoManager: EcoManager) : CommandExecutor, TabCompleter {
 
     override fun onCommand(sender: CommandSender, command: Command, s: String, args: Array<String>): Boolean {
         if (!PermissionUtil.hasAnyPermission(sender, Permissions.BALANCE_SELF, Permissions.BALANCE_OTHERS)) return true

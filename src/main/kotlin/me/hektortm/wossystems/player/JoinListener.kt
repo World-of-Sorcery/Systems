@@ -1,13 +1,12 @@
 package me.hektortm.wossystems.player
 
 import me.hektortm.wossystems.WoSSystems
-import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.network.NetworkJoinLeave
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 
-class JoinListener(private val plugin: WoSSystems, @Suppress("unused") private val hub: DAOHub) : Listener {
+class JoinListener(private val plugin: WoSSystems) : Listener {
 
     @Suppress("DEPRECATION") // setJoinMessage with a legacy text, as before
     @EventHandler
