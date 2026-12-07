@@ -14,7 +14,6 @@ import org.bukkit.ChatColor
 import org.bukkit.Sound
 import org.bukkit.entity.Player
 import java.util.Locale
-import java.util.function.Function
 
 /**
  * Casting (magic spec §3.2, §3.4, §3.5, §4, §5.1): the checks, the costs, then a [SpellRun].
@@ -121,12 +120,12 @@ class CastService(
                 levels.giveXp(p, base, d.xpKill())
             }
         }
-        val spells = Function<String, SpellDef?> { id ->
+        val spells: (String) -> SpellDef? = { id ->
             val s = magic.stores().spell(id)
             val now = magic.players().data(p)
             s?.at(if (now == null) 1 else now.level(id)) // level 1 when not known
         }
-        val services = SpellRun.Services(clicks, litter, barriers, states, visuals, locks, spells, Function { magic.players().data(it) })
+        val services = SpellRun.Services(clicks, litter, barriers, states, visuals, locks, spells) { magic.players().data(it) }
         SpellRun(plugin, p, d, wandColor, data.attributes().damagePct(), pvp(), deaths, xp, falls, services)
             .run(d.roots, SpellRun.Ctx.of(tip, dir, null, p, 0.0))
         if (gainsXp) levels.giveXp(p, base, d.xpCast())
