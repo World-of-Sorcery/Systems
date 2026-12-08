@@ -51,8 +51,8 @@ claim:
 
 delete:
   confirm: "Delete this mail? Its items and rewards are lost."
-  yes: "§cDelete"
-  no: "Keep it"
+  button: "§cDelete"
+  keep: "Keep it"
   done: "Mail deleted."
   read-done: "Deleted %count% read mail."
 

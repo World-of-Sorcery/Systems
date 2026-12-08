@@ -14,8 +14,8 @@ refused: "You can't do that right now."
 # Buttons a screen gets when it has none of its own.
 button:
   ok: "OK"
-  yes: "§aYes"
-  no: "§cNo"
+  accept: "§aYes"
+  decline: "§cNo"
 
 help:
   header: "Custom Screen Commands:"

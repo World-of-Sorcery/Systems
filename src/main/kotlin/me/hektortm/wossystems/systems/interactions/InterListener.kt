@@ -6,6 +6,7 @@ import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import net.citizensnpcs.api.event.NPCRightClickEvent
 import org.bukkit.Location
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
@@ -17,8 +18,13 @@ class InterListener(private val hub: DAOHub) : Listener {
     private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val interactionManager: InteractionManager = plugin.interactionManager
 
+    /**
+     * Runs at LOW, before WorldGuard (NORMAL): a region that denies using chests, barrels or
+     * cauldrons would otherwise cancel the click first, and a bound block's interaction would
+     * never run (bug #39). Cancelling here keeps the block itself from opening.
+     */
     @Suppress("DEPRECATION") // isCancelled on the interact event, as before
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOW)
     fun onPlayerInteract(e: PlayerInteractEvent) {
         val p = e.player
 

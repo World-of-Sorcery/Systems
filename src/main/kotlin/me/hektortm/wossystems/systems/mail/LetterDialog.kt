@@ -66,7 +66,7 @@ class LetterDialog(
         Dialog.create { factory ->
             factory.empty()
                 .base(DialogBase.builder(MailItems.text(lang.apply("delete.confirm"))).canCloseWithEscape(true).build())
-                .type(DialogType.confirmation(button(lang.apply("delete.yes")) { yes.run() }, button(lang.apply("delete.no")) { no.run() }))
+                .type(DialogType.confirmation(button(lang.apply("delete.button")) { yes.run() }, button(lang.apply("delete.keep")) { no.run() }))
         }
 
     private fun itemBody(a: MailAttachment): DialogBody {
