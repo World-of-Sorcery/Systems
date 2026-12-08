@@ -219,11 +219,11 @@ class CitemManager(private val hub: DAOHub) {
     }
 
     /**
-     * Removes up to `amount` of the custom item `id`, taking only stacks whose value meets
-     * `rule` (in slot order), and returns how many were removed. A copy that doesn't meet it is
+     * Removes up to `amount` of the custom item `id`, taking only stacks that meet every
+     * one of `rules` (in slot order), and returns how many were removed. A copy that misses one is
      * never taken.
      */
-    fun removeCitemWhere(p: Player, id: String, amount: Int, rule: CitemValues.Rule): Int {
+    fun removeCitemWhere(p: Player, id: String, amount: Int, rules: List<CitemValues.Rule>): Int {
         val inventory = p.inventory
         val contents = inventory.contents
         var left = amount
@@ -231,8 +231,7 @@ class CitemManager(private val hub: DAOHub) {
             if (left <= 0) break
             val stack = contents[slot]
             if (id != citemIdOf(stack)) continue
-            val value = valueOf(stack, rule.name) ?: continue
-            if (!rule.matches(value)) continue
+            if (!CitemValues.meetsAll(rules) { name -> valueOf(stack, name) }) continue
             val take = minOf(left, stack!!.amount)
             stack.amount = stack.amount - take
             inventory.setItem(slot, if (stack.amount <= 0) null else stack)

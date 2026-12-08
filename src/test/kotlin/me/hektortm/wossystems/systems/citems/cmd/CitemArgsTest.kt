@@ -37,8 +37,8 @@ class CitemArgsTest {
 
     @Test
     fun removeKeepsTodaysShapes() {
-        assertThat(CitemArgs.remove(args("Paul", "contract"))).isEqualTo(RemoveArgs(1, null))
-        assertThat(CitemArgs.remove(args("Paul", "contract", "3"))).isEqualTo(RemoveArgs(3, null))
+        assertThat(CitemArgs.remove(args("Paul", "contract"))).isEqualTo(RemoveArgs(1, emptyList()))
+        assertThat(CitemArgs.remove(args("Paul", "contract", "3"))).isEqualTo(RemoveArgs(3, emptyList()))
         assertThat(CitemArgs.remove(args("Paul"))).isNull()
         assertThat(CitemArgs.remove(args("Paul", "contract", "x"))).isNull()
     }
@@ -46,7 +46,21 @@ class CitemArgsTest {
     @Test
     fun removeReadsARule() {
         assertThat(CitemArgs.remove(args("Paul", "contract", "1", "classes>=5")))
-            .isEqualTo(RemoveArgs(1, Rule("classes", Cmp.GE, 5)))
+            .isEqualTo(RemoveArgs(1, listOf(Rule("classes", Cmp.GE, 5))))
+    }
+
+    @Test
+    fun removeReadsSeveralRulesJoinedWithCommas() {
+        assertThat(CitemArgs.remove(args("Paul", "contract", "1", "classes>=5,exams=2")))
+            .isEqualTo(RemoveArgs(1, listOf(Rule("classes", Cmp.GE, 5), Rule("exams", Cmp.EQ, 2))))
+    }
+
+    @Test
+    fun removeRejectsABrokenRuleList() {
+        assertThat(CitemArgs.remove(args("Paul", "contract", "1", "classes>=5,"))).isNull()
+        assertThat(CitemArgs.remove(args("Paul", "contract", "1", ",classes>=5"))).isNull()
+        assertThat(CitemArgs.remove(args("Paul", "contract", "1", "classes>=5,exams"))).isNull()
+        assertThat(CitemArgs.remove(args("Paul", "contract", "1", "classes>=5,,exams=2"))).isNull()
     }
 
     @Test

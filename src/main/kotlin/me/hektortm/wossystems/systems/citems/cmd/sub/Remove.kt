@@ -10,8 +10,8 @@ import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 
 /**
- * `<player> <id> [amount] [<value><op><number>]`: takes custom items from an online player; with
- * a value rule (`classes>=5`) only copies whose value meets it. `/citem remove` and `/cremove`
+ * `<player> <id> [amount] [<value><op><number>[,…]]`: takes custom items from an online player;
+ * with value rules (`classes>=5,exams>=2`) only copies that meet every one of them. `/citem remove` and `/cremove`
  * both run this, each with its own usage text (`usage`: the key under `info.usage.`).
  */
 class Remove(private val hub: DAOHub, private val usage: String) : SubCommand() {
@@ -46,14 +46,16 @@ class Remove(private val hub: DAOHub, private val usage: String) : SubCommand() 
         }
 
         val citems = WoSSystems.getInstance().citemManager
-        val rule = parsed.rule
-        if (rule != null && rule.name !in citems.valueDefs(id)) {
-            Value.unknownValue(sender, id, rule.name)
+        val rules = parsed.rules
+        val defs = citems.valueDefs(id)
+        val unknown = rules.firstOrNull { it.name !in defs }
+        if (unknown != null) {
+            Value.unknownValue(sender, id, unknown.name)
             return
         }
 
         // By id, not by comparing stacks: an item on another lore page (or with its placeholders filled in) differs from the stored one.
-        val removed = if (rule == null) citems.removeCitem(t, id, amount) else citems.removeCitemWhere(t, id, amount, rule)
+        val removed = if (rules.isEmpty()) citems.removeCitem(t, id, amount) else citems.removeCitemWhere(t, id, amount, rules)
         Utils.success(sender, "citems", "removed",
             "%amount%", removed.toString(),
             "%id%", id, "%player%", t.name)

@@ -149,6 +149,13 @@ object CitemValues {
 
     private fun clamp(n: Long, def: Def): Long = n.coerceIn(0, def.max ?: Long.MAX_VALUE)
 
+    /** Remove rules joined with commas (`classes>=5,exams>=2`), or null when any of them is broken. */
+    fun parseRules(text: String): List<Rule>? = text.split(',').map { parseRule(it) ?: return null }
+
+    /** True when the copy meets every rule; `value` is its number of a value, null when its item has no such value. */
+    fun meetsAll(rules: List<Rule>, value: (String) -> Long?): Boolean =
+        rules.all { rule -> value(rule.name)?.let(rule::matches) ?: false }
+
     /** A remove rule (`classes>=5`: a value name, `>=` `<=` `>` `<` or `=`, a whole number), or null. */
     fun parseRule(text: String): Rule? {
         val at = text.indexOfFirst { it == '<' || it == '>' || it == '=' }
