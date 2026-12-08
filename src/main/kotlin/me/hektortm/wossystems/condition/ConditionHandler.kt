@@ -76,6 +76,8 @@ class ConditionHandler(private val hub: DAOHub) {
      * `has_currency`, `has_not_currency`,
      * `has_permission`,
      * `in_world`,
+     * `is_weather`, `is_not_weather` (`clear` | `rain` | `thunder`), `is_in_biome`, `is_not_in_biome`,
+     * `time_between`, `time_not_between` (value = start tick, parameter = end tick) ([WorldConditions]),
      * `is_sneaking`, `is_not_sneaking`;
      * magic: `has_spell`, `has_not_spell`, `has_spell_level_greater_than|less_than|equal_to`,
      * `has_spell_selected`, `has_not_spell_selected`, `has_spell_cooldown`,
@@ -114,6 +116,8 @@ class ConditionHandler(private val hub: DAOHub) {
                 "global_stats_less_than" -> stats.getGlobalStatValue(v).toDouble() < amount(condition)
                 "global_stats_equal_to" -> stats.getGlobalStatValue(v).toDouble() == amount(condition)
 
+
+
                 "is_in_region" -> isInRegion(player, v)
                 "is_not_in_region" -> !isInRegion(player, v)
 
@@ -132,6 +136,15 @@ class ConditionHandler(private val hub: DAOHub) {
                 "has_permission" -> player.hasPermission(v!!)
 
                 "in_world" -> player.world.name.equals(v!!, ignoreCase = true)
+
+                // The world: an unknown weather word or no biome fails both the condition and its "not" twin.
+                "is_weather" -> WorldConditions.weatherIs(player.world, v) ?: false
+                "is_not_weather" -> WorldConditions.weatherIs(player.world, v)?.not() ?: false
+                "is_in_biome" -> WorldConditions.biomeIs(WorldConditions.biome(player), v) ?: false
+                "is_not_in_biome" -> WorldConditions.biomeIs(WorldConditions.biome(player), v)?.not() ?: false
+                // A tick that is no number or outside 0..23999 throws NumberFormatException: both fail.
+                "time_between" -> timeBetween(player, condition)
+                "time_not_between" -> !timeBetween(player, condition)
 
                 "is_on_quest" -> quests.isOn(player, v)
                 "is_not_on_quest" -> !quests.isOn(player, v)
@@ -221,6 +234,9 @@ class ConditionHandler(private val hub: DAOHub) {
                 }
                 "has_currency", "has_not_currency" -> "has " + hub.economyDAO.getPlayerCurrency(player.uniqueId, id)
                 "in_world" -> "in " + player.world.name
+                "is_weather", "is_not_weather" -> "weather " + WorldConditions.weather(player.world)
+                "is_in_biome", "is_not_in_biome" -> "in biome " + WorldConditions.biome(player)
+                "time_between", "time_not_between" -> "time " + WorldConditions.tick(player.world)
                 "is_on_quest", "is_not_on_quest" -> if (quests.isOn(player, id)) "on it" else "not on it"
                 "has_completed_quest", "has_not_completed_quest" -> if (quests.completed(player, id)) "completed" else "not completed"
                 "is_on_quest_step", "is_not_on_quest_step" -> quests.steps(player, id)
@@ -266,6 +282,13 @@ class ConditionHandler(private val hub: DAOHub) {
      * global cooldown with the given ID.
      */
     fun isCooldownActive(oP: OfflinePlayer, cooldownId: String?): Boolean = hub.cooldownDAO.getRemainingSeconds(oP, cooldownId) != null
+
+    /** Whether the world's time of day is from the value's tick to the parameter's (wrapping past 23999). */
+    private fun timeBetween(player: Player, condition: Condition): Boolean = WorldConditions.timeBetween(
+        WorldConditions.tick(player.world),
+        WorldConditions.parseTick(condition.value),
+        WorldConditions.parseTick(condition.parameter),
+    )
 
     /** True when the player stands in the region, also when it is an outer region of a nested set. */
     private fun isInRegion(oP: OfflinePlayer, regionId: String?): Boolean =
