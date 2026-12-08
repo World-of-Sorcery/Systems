@@ -3,9 +3,11 @@ package me.hektortm.wossystems.systems.quests
 import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.condition.Condition
 import me.hektortm.wossystems.systems.quests.model.QuestDef
+import me.hektortm.wossystems.text.ColorText
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -37,7 +39,7 @@ class RecipeMenu internal constructor(private val e: QuestEngine) : Listener {
     private fun sequencesAt(interactionId: String): List<QuestDef> =
         e.published()
             .filter { it.sequence && it.inMenu() && interactionId == it.startsAt() }
-            .sortedBy { e.title(it.id) }
+            .sortedBy { sortKey(e.title(it.id)) }
 
     /** Opens the menu; false when no sequence starts at this interaction (it then runs as usual). */
     internal fun open(p: Player, interactionId: String, anchor: String?): Boolean {
@@ -64,7 +66,7 @@ class RecipeMenu internal constructor(private val e: QuestEngine) : Listener {
         item = item.clone()
         item.amount = 1
         val meta = item.itemMeta
-        meta.displayName(Component.text(e.title(d.id), if (ok) NamedTextColor.GOLD else NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false))
+        meta.displayName(itemName(e.title(d.id), ok))
         val lore = ArrayList<Component>()
         if (ok) {
             lore.add(Component.text("Click to start", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false))
@@ -110,5 +112,19 @@ class RecipeMenu internal constructor(private val e: QuestEngine) : Listener {
             if (key.startsWith("has_citem") || key.startsWith("has_currency")) return what + n
             return QuestRules.pretty(key) + " " + what + n
         }
+
+        /**
+         * A sequence's item name: its title with its colour codes (`&b`, `<#RRGGBB>` … as
+         * [ColorText] reads them); text without a code of its own is gold when the sequence
+         * can start, grey when not. Never italic (an item name is by default).
+         */
+        fun itemName(title: String, canStart: Boolean): Component =
+            Component.text("", if (canStart) NamedTextColor.GOLD else NamedTextColor.GRAY)
+                .append(ColorText.component(title))
+                .decoration(TextDecoration.ITALIC, false)
+
+        /** Sequences sort by the title as players read it, not by its colour codes. */
+        fun sortKey(title: String): String =
+            PlainTextComponentSerializer.plainText().serialize(ColorText.component(title)).lowercase(Locale.ROOT)
     }
 }
