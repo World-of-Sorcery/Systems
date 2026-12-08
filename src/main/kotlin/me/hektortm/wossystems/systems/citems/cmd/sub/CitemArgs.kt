@@ -10,8 +10,8 @@ object CitemArgs {
     /** `/citem value` read: what to do, to whom, which item and value, by how much (0 for reset). */
     data class ValueArgs(val op: Operations, val player: String, val citem: String, val name: String, val amount: Long)
 
-    /** `/citem remove` read: how many, and the value rule a copy must meet (null: any copy). */
-    data class RemoveArgs(val amount: Int, val rule: CitemValues.Rule?)
+    /** `/citem remove` read: how many, and the value rules a copy must all meet (empty: any copy). */
+    data class RemoveArgs(val amount: Int, val rules: List<CitemValues.Rule>)
 
     private val OPS = mapOf(
         "add" to Operations.GIVE, "take" to Operations.TAKE, "set" to Operations.SET, "reset" to Operations.RESET,
@@ -42,14 +42,14 @@ object CitemArgs {
     }
 
     /**
-     * `<player> <id> [amount] [<value><op><number>]`: a rule needs the amount before it. Null when
-     * the arguments are no such line.
+     * `<player> <id> [amount] [<value><op><number>[,…]]`: rules need the amount before them; several
+     * are joined with commas (`classes>=5,exams>=2`). Null when the arguments are no such line.
      */
     fun remove(args: Array<String>): RemoveArgs? {
         if (args.size == 4) {
             val amount = args[2].toIntOrNull() ?: return null
-            return RemoveArgs(amount, CitemValues.parseRule(args[3]) ?: return null)
+            return RemoveArgs(amount, CitemValues.parseRules(args[3]) ?: return null)
         }
-        return RemoveArgs(amount(args) ?: return null, null)
+        return RemoveArgs(amount(args) ?: return null, emptyList())
     }
 }

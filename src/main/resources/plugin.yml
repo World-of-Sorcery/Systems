@@ -39,7 +39,7 @@ commands:
   cremove:
     description: remove a citem
     permission: citem.remove
-    usage: /<command> <player> <ID> [amount] [<value><op><number>]
+    usage: /<command> <player> <ID> [amount] [<value><op><number>[,...]]
   sign:
     description: sign item
     permission: citem.sign

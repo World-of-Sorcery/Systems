@@ -9,10 +9,10 @@ info:
   usage:
     citem: "Usage: /citem <info|give|remove|value|help>"
     give: "Usage: /citem give <player> <id> [amount]"
-    remove: "Usage: /citem remove <player> <id> [amount] [<value><op><number>]"
+    remove: "Usage: /citem remove <player> <id> [amount] [<value><op><number>[,...]]"
     value: "Usage: /citem value <add|take|set|reset> <player> <id> <value> [amount]"
     cgive: "Usage: /cgive <player> <id> [amount]"
-    cremove: "Usage: /cremove <player> <id> [amount] [<value><op><number>]"
+    cremove: "Usage: /cremove <player> <id> [amount] [<value><op><number>[,...]]"
 
 no-place-live: "Custom items can't be placed on the live server."
 

@@ -163,6 +163,16 @@ class CitemValuesTest {
     }
 
     @Test
+    fun aCopyMustMeetEveryRule() {
+        val rules = listOf(CitemValues.Rule("classes", CitemValues.Cmp.GE, 5), CitemValues.Rule("exams", CitemValues.Cmp.GE, 2))
+        assertThat(CitemValues.meetsAll(rules) { mapOf("classes" to 5L, "exams" to 2L)[it] }).isTrue()
+        assertThat(CitemValues.meetsAll(rules) { mapOf("classes" to 5L, "exams" to 1L)[it] }).isFalse()
+        // A value the copy's item doesn't have: never met
+        assertThat(CitemValues.meetsAll(rules) { mapOf("classes" to 9L)[it] }).isFalse()
+        assertThat(CitemValues.meetsAll(listOf()) { null }).isTrue()
+    }
+
+    @Test
     fun conditionStatusSaysWhatTheConditionSaw() {
         val target = "contract" to "a"
         assertThat(CitemValues.conditionStatus(null, ab, listOf(), false)).contains("<citem>:<value>")
