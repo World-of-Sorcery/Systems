@@ -6,35 +6,41 @@
 
     <groupId>me.hektortm</groupId>
     <artifactId>WoSSystems</artifactId>
-    <version>1.4.1</version>
+    <version>1.5.0</version>
     <packaging>jar</packaging>
     <name>WoSSystems</name>
 
-    <!-- Target Java 17 bytecode for server compatibility -->
+    <!-- Java 21: what Paper 1.21.8 runs on (and what CI builds with). -->
     <properties>
-        <maven.compiler.release>17</maven.compiler.release>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- Centralize versions (optional) -->
-        <paper.version>1.21.1-R0.1-SNAPSHOT</paper.version>
-        <worldguard.version>7.0.14</worldguard.version>
-        <citizens.version>2.0.39-SNAPSHOT</citizens.version>
-        <permissionlib.version>v1.0.3</permissionlib.version> <!-- NOTE: leading 'v' -->
+        <!-- Kotlin: also used in plugin.yml's libraries (resource filtering). -->
+        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.compiler.jvmTarget>${java.version}</kotlin.compiler.jvmTarget>
     </properties>
 
     <build>
         <defaultGoal>clean package</defaultGoal>
+        <sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
+        <testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
         <plugins>
+            <!-- Kotlin only: kotlinc compiles the source folders set above (src/main/kotlin,
+                 src/test/kotlin). -->
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-                <configuration>
-                    <release>${maven.compiler.release}</release>
-                    <showWarnings>true</showWarnings>
-                </configuration>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+                <version>${kotlin.version}</version>
+                <executions>
+                    <execution>
+                        <id>compile</id>
+                        <goals><goal>compile</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>test-compile</id>
+                        <goals><goal>test-compile</goal></goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- Pinned: the Maven default Surefire is too old to find JUnit 5 tests. -->
@@ -44,11 +50,16 @@
                 <version>3.2.5</version>
             </plugin>
 
-            <!-- Shade if you plan to relocate or embed libs -->
+            <!-- Shades EntityLib and LuxDialoguesAPI into the jar (kotlin-stdlib is provided:
+                 Paper loads it from plugin.yml's libraries). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.5.3</version>
+                <configuration>
+                    <!-- Don't write dependency-reduced-pom.xml into the project folder. -->
+                    <createDependencyReducedPom>false</createDependencyReducedPom>
+                </configuration>
                 <executions>
                     <execution>
                         <phase>package</phase>
@@ -158,6 +169,13 @@
             <groupId>org.aselstudios</groupId>
             <artifactId>LuxDialoguesAPI</artifactId>
             <version>3.0.5</version>
+        </dependency>
+        <!-- Provided: Paper downloads it at start (plugin.yml libraries), so it is not shaded. -->
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>${kotlin.version}</version>
+            <scope>provided</scope>
         </dependency>
         <!-- Tests: JUnit 5 + AssertJ + Mockito (Mockito 5's default inline mock
              maker is what makes mockStatic work). -->

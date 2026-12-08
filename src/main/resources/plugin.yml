@@ -1,13 +1,13 @@
 name: Systems
 version: '${project.version}'
-main: me.hektortm.woSSystems.WoSSystems
+main: me.hektortm.wossystems.WoSSystems
 api-version: '1.21.8'
 author: HektorTM
 depend: [Core, WorldGuard, Citizens]
+# Downloaded by Paper from Maven Central at start (not shaded); the version comes from the pom.
+libraries:
+  - org.jetbrains.kotlin:kotlin-stdlib:${kotlin.version}
 commands:
-  debugcmd:
-    description: Debug command
-    usage: /<command> <player>
   wosdebug:
     description: debug mode for staff (interaction labels, raw GUI placeholders, action output)
     usage: /<command>
@@ -334,7 +334,5 @@ permissions:
     description: 'Remove a player''s cooldown (/cooldown remove).'
   cooldowns.view:
     description: 'See a player''s cooldowns (/cooldown view).'
-  wossystems.debug.use:
-    description: 'Run the developer test command (/debugcmd).'
   quest.admin.start:
     description: 'Start and reset quests for players (/quest start, /quest reset).'
