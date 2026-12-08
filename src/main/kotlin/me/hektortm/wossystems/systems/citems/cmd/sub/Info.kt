@@ -4,12 +4,19 @@ import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
+import me.hektortm.wossystems.systems.citems.CitemRules
+import me.hektortm.wossystems.systems.citems.FrozenValues
 import me.hektortm.wossystems.systems.citems.Keys
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder
+import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ItemMeta
+import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
+import java.util.UUID
 
 class Info : SubCommand() {
     override val name: String
@@ -18,7 +25,6 @@ class Info : SubCommand() {
     override val permission: Permissions
         get() = Permissions.CITEM_INFO
 
-    @Suppress("DEPRECATION") // isHideTooltip, as before
     override fun execute(sender: CommandSender, args: Array<String>) {
         if (!PermissionUtil.isPlayer(sender)) return
         val p = sender as Player
@@ -53,32 +59,61 @@ class Info : SubCommand() {
             ))
         }
 
-        val undroppable = data.has(Keys.UNDROPPABLE.get(), PersistentDataType.BOOLEAN)
-        val unusable = data.has(Keys.UNUSABLE.get(), PersistentDataType.BOOLEAN)
-        val hasHideFlags = meta.itemFlags.isNotEmpty()
+        for (line in CitemInfoLines.lines(facts(item, meta, data))) p.sendMessage(mm.deserialize(line))
+    }
 
-        p.sendMessage(mm.deserialize("<gray>Flags:"))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Undroppable: <white>" + (if (undroppable) "Yes" else "No")))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Unusable: <white>" + (if (unusable) "Yes" else "No")))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Unplaceable: <white>" +
-            (if (data.has(Keys.UNPLACEABLE.get(), PersistentDataType.BOOLEAN)) "Yes" else "No")))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Hide Flags: <white>" + (if (hasHideFlags) "Yes" else "No")))
+    @Suppress("DEPRECATION") // isHideTooltip, as before
+    private fun facts(item: ItemStack, meta: ItemMeta, data: PersistentDataContainer) = CitemInfoFacts(
+        // Undroppable and unusable are written as given, also when false: read the value, not the key.
+        undroppable = flag(data, Keys.UNDROPPABLE),
+        unusable = flag(data, Keys.UNUSABLE),
+        unplaceable = flag(data, Keys.UNPLACEABLE),
+        unwearable = flag(data, Keys.UNWEARABLE),
+        unstashable = flag(data, Keys.UNSTASHABLE),
+        hideFlags = meta.itemFlags.isNotEmpty(),
+        placeable = data.get(Keys.PLACEABLE.get(), PersistentDataType.INTEGER) ?: CitemRules.PLACE_NONE,
+        frozen = flag(data, Keys.FROZEN),
+        frozenValues = FrozenValues.read(text(data, Keys.FROZEN_VALUES)),
+        model = meta.itemModel?.toString(),
+        tooltipStyle = meta.tooltipStyle?.toString(),
+        hiddenTooltip = meta.isHideTooltip,
+        wand = flag(data, Keys.WAND),
+        wandOwner = text(data, Keys.WAND_OWNER)?.let(::ownerName),
+        magic = text(data, Keys.MAGIC),
+        components = components(item),
+        leftAction = text(data, Keys.LEFT_ACTION),
+        rightAction = text(data, Keys.RIGHT_ACTION),
+        placedAction = text(data, Keys.PLACED_ACTION),
+    )
 
-        val modelKey = meta.itemModel
-        val tooltip = meta.tooltipStyle
-        val hiddenTooltip = meta.isHideTooltip
+    private fun flag(data: PersistentDataContainer, key: Keys) = true == data.get(key.get(), PersistentDataType.BOOLEAN)
 
-        p.sendMessage(mm.deserialize("<gray>Model: <white>" + (modelKey?.toString() ?: "None")))
-        p.sendMessage(mm.deserialize("<gray>Tooltip Style: <white>" + (tooltip?.toString() ?: "None")))
-        p.sendMessage(mm.deserialize("<gray>Hidden Tooltip: <white>" + (if (hiddenTooltip) "Yes" else "No")))
+    private fun text(data: PersistentDataContainer, key: Keys) = data.get(key.get(), PersistentDataType.STRING)
 
-        val leftAction = data.get(Keys.LEFT_ACTION.get(), PersistentDataType.STRING)
-        val rightAction = data.get(Keys.RIGHT_ACTION.get(), PersistentDataType.STRING)
-        val placedAction = data.get(Keys.PLACED_ACTION.get(), PersistentDataType.STRING)
+    /** A wand owner's name; the UUID as stored when it is not a UUID or the name is unknown. */
+    private fun ownerName(uuid: String): String {
+        val id = try {
+            UUID.fromString(uuid)
+        } catch (e: IllegalArgumentException) {
+            return uuid
+        }
+        return Bukkit.getOfflinePlayer(id).name ?: uuid
+    }
 
-        p.sendMessage(mm.deserialize("<gray>Actions:"))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Left-Click Action: <white>" + (leftAction ?: "None")))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Right-Click Action: <white>" + (rightAction ?: "None")))
-        p.sendMessage(mm.deserialize(" <gray>- <yellow>Placed Action: <white>" + (placedAction ?: "None")))
+    /**
+     * The data components set on the item beyond its material's defaults (what the portal's
+     * components editor and the item's own fields put there), without the ones shown above
+     * (the tags live in custom_data; model, tooltip style and hidden tooltip have their own line).
+     */
+    private fun components(item: ItemStack): List<String> = item.dataTypes
+        .filter { item.isDataOverridden(it) }
+        .map { it.key().asString() }
+        .filterNot { it in SHOWN_ELSEWHERE }
+        .sorted()
+
+    private companion object {
+        val SHOWN_ELSEWHERE = setOf(
+            "minecraft:custom_data", "minecraft:item_model", "minecraft:tooltip_style", "minecraft:tooltip_display",
+        )
     }
 }
