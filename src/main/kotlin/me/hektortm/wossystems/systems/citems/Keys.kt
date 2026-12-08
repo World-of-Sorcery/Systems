@@ -12,6 +12,10 @@ enum class Keys(private val keyName: String) {
     UNDROPPABLE("undroppable"),
     UNWEARABLE("unwearable"),
     UNSTASHABLE("unstashable"),
+    /** The frozen flag: the values of the item's placeholders are saved on it when a player gets it. */
+    FROZEN("frozen"),
+    /** A frozen item's saved placeholder values (JSON: token → value, see [FrozenValues]). */
+    FROZEN_VALUES("frozen_values"),
     LEFT_ACTION("action-left"),
     PLACED_ACTION("action-placed"),
     RIGHT_ACTION("action-right"),

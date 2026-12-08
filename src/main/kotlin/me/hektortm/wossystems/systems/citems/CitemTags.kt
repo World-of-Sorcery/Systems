@@ -24,8 +24,8 @@ object CitemTags {
 
     /**
      * Writes the tags of the citem `id` from its data: the id, the update id, the wand flag and
-     * magic component, the flags (placeable, unstashable, unplaceable, unwearable, undroppable,
-     * unusable) and the click / placed interactions.
+     * magic component, the flags (placeable, unstashable, unplaceable, unwearable, frozen,
+     * undroppable, unusable) and the click / placed interactions.
      */
     fun apply(meta: ItemMeta, id: String, data: JsonObject) {
         val pdc = meta.persistentDataContainer
@@ -47,7 +47,10 @@ object CitemTags {
             }
             pdc.set(Keys.PLACEABLE.get(), PersistentDataType.INTEGER, placeable)
 
-            for ((flag, key) in listOf("unstashable" to Keys.UNSTASHABLE, "unplaceable" to Keys.UNPLACEABLE, "unwearable" to Keys.UNWEARABLE)) {
+            for ((flag, key) in listOf(
+                "unstashable" to Keys.UNSTASHABLE, "unplaceable" to Keys.UNPLACEABLE,
+                "unwearable" to Keys.UNWEARABLE, "frozen" to Keys.FROZEN,
+            )) {
                 if (flags.boolOr(flag, false)) pdc.set(key.get(), PersistentDataType.BOOLEAN, true)
             }
             // These two are written as given, also when false.

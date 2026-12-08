@@ -63,8 +63,18 @@ class PlaceholderResolver(private val hub: DAOHub) {
         Maths.fill(resolve(input, player, binding, 0))
 
     /** Lines with their placeholders filled in; a multi-line value (like lore) adds lines. */
-    fun resolveLines(lines: List<String?>, player: Player?): MutableList<String?> {
-        val out = Placeholders.replaceLines(lines) { token -> value(token, player, null, 0) }
+    fun resolveLines(lines: List<String?>, player: Player?): MutableList<String?> = fillLines(lines, lookup(player))
+
+    /** How each token's live value is read for `player` (null: player tokens stay as written); for [fill] and [fillLines]. */
+    fun lookup(player: Player?): (Placeholders.Token) -> String? = { token -> value(token, player, null, 0) }
+
+    /** `input` with its tokens filled in through `lookup` (a frozen item's saved values, say), then its calculations. */
+    fun fill(input: String?, lookup: (Placeholders.Token) -> String?): String? =
+        Maths.fill(Placeholders.replace(input) { lookup(it) })
+
+    /** As [fill], for lines; a multi-line value (like lore) adds lines. */
+    fun fillLines(lines: List<String?>, lookup: (Placeholders.Token) -> String?): MutableList<String?> {
+        val out = Placeholders.replaceLines(lines) { lookup(it) }
         out.replaceAll { Maths.fill(it) }
         return out
     }

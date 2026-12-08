@@ -139,7 +139,10 @@ class CitemListener(private val hub: DAOHub) : Listener {
         val give = hub.citemDAO.getCitem(id)!!
         give.amount = 1
 
-        citemDisplays.removeEntityAtLocation(hub.citemDAO.getDisplayLocation(loc)!!)
+        val displayLocation = hub.citemDAO.getDisplayLocation(loc)!!
+        // A frozen item gets back the placeholder values it was placed with
+        citemManager.putFrozenValues(give, citemDisplays.frozenValuesAt(displayLocation))
+        citemDisplays.removeEntityAtLocation(displayLocation)
 
         if (p.gameMode == GameMode.CREATIVE) {
             hub.citemDAO.removeItemDisplay(hub.citemDAO.getUUID(loc), loc)
@@ -192,7 +195,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
     private fun placeCitemDisplay(p: Player, loc: Location, data: PersistentDataContainerView) {
         val id = data.get(Keys.ID.get(), PersistentDataType.STRING)
 
-        citemDisplays.spawnItemDisplay(loc, id, p)
+        citemDisplays.spawnItemDisplay(loc, id, p, data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
 
         val type = data.get(Keys.PLACEABLE.get(), PersistentDataType.INTEGER)!!
 
@@ -277,7 +280,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
             val next = (current + 1) % pages.size()
             val font = true == pdc.get(CitemBuilder.KEY_CUSTOM_FONT, PersistentDataType.BOOLEAN)
 
-            meta.lore(citemManager.lorePage(pagesJson, next, font, p))
+            meta.lore(citemManager.lorePage(meta, pagesJson, next, font, p))
             pdc.set(CitemBuilder.KEY_LORE_PAGE, PersistentDataType.INTEGER, next)
             // Back into the slot it was clicked in (never the main hand: that overwrote the held item)
             item.itemMeta = meta

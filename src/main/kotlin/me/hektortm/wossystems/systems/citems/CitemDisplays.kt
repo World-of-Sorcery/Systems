@@ -7,6 +7,7 @@ import org.bukkit.Location
 import org.bukkit.Particle
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
+import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.Transformation
 import org.joml.AxisAngle4f
 import org.joml.Vector3f
@@ -22,7 +23,17 @@ class CitemDisplays(private val hub: DAOHub) {
         }
     }
 
-    fun spawnItemDisplay(blockLocation: Location?, id: String?, p: Player) {
+    /** The saved placeholder values of the frozen item shown by the display at `location`, or null. */
+    fun frozenValuesAt(location: Location): String? =
+        location.chunk.entities
+            .firstOrNull { it is ItemDisplay && it.location == location }
+            ?.persistentDataContainer?.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING)
+
+    /**
+     * Places the custom item `id` as a display. `frozenValues` (the placed item's saved
+     * placeholder values) are kept on the display, so picking it up gives them back.
+     */
+    fun spawnItemDisplay(blockLocation: Location?, id: String?, p: Player, frozenValues: String?) {
         val item = hub.citemDAO.getCitem(id)
         if (blockLocation == null || item == null) {
             println("Spawn location or item is null!")
@@ -41,6 +52,9 @@ class CitemDisplays(private val hub: DAOHub) {
         val itemDisplay = blockLocation.world.spawn(displayLocation, ItemDisplay::class.java) { entity ->
             entity.setItemStack(item)
             entity.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.NONE
+            if (frozenValues != null) {
+                entity.persistentDataContainer.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, frozenValues)
+            }
         }
 
         itemDisplay.transformation = Transformation(

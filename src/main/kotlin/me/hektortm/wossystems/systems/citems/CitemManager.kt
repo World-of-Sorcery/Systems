@@ -4,12 +4,14 @@ import com.google.gson.JsonParser
 import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
+import me.hektortm.wossystems.placeholder.Placeholders
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.persistence.PersistentDataType
 
 class CitemManager(private val hub: DAOHub) {
@@ -40,7 +42,8 @@ class CitemManager(private val hub: DAOHub) {
     /**
      * The custom item in the player's hand brought up to date: removed when its citem is gone,
      * replaced when the portal saved it since (another update id), its placeholders filled in
-     * again otherwise. An item that is no custom item leaves at the first check.
+     * again otherwise. An item that is no custom item leaves at the first check. A frozen item
+     * takes the new text too, with the placeholder values saved on it.
      */
     @Suppress("DEPRECATION") // getDisplayName, as before
     fun updateItem(p: Player) {
@@ -61,9 +64,10 @@ class CitemManager(private val hub: DAOHub) {
             p.playSound(p.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f)
             Utils.success(p, "citems", "update.updated", "%item%", item.itemMeta.displayName)
 
-            // Update the item in hand with the new data
+            // Update the item in hand with the new data; a frozen one keeps its saved values
             val fresh = stored.clone()
             fresh.amount = item.amount
+            putFrozenValues(fresh, CitemTags.text(item, Keys.FROZEN_VALUES))
             p.inventory.setItemInMainHand(personalize(fresh, p))
         } else if (hasPlaceholders(item)) {
             // Fresh values each time the item is held
@@ -90,29 +94,35 @@ class CitemManager(private val hub: DAOHub) {
      * (`{text:…}`, `{glyph:…}`, constants …); player ones stay as written.
      * Every stack a player sees or gets should pass through here: the cached item
      * from `CitemDAO.getCitem` still shows its placeholders as typed.
+     *
+     * A frozen item ([Keys.FROZEN]) given to a player is filled in from the values saved on it
+     * ([FrozenValues]); the ones it has none for yet are filled in for `p` and saved.
      */
     fun <T : ItemStack?> personalize(item: T, p: Player?): T {
         if (item == null || !item.hasItemMeta() || !hasPlaceholders(item)) return item
         val meta = item.itemMeta
         val data = meta.persistentDataContainer
         val font = true == data.get(CitemBuilder.KEY_CUSTOM_FONT, PersistentDataType.BOOLEAN)
-
         val name = data.get(CitemBuilder.KEY_NAME_TEMPLATE, PersistentDataType.STRING)
-        if (name != null) {
-            val resolved = WoSSystems.getInstance().placeholderResolver.resolvePlaceholders(name, p)
-            meta.displayName(CitemText.text(resolved, font))
-        }
         val pages = data.get(CitemBuilder.KEY_LORE_PAGES, PersistentDataType.STRING)
-        if (pages != null) {
-            val page = data.get(CitemBuilder.KEY_LORE_PAGE, PersistentDataType.INTEGER)
-            meta.lore(lorePage(pages, page ?: 0, font, p))
+        val page = data.get(CitemBuilder.KEY_LORE_PAGE, PersistentDataType.INTEGER) ?: 0
+
+        withValues(meta, p) { values ->
+            if (name != null) meta.displayName(CitemText.text(resolver().fill(name, values), font))
+            if (pages != null) meta.lore(lorePage(pages, page, font, values))
         }
         item.itemMeta = meta
         return item
     }
 
-    /** One lore page of an item (its pages as stored on it), with placeholders filled in for `p`. */
-    fun lorePage(pagesJson: String, page: Int, font: Boolean, p: Player?): List<Component> {
+    /**
+     * One lore page of an item (its pages as stored on it), with placeholders filled in for `p`:
+     * from the values saved on `meta` when the item is frozen (new ones are saved there).
+     */
+    fun lorePage(meta: ItemMeta, pagesJson: String, page: Int, font: Boolean, p: Player?): List<Component> =
+        withValues(meta, p) { values -> lorePage(pagesJson, page, font, values) }
+
+    private fun lorePage(pagesJson: String, page: Int, font: Boolean, values: (Placeholders.Token) -> String?): List<Component> {
         val pages = JsonParser.parseString(pagesJson).asJsonArray
         val lines = ArrayList<String?>()
         if (page >= 0 && page < pages.size() && pages.get(page).isJsonArray) {
@@ -120,12 +130,35 @@ class CitemManager(private val hub: DAOHub) {
                 lines.add(line.asString)
             }
         }
-        val lore = ArrayList<Component>()
-        for (line in WoSSystems.getInstance().placeholderResolver.resolveLines(lines, p)) {
-            lore.add(CitemText.text(line, font))
-        }
-        return lore
+        return resolver().fillLines(lines, values).map { CitemText.text(it, font) }
     }
+
+    /**
+     * Runs `use` with how the item's tokens are read for `p`: live, or, for a frozen item and a
+     * player, from the values saved on `meta`; values read live for it are written back there.
+     */
+    private fun <R> withValues(meta: ItemMeta, p: Player?, use: ((Placeholders.Token) -> String?) -> R): R {
+        val data = meta.persistentDataContainer
+        if (p == null || true != data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)) return use(resolver().lookup(p))
+        val saved = FrozenValues.read(data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
+        val before = saved.size
+        val result = use(FrozenValues.lookup(saved, resolver().lookup(p)))
+        if (saved.size != before) data.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, FrozenValues.write(saved))
+        return result
+    }
+
+    /**
+     * Puts saved placeholder values (as stored, see [FrozenValues]) on `to`: a frozen item's,
+     * onto the item that replaces it (its portal update, or the copy picked up from its display).
+     */
+    fun putFrozenValues(to: ItemStack, values: String?) {
+        if (values == null) return
+        val meta = to.itemMeta ?: return
+        meta.persistentDataContainer.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, values)
+        to.itemMeta = meta
+    }
+
+    private fun resolver() = WoSSystems.getInstance().placeholderResolver
 
     fun isUpdateUuidDifferent(item1: ItemStack, item2: ItemStack): Boolean =
         CitemTags.text(item1, Keys.UUUID) != CitemTags.text(item2, Keys.UUUID)
