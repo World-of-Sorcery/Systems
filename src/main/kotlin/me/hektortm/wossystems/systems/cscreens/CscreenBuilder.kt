@@ -118,8 +118,8 @@ internal class CscreenBuilder(private val hub: DAOHub, private val manager: Cscr
         val s = screen.settings
         return when (screen.type) {
             "confirmation" -> {
-                val yes = main.getOrNull(0) ?: plain(lang("button.yes"), screen, player)
-                val no = main.getOrNull(1) ?: plain(lang("button.no"), screen, player)
+                val yes = main.getOrNull(0) ?: plain(lang("button.accept"), screen, player)
+                val no = main.getOrNull(1) ?: plain(lang("button.decline"), screen, player)
                 DialogType.confirmation(yes, no)
             }
             "links" -> DialogType.serverLinks(exit, s.columns, s.buttonWidth)

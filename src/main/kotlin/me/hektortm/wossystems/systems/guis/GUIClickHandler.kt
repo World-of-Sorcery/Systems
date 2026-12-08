@@ -170,9 +170,9 @@ class GUIClickHandler(private val guis: GUIManager, private val items: GuiItems,
     private fun openConfirm(player: Player, gui: GUI, page: Int, slotId: Int, click: ClickType, config: GUISlotConfig) {
         val title = Utils.parseColorCodeString(plugin.langManager.getMessage("guis", "confirm.title"))
         val screen = Bukkit.createInventory(ConfirmHolder(gui.guiId, page, slotId, click), 27, title)
-        screen.setItem(CONFIRM_YES, button(Material.LIME_WOOL, "confirm.true"))
+        screen.setItem(CONFIRM_YES, button(Material.LIME_WOOL, "confirm.accept"))
         screen.setItem(CONFIRM_ITEM, items.buildItem(config, player))
-        screen.setItem(CONFIRM_NO, button(Material.RED_WOOL, "confirm.false"))
+        screen.setItem(CONFIRM_NO, button(Material.RED_WOOL, "confirm.cancel"))
         guis.switchTo(player) { player.openInventory(screen) }
     }
 

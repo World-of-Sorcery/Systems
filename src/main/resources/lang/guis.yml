@@ -33,5 +33,5 @@ help:
 
 confirm:
   title: "Are you sure?"
-  yes: "§aConfirm"
-  no: "§cCancel"
+  accept: "§aConfirm"
+  cancel: "§cCancel"
