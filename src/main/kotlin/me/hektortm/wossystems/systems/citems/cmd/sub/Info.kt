@@ -1,10 +1,12 @@
 package me.hektortm.wossystems.systems.citems.cmd.sub
 
 import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.citems.CitemRules
+import me.hektortm.wossystems.systems.citems.CitemValues
 import me.hektortm.wossystems.systems.citems.FrozenValues
 import me.hektortm.wossystems.systems.citems.Keys
 import net.kyori.adventure.text.minimessage.MiniMessage
@@ -74,6 +76,7 @@ class Info : SubCommand() {
         placeable = data.get(Keys.PLACEABLE.get(), PersistentDataType.INTEGER) ?: CitemRules.PLACE_NONE,
         frozen = flag(data, Keys.FROZEN),
         frozenValues = FrozenValues.read(text(data, Keys.FROZEN_VALUES)),
+        values = values(data),
         model = meta.itemModel?.toString(),
         tooltipStyle = meta.tooltipStyle?.toString(),
         hiddenTooltip = meta.isHideTooltip,
@@ -85,6 +88,15 @@ class Info : SubCommand() {
         rightAction = text(data, Keys.RIGHT_ACTION),
         placedAction = text(data, Keys.PLACED_ACTION),
     )
+
+    /** The citem's values with this copy's number: "3 / 5", or "3" without a max. */
+    private fun values(data: PersistentDataContainer): List<Pair<String, String>> {
+        val numbers = CitemValues.readNumbers(text(data, Keys.VALUES))
+        return WoSSystems.getInstance().citemManager.valueDefs(text(data, Keys.ID)).values.map { def ->
+            val n = CitemValues.current(numbers, def)
+            def.name to if (def.max == null) "$n" else "$n / ${def.max}"
+        }
+    }
 
     private fun flag(data: PersistentDataContainer, key: Keys) = true == data.get(key.get(), PersistentDataType.BOOLEAN)
 

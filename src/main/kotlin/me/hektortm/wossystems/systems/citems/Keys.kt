@@ -16,6 +16,10 @@ enum class Keys(private val keyName: String) {
     FROZEN("frozen"),
     /** A frozen item's saved placeholder values (JSON: token → value, see [FrozenValues]). */
     FROZEN_VALUES("frozen_values"),
+    /** A copy's own numbers of its citem's values (JSON: name → number, see [CitemValues]); none until one changes. */
+    VALUES("values"),
+    /** The citem's value settings as set up in the portal (JSON array, see [CitemValues.writeDefs]). */
+    VALUE_DEFS("value_defs"),
     LEFT_ACTION("action-left"),
     PLACED_ACTION("action-placed"),
     RIGHT_ACTION("action-right"),

@@ -18,6 +18,8 @@ data class CitemInfoFacts(
     val frozen: Boolean = false,
     /** A frozen item's saved placeholder values: token → value. */
     val frozenValues: Map<String, String> = emptyMap(),
+    /** The item's values with this copy's number: name → "3 / 5" (or "3" without a max). */
+    val values: List<Pair<String, String>> = emptyList(),
     val model: String? = null,
     val tooltipStyle: String? = null,
     val hiddenTooltip: Boolean = false,
@@ -51,6 +53,10 @@ object CitemInfoLines {
         out += entry("Placeable", placeable(f.placeable))
         out += entry("Frozen", yesNo(f.frozen))
         if (f.frozen) out += frozenValues(f.frozenValues)
+        if (f.values.isNotEmpty()) {
+            out += "<gray>Values:"
+            for ((name, value) in f.values) out += entry(esc(name), esc(value))
+        }
 
         out += "<gray>Model: <white>" + esc(f.model ?: "None")
         out += "<gray>Tooltip Style: <white>" + esc(f.tooltipStyle ?: "None")

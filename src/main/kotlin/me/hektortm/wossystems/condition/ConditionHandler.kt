@@ -6,6 +6,7 @@ import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.placeholder.Maths
 import me.hektortm.wossystems.systems.citems.CitemManager
+import me.hektortm.wossystems.systems.citems.CitemValues
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.cscreens.CscreenRules
 import me.hektortm.wossystems.systems.interactions.SpellHits
@@ -65,6 +66,8 @@ class ConditionHandler(private val hub: DAOHub) {
      * Supported condition names include:
      * `has_citem`, `has_not_citem`,
      * `is_holding_citem`, `is_not_holding_citem` (the main hand),
+     * `has_citem_value_greater_than|less_than|equal_to` (any carried copy),
+     * `holding_citem_value_greater_than|less_than|equal_to` (the main hand; value `<citem>:<name>`, see [CitemValues]),
      * `has_unlockable`, `has_not_unlockable`,
      * `has_stats_greater_than`, `has_stats_less_than`, `has_stats_equal_to`,
      * `global_stats_greater_than`, `global_stats_less_than`, `global_stats_equal_to`,
@@ -104,6 +107,13 @@ class ConditionHandler(private val hub: DAOHub) {
                 "has_not_citem" -> !citems.hasCitemAmount(player, v, Math.ceil(amount(condition)).toInt())
                 "is_holding_citem" -> v!! == citems.heldCitemId(player)
                 "is_not_holding_citem" -> v!! != citems.heldCitemId(player)
+
+                "has_citem_value_greater_than" -> citemValues(player, v, false).any { it > amount(condition) }
+                "has_citem_value_less_than" -> citemValues(player, v, false).any { it < amount(condition) }
+                "has_citem_value_equal_to" -> citemValues(player, v, false).any { it.toDouble() == amount(condition) }
+                "holding_citem_value_greater_than" -> citemValues(player, v, true).any { it > amount(condition) }
+                "holding_citem_value_less_than" -> citemValues(player, v, true).any { it < amount(condition) }
+                "holding_citem_value_equal_to" -> citemValues(player, v, true).any { it.toDouble() == amount(condition) }
 
                 "has_unlockable" -> unlockables.hasPlayerUnlockable(player, v)
                 "has_not_unlockable" -> !unlockables.hasPlayerUnlockable(player, v)
@@ -220,6 +230,10 @@ class ConditionHandler(private val hub: DAOHub) {
                     val held = citems.heldCitemId(player)
                     if (held == null) "holds no custom item" else "holds $held"
                 }
+                "has_citem_value_greater_than", "has_citem_value_less_than", "has_citem_value_equal_to" ->
+                    citemValueStatus(player, id, false)
+                "holding_citem_value_greater_than", "holding_citem_value_less_than", "holding_citem_value_equal_to" ->
+                    citemValueStatus(player, id, true)
                 "has_stats_greater_than", "has_stats_less_than", "has_stats_equal_to" ->
                     "is " + stats.getPlayerStat(player.uniqueId, id)
                 "global_stats_greater_than", "global_stats_less_than", "global_stats_equal_to" ->
@@ -289,6 +303,26 @@ class ConditionHandler(private val hub: DAOHub) {
         WorldConditions.parseTick(condition.value),
         WorldConditions.parseTick(condition.parameter),
     )
+
+    /**
+     * The numbers a citem value condition looks at (value `<citem>:<name>`): every carried copy's,
+     * or (`held`) the main hand's when it is that item. Empty for a bad value or an unknown name.
+     */
+    private fun citemValues(player: Player, v: String?, held: Boolean): List<Long> {
+        val (id, name) = CitemValues.conditionTarget(v) ?: return listOf()
+        val stacks = if (held) {
+            listOf(player.inventory.itemInMainHand).filter { CitemManager.citemIdOf(it) == id }
+        } else {
+            citems.copies(player, id)
+        }
+        return stacks.mapNotNull { citems.valueOf(it, name) }
+    }
+
+    /** Debug text of a citem value condition: also says when the item has no such value (a typo, a renamed value). */
+    private fun citemValueStatus(player: Player, v: String?, held: Boolean): String {
+        val target = CitemValues.conditionTarget(v)
+        return CitemValues.conditionStatus(target, citems.valueDefs(target?.first), citemValues(player, v, held), held)
+    }
 
     /** True when the player stands in the region, also when it is an outer region of a nested set. */
     private fun isInRegion(oP: OfflinePlayer, regionId: String?): Boolean =

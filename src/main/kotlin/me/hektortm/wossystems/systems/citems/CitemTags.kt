@@ -37,6 +37,9 @@ object CitemTags {
         if (CitemRules.isWand(data)) pdc.set(Keys.WAND.get(), PersistentDataType.BOOLEAN, true)
         val magic = CitemRules.magicComponent(data)
         if (magic != null) pdc.set(Keys.MAGIC.get(), PersistentDataType.STRING, magic)
+        // Values: their settings, read from the cached item (CitemDAO.valueDefs); the numbers are per copy.
+        val values = CitemValues.defs(data)
+        if (values.isNotEmpty()) pdc.set(Keys.VALUE_DEFS.get(), PersistentDataType.STRING, CitemValues.writeDefs(values))
 
         if (data.has("flags") && data.get("flags").isJsonObject) {
             val flags = data.getAsJsonObject("flags")

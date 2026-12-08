@@ -30,8 +30,8 @@ commands:
     aliases: [ inter ]
   # Citem Commands
   citem:
-    description: inspect, give and remove custom items
-    usage: /<command> <info|give|remove|help>
+    description: inspect, give and remove custom items, change their values
+    usage: /<command> <info|give|remove|value|help>
   cgive:
     description: give a citem
     permission: citem.give
@@ -39,7 +39,7 @@ commands:
   cremove:
     description: remove a citem
     permission: citem.remove
-    usage: /<command> <player> <ID> [amount]
+    usage: /<command> <player> <ID> [amount] [<value><op><number>]
   sign:
     description: sign item
     permission: citem.sign
@@ -188,6 +188,8 @@ permissions:
     description: 'Take custom items from players (/cremove, /citem remove).'
   citem.info:
     description: 'See the custom item data of the item in your hand (/citem info).'
+  citem.value:
+    description: 'Change the values on custom items (/citem value).'
   interaction.bind:
     description: 'Bind interactions to blocks and NPCs (/interaction bind, npcbind).'
   interaction.unbind:

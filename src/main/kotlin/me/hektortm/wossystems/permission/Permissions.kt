@@ -10,6 +10,7 @@ enum class Permissions(val permission: String) {
     CITEM_GIVE("citem.give"),
     CITEM_REMOVE("citem.remove"),
     CITEM_INFO("citem.info"),
+    CITEM_VALUE("citem.value"),
 
     INTER_BIND("interaction.bind"),
     INTER_UNBIND("interaction.unbind"),
