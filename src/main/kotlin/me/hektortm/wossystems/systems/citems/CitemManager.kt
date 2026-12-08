@@ -5,6 +5,7 @@ import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.placeholder.Placeholders
+import me.hektortm.wossystems.util.Operations
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.Sound
@@ -68,6 +69,7 @@ class CitemManager(private val hub: DAOHub) {
             val fresh = stored.clone()
             fresh.amount = item.amount
             putFrozenValues(fresh, CitemTags.text(item, Keys.FROZEN_VALUES))
+            putValues(fresh, CitemTags.text(item, Keys.VALUES))
             p.inventory.setItemInMainHand(personalize(fresh, p))
         } else if (hasPlaceholders(item)) {
             // Fresh values each time the item is held
@@ -136,13 +138,18 @@ class CitemManager(private val hub: DAOHub) {
     /**
      * Runs `use` with how the item's tokens are read for `p`: live, or, for a frozen item and a
      * player, from the values saved on `meta`; values read live for it are written back there.
+     * `{citem.value|max:…}` always read the item's own value numbers ([CitemValues]), never frozen.
      */
     private fun <R> withValues(meta: ItemMeta, p: Player?, use: ((Placeholders.Token) -> String?) -> R): R {
         val data = meta.persistentDataContainer
-        if (p == null || true != data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)) return use(resolver().lookup(p))
+        // {citem.value|max:…} read this copy's own numbers, before (never through) the frozen values
+        val numbers = CitemValues.readNumbers(data.get(Keys.VALUES.get(), PersistentDataType.STRING))
+        val defs = valueDefs(data.get(Keys.ID.get(), PersistentDataType.STRING))
+        val own = { other: (Placeholders.Token) -> String? -> CitemValues.lookup(numbers, defs, other) }
+        if (p == null || true != data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)) return use(own(resolver().lookup(p)))
         val saved = FrozenValues.read(data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
         val before = saved.size
-        val result = use(FrozenValues.lookup(saved, resolver().lookup(p)))
+        val result = use(own(FrozenValues.lookup(saved, resolver().lookup(p))))
         if (saved.size != before) data.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, FrozenValues.write(saved))
         return result
     }
@@ -156,6 +163,82 @@ class CitemManager(private val hub: DAOHub) {
         val meta = to.itemMeta ?: return
         meta.persistentDataContainer.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, values)
         to.itemMeta = meta
+    }
+
+    /** Puts a copy's value numbers (as stored, see [CitemValues]) on `to`: the item that replaces it. */
+    fun putValues(to: ItemStack, values: String?) {
+        if (values == null) return
+        val meta = to.itemMeta ?: return
+        meta.persistentDataContainer.set(Keys.VALUES.get(), PersistentDataType.STRING, values)
+        to.itemMeta = meta
+    }
+
+    /** The citem's value settings by name (as now in the portal). */
+    fun valueDefs(id: String?): Map<String, CitemValues.Def> = hub.citemDAO.valueDefs(id)
+
+    /** The item's number for the value `name`; null when it is no custom item or its citem has no such value. */
+    fun valueOf(item: ItemStack?, name: String): Long? {
+        val def = valueDefs(citemIdOf(item ?: return null) ?: return null)[name] ?: return null
+        return CitemValues.current(CitemValues.readNumbers(CitemTags.text(item, Keys.VALUES)), def)
+    }
+
+    /** Every stack of the custom item `id` the player carries: storage, hotbar, armour and off-hand. */
+    fun copies(p: Player, id: String): List<ItemStack> =
+        p.inventory.contents.filter { id == citemIdOf(it) }.map { it!! }
+
+    /**
+     * Changes the value `name` on every copy of the custom item `id` the player carries (a stack
+     * counts once) and fills in each changed copy's text again. Returns the stacks changed; 0 when
+     * the citem has no such value or the player carries none.
+     */
+    fun changeValue(p: Player, id: String, name: String, op: Operations, amount: Long): Int {
+        val defs = valueDefs(id)
+        val def = defs[name] ?: return 0
+        val inventory = p.inventory
+        val contents = inventory.contents
+        var changed = 0
+        for (slot in contents.indices) {
+            val stack = contents[slot]
+            if (id != citemIdOf(stack)) continue
+            val meta = stack!!.itemMeta
+            val data = meta.persistentDataContainer
+            val numbers = CitemValues.readNumbers(data.get(Keys.VALUES.get(), PersistentDataType.STRING))
+            numbers[name] = CitemValues.change(CitemValues.current(numbers, def), op, amount, def)
+            // Kept alike for equal numbers (order, no start values), so such copies still stack
+            val kept = CitemValues.normalize(numbers, defs)
+            if (kept.isEmpty()) {
+                data.remove(Keys.VALUES.get())
+            } else {
+                data.set(Keys.VALUES.get(), PersistentDataType.STRING, CitemValues.writeNumbers(kept))
+            }
+            stack.itemMeta = meta
+            inventory.setItem(slot, personalize(stack, p))
+            changed++
+        }
+        return changed
+    }
+
+    /**
+     * Removes up to `amount` of the custom item `id`, taking only stacks whose value meets
+     * `rule` (in slot order), and returns how many were removed. A copy that doesn't meet it is
+     * never taken.
+     */
+    fun removeCitemWhere(p: Player, id: String, amount: Int, rule: CitemValues.Rule): Int {
+        val inventory = p.inventory
+        val contents = inventory.contents
+        var left = amount
+        for (slot in contents.indices) {
+            if (left <= 0) break
+            val stack = contents[slot]
+            if (id != citemIdOf(stack)) continue
+            val value = valueOf(stack, rule.name) ?: continue
+            if (!rule.matches(value)) continue
+            val take = minOf(left, stack!!.amount)
+            stack.amount = stack.amount - take
+            inventory.setItem(slot, if (stack.amount <= 0) null else stack)
+            left -= take
+        }
+        return amount - left
     }
 
     private fun resolver() = WoSSystems.getInstance().placeholderResolver

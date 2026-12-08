@@ -49,6 +49,13 @@ class CitemInfoLinesTest {
     }
 
     @Test
+    fun valuesAreListed() {
+        assertThat(CitemInfoLines.lines(plain.copy(values = listOf("classes" to "3 / 5"))))
+            .contains("<gray>Values:", " <gray>- <yellow>classes: <white>3 / 5")
+        assertThat(CitemInfoLines.lines(plain)).doesNotContain("<gray>Values:")
+    }
+
+    @Test
     fun showsTheWandAndItsOwner() {
         assertThat(CitemInfoLines.lines(plain.copy(wand = true, wandOwner = "Alex")))
             .contains("<gray>Magic:", " <gray>- <yellow>Wand: <white>Yes, bound to Alex")

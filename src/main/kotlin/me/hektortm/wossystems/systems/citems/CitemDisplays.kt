@@ -29,11 +29,18 @@ class CitemDisplays(private val hub: DAOHub) {
             .firstOrNull { it is ItemDisplay && it.location == location }
             ?.persistentDataContainer?.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING)
 
+    /** The numbers of the values of the item shown by the display at `location` ([Keys.VALUES]), or null. */
+    fun valuesAt(location: Location): String? =
+        location.chunk.entities
+            .firstOrNull { it is ItemDisplay && it.location == location }
+            ?.persistentDataContainer?.get(Keys.VALUES.get(), PersistentDataType.STRING)
+
     /**
      * Places the custom item `id` as a display. `frozenValues` (the placed item's saved
-     * placeholder values) are kept on the display, so picking it up gives them back.
+     * placeholder values) and `values` (its value numbers) are kept on the display, so picking
+     * it up gives them back.
      */
-    fun spawnItemDisplay(blockLocation: Location?, id: String?, p: Player, frozenValues: String?) {
+    fun spawnItemDisplay(blockLocation: Location?, id: String?, p: Player, frozenValues: String?, values: String?) {
         val item = hub.citemDAO.getCitem(id)
         if (blockLocation == null || item == null) {
             println("Spawn location or item is null!")
@@ -54,6 +61,9 @@ class CitemDisplays(private val hub: DAOHub) {
             entity.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.NONE
             if (frozenValues != null) {
                 entity.persistentDataContainer.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, frozenValues)
+            }
+            if (values != null) {
+                entity.persistentDataContainer.set(Keys.VALUES.get(), PersistentDataType.STRING, values)
             }
         }
 

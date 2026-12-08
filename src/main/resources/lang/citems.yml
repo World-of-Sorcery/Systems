@@ -4,13 +4,15 @@ error:
   no-items: "No saved Citems found."
   no-meta: "This item has no metadata."
   not-citem: "This item is not a valid Citem."
+  unknown-value: "§cThe custom item §e%id% §chas no value named §e%value%§c."
 info:
   usage:
-    citem: "Usage: /citem <info|give|remove|help>"
+    citem: "Usage: /citem <info|give|remove|value|help>"
     give: "Usage: /citem give <player> <id> [amount]"
-    remove: "Usage: /citem remove <player> <id> [amount]"
+    remove: "Usage: /citem remove <player> <id> [amount] [<value><op><number>]"
+    value: "Usage: /citem value <add|take|set|reset> <player> <id> <value> [amount]"
     cgive: "Usage: /cgive <player> <id> [amount]"
-    cremove: "Usage: /cremove <player> <id> [amount]"
+    cremove: "Usage: /cremove <player> <id> [amount] [<value><op><number>]"
 
 no-place-live: "Custom items can't be placed on the live server."
 
@@ -21,11 +23,13 @@ help:
   info: "%cyan_300%/citem info §7- Displays info of the held Citem."
   give: "%cyan_300%/citem give <player> <id> [amount] §7- Give a player a Citem (short: /cgive)."
   remove: "%cyan_300%/citem remove <player> <id> [amount] §7- Remove a Citem from a player (short: /cremove)."
+  value: "%cyan_300%/citem value <add|take|set|reset> <player> <id> <value> [amount] §7- Change a value on every copy a player carries."
   help: "%cyan_300%/citem help §7- Displays this help message."
 
 
 given: "§aGiven §e%amount% %id% §ato §e%player%§a."
 removed: "§aRemoved §e%amount% %id% §afrom §e%player%§a."
+value-changed: "§aChanged §e%value% §aon §e%count% §astack(s) of §e%id% §aof §e%player%§a."
 
 update:
   removed: "§7Your Item (%item%§7) has been removed as it was outdated."

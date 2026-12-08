@@ -103,6 +103,17 @@ class CitemDAO(s: ApiServices) {
 
     fun citemExists(id: String?): Boolean = store.exists(id)
 
+    /** The citem's value settings by name (as now in the portal); empty for none or an unknown citem. */
+    fun valueDefs(id: String?): Map<String, CitemValues.Def> =
+        CitemValues.readDefs(CitemTags.text(store.get(id), Keys.VALUE_DEFS))
+
+    /** Every value name of every citem (tab completion). */
+    fun valueNames(): Set<String> {
+        val out = sortedSetOf<String>()
+        for (item in store.asMap().values) out.addAll(CitemValues.readDefs(CitemTags.text(item, Keys.VALUE_DEFS)).keys)
+        return out
+    }
+
     /** The id of the citem marked as the wand (magic spec §6.2; wos-api allows one), or null. */
     fun wandId(): String? {
         for ((key, item) in store.asMap()) {

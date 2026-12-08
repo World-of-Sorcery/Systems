@@ -10,6 +10,7 @@ import me.hektortm.wossystems.permission.PermissionUtil
 import me.hektortm.wossystems.systems.citems.cmd.sub.Give
 import me.hektortm.wossystems.systems.citems.cmd.sub.Info
 import me.hektortm.wossystems.systems.citems.cmd.sub.Remove
+import me.hektortm.wossystems.systems.citems.cmd.sub.Value
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -24,6 +25,7 @@ class CitemCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
         subCommands["info"] = Info()
         subCommands["give"] = Give(WoSSystems.getInstance().citemManager, "give")
         subCommands["remove"] = Remove(hub, "remove")
+        subCommands["value"] = Value(hub, WoSSystems.getInstance().citemManager)
         subCommands["help"] = HelpSubCommand(subCommands.values, "citems")
     }
 

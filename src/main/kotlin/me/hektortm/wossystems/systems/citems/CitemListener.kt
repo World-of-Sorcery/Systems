@@ -142,6 +142,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
         val displayLocation = hub.citemDAO.getDisplayLocation(loc)!!
         // A frozen item gets back the placeholder values it was placed with
         citemManager.putFrozenValues(give, citemDisplays.frozenValuesAt(displayLocation))
+        citemManager.putValues(give, citemDisplays.valuesAt(displayLocation))
         citemDisplays.removeEntityAtLocation(displayLocation)
 
         if (p.gameMode == GameMode.CREATIVE) {
@@ -195,7 +196,11 @@ class CitemListener(private val hub: DAOHub) : Listener {
     private fun placeCitemDisplay(p: Player, loc: Location, data: PersistentDataContainerView) {
         val id = data.get(Keys.ID.get(), PersistentDataType.STRING)
 
-        citemDisplays.spawnItemDisplay(loc, id, p, data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
+        citemDisplays.spawnItemDisplay(
+            loc, id, p,
+            data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING),
+            data.get(Keys.VALUES.get(), PersistentDataType.STRING),
+        )
 
         val type = data.get(Keys.PLACEABLE.get(), PersistentDataType.INTEGER)!!
 

@@ -2,6 +2,10 @@ package me.hektortm.wossystems.placeholder
 
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
+import me.hektortm.wossystems.systems.citems.CitemManager
+import me.hektortm.wossystems.systems.citems.CitemTags
+import me.hektortm.wossystems.systems.citems.CitemValues
+import me.hektortm.wossystems.systems.citems.Keys
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import me.hektortm.wossystems.systems.leaderboards.LeaderboardPlaceholders
@@ -33,6 +37,8 @@ import org.bukkit.plugin.java.JavaPlugin
  * - `{leaderboard.name|uuid|value:<id>:<rank>}`, `{leaderboard.lines|locked|rank:<id>}`:
  *   a leaderboard as this server last read it ([LeaderboardPlaceholders])
  * - `{citems.name|lore|material|model|tooltip:<id>}`: a custom item's data
+ * - `{citem.value|max:<name>}`: a value of the custom item in the player's main hand, its max
+ *   (in a custom item's own name and lore: that copy's, see [CitemValues])
  * - `{<constant id>}`: a constant's value (which may hold placeholders itself)
  *
  * Then calculations in braces are worked out ([Maths]):
@@ -112,6 +118,7 @@ class PlaceholderResolver(private val hub: DAOHub) {
             }
             // A custom item's name and lore are stored as typed, so their own placeholders are filled in here.
             "citems" -> if (id == null) null else nested(citem(key, id), player, binding, depth)
+            CitemValues.NAMESPACE -> if (player == null) null else heldCitemValue(token, player)
             "spells" -> if (player == null || id == null || plugin.magic == null) null else spell(key, id, player)
             "glyph" -> glyph(id)
             // Without an id ({text.sheet}, {shift.x}) the token is left as written.
@@ -211,6 +218,13 @@ class PlaceholderResolver(private val hub: DAOHub) {
             "seconds" -> left.toString()
             else -> null
         }
+    }
+
+    /** `{citem.value|max:<name>}` for the custom item in the player's main hand; null when it has no such value. */
+    private fun heldCitemValue(token: Placeholders.Token, player: Player): String? {
+        val held = player.inventory.itemInMainHand
+        val defs = plugin.citemManager.valueDefs(CitemManager.citemIdOf(held) ?: return null)
+        return CitemValues.token(token, CitemValues.readNumbers(CitemTags.text(held, Keys.VALUES)), defs)
     }
 
     @Suppress("DEPRECATION") // getDisplayName / getLore: the legacy texts the items are stored as
