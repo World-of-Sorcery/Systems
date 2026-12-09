@@ -34,6 +34,21 @@ class MailClaimTest {
         assertThat(MailRules.claimAnswer(true, MailClient.ClaimResult(null, "failed"))).isEqualTo(ClaimAnswer.FAILED)
     }
 
+    @Test
+    fun aLeaderboardRewardKeepsTheEndedBoard() {
+        assertThat(MAIL.leaderboard).isNull()
+        val reward = Mail.fromJson(
+            JsonParser.parseString(
+                """{"id":8,"subject":"1st place","claimable":true,"attachments":[{"kind":"citem","id":"trophy","amount":1}],
+                   "leaderboard":{"id":"race","source_type":"timer","source_id":"snowy_peaks_timer",
+                     "entries":[{"rank":1,"uuid":"$PLAYER","name":"Robin","value":83459}]}}""",
+            ).asJsonObject,
+        )
+        val ended = reward.leaderboard!!
+        assertThat(ended.id).isEqualTo("race")
+        assertThat(ended.board.entries.single().uuid).isEqualTo(PLAYER)
+    }
+
     private companion object {
         val PLAYER: UUID = UUID.fromString("11111111-2222-3333-4444-555555555555")
 

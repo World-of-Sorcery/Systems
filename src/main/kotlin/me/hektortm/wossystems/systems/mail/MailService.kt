@@ -86,7 +86,7 @@ class MailService(private val plugin: WoSSystems, hub: DAOHub, private val clien
         viewer.closeInventory()
         if (!h.readOnly && !m.read()) client.read(h.owner, m.id)
         viewer.showDialog(
-            letters.build(viewer, m, settings, h.readOnly, object : LetterDialog.Actions {
+            letters.build(viewer, h.owner, m, settings, h.readOnly, object : LetterDialog.Actions {
                 override fun claim() {
                     claims.claimOne(viewer, m) { reopen(viewer, h) }
                 }

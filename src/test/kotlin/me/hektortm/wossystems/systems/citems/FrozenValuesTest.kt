@@ -63,4 +63,30 @@ class FrozenValuesTest {
         assertThat(FrozenValues.read("[1,2]")).isEmpty()
         assertThat(FrozenValues.read("")).isEmpty()
     }
+
+    @Test
+    fun givenValuesAreSavedForTheTemplatesTokensOnly() {
+        // A leaderboard reward: the ended board knows the place and the time, not the glyph or the balance
+        val saved = FrozenValues.read(null)
+        val given = { t: Placeholders.Token ->
+            when (t.raw) {
+                "leaderboard.rank:race" -> "1"
+                "timers.best:snowy" -> "1:23.45"
+                "glyph:star" -> "x"
+                "economy.balance:gold" -> null
+                else -> "unused"
+            }
+        }
+        FrozenValues.give(saved, listOf("{glyph:star} #{leaderboard.rank:race}", """[["Time {timers.best:snowy}","{economy.balance:gold}"]]"""), given)
+        assertThat(saved).containsExactlyEntriesOf(mapOf("leaderboard.rank:race" to "1", "timers.best:snowy" to "1:23.45"))
+    }
+
+    @Test
+    fun givenValuesWinWithoutSavingLiveOnes() {
+        // Not frozen: the given values show, the rest stays live and is not saved
+        val saved = FrozenValues.read("""{"player_name":"Robin"}""")
+        val text = fill("{player_name}: {stats.amount:test}", FrozenValues.lookupSaved(saved, ::live))
+        assertThat(text).isEqualTo("Robin: 17")
+        assertThat(saved).containsExactlyEntriesOf(mapOf("player_name" to "Robin"))
+    }
 }
