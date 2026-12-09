@@ -60,14 +60,15 @@ class RegionHandler(private val bossbar: RegionBossBar) : Listener {
         // parent; regions of equal priority that are not parented come in no fixed order.
         val regions = regionManager.getApplicableRegions(BukkitAdapter.asBlockVector(at))
         val before: List<String> = plugin.playerRegions.getOrDefault(player.uniqueId, listOf())
-        val now = ArrayList<String>()
+        val now: List<String> = regions.map { it.id }
+        // Stored before anything runs: enter interactions and quest steps check
+        // `is_in_region` against this list, which must already hold where the player is.
+        plugin.playerRegions[player.uniqueId] = java.util.List.copyOf(now)
 
+        // Each region's own enter interaction, once, when this player walks in.
         for (region in regions) {
-            val id = region.id
-            now.add(id)
-            // Each region's own enter interaction, once, when this player walks in.
             val enterInteraction = region.getFlag(WoSSystems.ENTER_INTERACTION)
-            if (enterInteraction != null && !before.contains(id)) {
+            if (enterInteraction != null && !before.contains(region.id)) {
                 plugin.interactionManager.triggerInteraction(enterInteraction, player, null)
             }
         }
@@ -78,7 +79,6 @@ class RegionHandler(private val bossbar: RegionBossBar) : Listener {
         // Quests waiting for a region to be entered or left.
         for (id in now) if (!before.contains(id)) QuestHooks.report(player, "region", "entered", mapOf("region" to id))
         for (id in before) if (!now.contains(id)) QuestHooks.report(player, "region", "left", mapOf("region" to id))
-        plugin.playerRegions[player.uniqueId] = java.util.List.copyOf(now)
     }
 
     companion object {
