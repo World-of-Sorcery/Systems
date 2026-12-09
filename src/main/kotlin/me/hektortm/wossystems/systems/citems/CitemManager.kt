@@ -98,7 +98,8 @@ class CitemManager(private val hub: DAOHub) {
      * from `CitemDAO.getCitem` still shows its placeholders as typed.
      *
      * A frozen item ([Keys.FROZEN]) given to a player is filled in from the values saved on it
-     * ([FrozenValues]); the ones it has none for yet are filled in for `p` and saved.
+     * ([FrozenValues]); the ones it has none for yet are filled in for `p` and saved. Values an
+     * item was given with ([giveValues]) are shown from it too, frozen or not.
      */
     fun <T : ItemStack?> personalize(item: T, p: Player?): T {
         if (item == null || !item.hasItemMeta() || !hasPlaceholders(item)) return item
@@ -136,22 +137,42 @@ class CitemManager(private val hub: DAOHub) {
     }
 
     /**
-     * Runs `use` with how the item's tokens are read for `p`: live, or, for a frozen item and a
-     * player, from the values saved on `meta`; values read live for it are written back there.
-     * `{citem.value|max:…}` always read the item's own value numbers ([CitemValues]), never frozen.
+     * Runs `use` with how the item's tokens are read for `p`: from the values saved on `meta`
+     * where it has them ([FrozenValues]), else live. For a frozen item and a player, values read
+     * live are written back there. `{citem.value|max:…}` always read the item's own value
+     * numbers ([CitemValues]), never saved ones.
      */
     private fun <R> withValues(meta: ItemMeta, p: Player?, use: ((Placeholders.Token) -> String?) -> R): R {
         val data = meta.persistentDataContainer
-        // {citem.value|max:…} read this copy's own numbers, before (never through) the frozen values
+        // {citem.value|max:…} read this copy's own numbers, before (never through) the saved values
         val numbers = CitemValues.readNumbers(data.get(Keys.VALUES.get(), PersistentDataType.STRING))
         val defs = valueDefs(data.get(Keys.ID.get(), PersistentDataType.STRING))
         val own = { other: (Placeholders.Token) -> String? -> CitemValues.lookup(numbers, defs, other) }
-        if (p == null || true != data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)) return use(own(resolver().lookup(p)))
+        val frozen = p != null && true == data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)
         val saved = FrozenValues.read(data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
+        if (!frozen) return use(own(if (saved.isEmpty()) resolver().lookup(p) else FrozenValues.lookupSaved(saved, resolver().lookup(p))))
         val before = saved.size
         val result = use(own(FrozenValues.lookup(saved, resolver().lookup(p))))
         if (saved.size != before) data.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, FrozenValues.write(saved))
         return result
+    }
+
+    /**
+     * Saves on `item` the values `given` has for the tokens of its name and lore (a leaderboard
+     * reward's place and time, from the ended board): from then on they are shown instead of live
+     * ones, whoever holds the item, as a frozen item's are. Call before [personalize].
+     */
+    fun giveValues(item: ItemStack, given: (Placeholders.Token) -> String?) {
+        val templates = templates(item)
+        if (templates.isEmpty()) return
+        val meta = item.itemMeta
+        val data = meta.persistentDataContainer
+        val saved = FrozenValues.read(data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
+        val before = HashMap(saved)
+        FrozenValues.give(saved, templates, given)
+        if (saved == before) return
+        data.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, FrozenValues.write(saved))
+        item.itemMeta = meta
     }
 
     /**

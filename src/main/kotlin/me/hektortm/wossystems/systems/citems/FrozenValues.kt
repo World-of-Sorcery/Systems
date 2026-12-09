@@ -14,6 +14,9 @@ import me.hektortm.wossystems.placeholder.Placeholders
  * A token without a saved value (one the edit added) is filled in live, for whoever holds the
  * item then, and saved from then on. Layout tokens (glyphs, shifts, glyph-sheet text) are never
  * saved: they are part of the look, not a value. Pure: the live values come from the caller.
+ *
+ * An item that isn't frozen can carry saved values too: the ones it was given with ([give], a
+ * leaderboard reward's place and time). They are shown the same way; other tokens stay live.
  */
 object FrozenValues {
 
@@ -54,4 +57,21 @@ object FrozenValues {
                 saved[token.raw] ?: live(token)?.also { saved[token.raw] = it }
             }
         }
+
+    /** A token's value: the saved one, else the live one; nothing is added (an item that isn't frozen). */
+    fun lookupSaved(saved: Map<String, String>, live: (Placeholders.Token) -> String?): (Placeholders.Token) -> String? =
+        { token -> if (token.namespace in LAYOUT) live(token) else saved[token.raw] ?: live(token) }
+
+    /**
+     * Saves in `saved` the values `given` has for the value tokens of `templates` (an item's name
+     * and lore as typed), replacing what was saved for them. Tokens `given` doesn't know are left.
+     */
+    fun give(saved: MutableMap<String, String>, templates: List<String>, given: (Placeholders.Token) -> String?) {
+        for (template in templates) {
+            Placeholders.replace(template) { token ->
+                if (token.namespace !in LAYOUT) given(token)?.let { saved[token.raw] = it }
+                null
+            }
+        }
+    }
 }

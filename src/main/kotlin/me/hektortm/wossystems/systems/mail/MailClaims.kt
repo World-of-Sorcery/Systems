@@ -35,7 +35,7 @@ class MailClaims(
     /** Refuses on the hub, without room, or while another claim runs; null when the claim may go to the API. */
     private fun refusal(p: Player, m: Mail): String? {
         if (!MailRules.claimAllowedHere(WoSCore.identity().tag())) return "claim.hub"
-        val give = items.attachments(m, ArrayList())
+        val give = items.attachments(m, p.uniqueId, p, ArrayList())
         val storage = p.inventory.storageContents
         if (!MailRules.fits(needs(give, storage), emptySlots(storage))) return "claim.no-room"
         return null
@@ -44,7 +44,7 @@ class MailClaims(
     fun claimOne(p: Player, m: Mail, after: Runnable) {
         val refused = refusal(p, m)
         if (refused != null) {
-            val need = MailRules.slotsNeeded(needs(items.attachments(m, ArrayList()), p.inventory.storageContents))
+            val need = MailRules.slotsNeeded(needs(items.attachments(m, p.uniqueId, p, ArrayList()), p.inventory.storageContents))
             Utils.success(p, "mail", refused, "%count%", need.toString())
             after.run()
             return
@@ -88,7 +88,7 @@ class MailClaims(
      * overflow mail); the claim commands are not run, and the log says so.
      */
     private fun mailBack(p: Player, m: Mail) {
-        val back = items.attachments(m, ArrayList())
+        val back = items.attachments(m, p.uniqueId, null, ArrayList())
         if (back.isNotEmpty()) plugin.itemDelivery.give(p, back, "Mail: " + m.subject)
         if (m.claimCommands.isNotEmpty()) {
             plugin.logger.warning("[Mail] " + p.name + " left while claiming mail " + m.id + ": items mailed back, claim commands not run")
@@ -98,7 +98,7 @@ class MailClaims(
     /** Gives a claimed mail's items and runs its claim effects (server thread). */
     private fun give(p: Player, m: Mail): Boolean {
         val missing = ArrayList<String>()
-        val give = items.attachments(m, missing)
+        val give = items.attachments(m, p.uniqueId, p, missing)
         // What fits goes in and counts as obtained; the rest (rare: room was checked) is mailed back.
         plugin.itemDelivery.give(p, give, "Mail: " + m.subject)
         for (what in missing) {
@@ -125,7 +125,7 @@ class MailClaims(
         val refused = if (m == null) null else refusal(p, m)
         if (m == null || refused != null) {
             if (m != null && refused != null) {
-                val need = MailRules.slotsNeeded(needs(items.attachments(m, ArrayList()), p.inventory.storageContents))
+                val need = MailRules.slotsNeeded(needs(items.attachments(m, p.uniqueId, p, ArrayList()), p.inventory.storageContents))
                 Utils.success(p, "mail", refused, "%count%", need.toString())
             }
             Utils.success(p, "mail", "claim.all", "%count%", claimed.toString())

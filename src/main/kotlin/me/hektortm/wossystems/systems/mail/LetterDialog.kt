@@ -11,7 +11,9 @@ import me.hektortm.wossystems.systems.mail.model.MailAttachment
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickCallback
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
 import java.time.Duration
+import java.util.UUID
 import java.util.function.BiFunction
 import java.util.function.Function
 
@@ -35,7 +37,8 @@ class LetterDialog(
         fun back()
     }
 
-    fun build(viewer: Player, m: Mail, s: MailSettings, readOnly: Boolean, actions: Actions): Dialog {
+    /** The letter of mail `m` in `owner`'s mailbox, as `viewer` (the owner, or staff reading it) sees it. */
+    fun build(viewer: Player, owner: UUID, m: Mail, s: MailSettings, readOnly: Boolean, actions: Actions): Dialog {
         val l = s.letter
         val body = ArrayList<DialogBody>()
         if (l.showSender) body.add(line("&7" + lang.apply("letter.from").replace("%sender%", "&f" + MailRules.senderLine(m, lang.apply("box.server")))))
@@ -43,7 +46,7 @@ class LetterDialog(
         if (m.body.isNotBlank()) body.add(DialogBody.plainMessage(MailItems.text(placeholders.apply(m.body, viewer)), 300))
         if (l.showItems && m.attachments.isNotEmpty()) {
             body.add(line("&7" + lang.apply("letter.items")))
-            for (a in m.attachments) body.add(itemBody(a))
+            for (a in m.attachments) body.add(itemBody(items.attachment(a, m, owner, viewer), a))
         }
         val buttons = ArrayList<ActionButton>()
         if (!readOnly && m.claimable && !m.claimed()) buttons.add(button(l.labels["claim"]) { actions.claim() })
@@ -69,8 +72,7 @@ class LetterDialog(
                 .type(DialogType.confirmation(button(lang.apply("delete.button")) { yes.run() }, button(lang.apply("delete.keep")) { no.run() }))
         }
 
-    private fun itemBody(a: MailAttachment): DialogBody {
-        val item = items.attachment(a)
+    private fun itemBody(item: ItemStack?, a: MailAttachment): DialogBody {
         if (item == null) {
             val summary = a.summary
             val what = if (summary != null && summary.name.isNotEmpty()) summary.name else lang.apply("letter.unreadable")

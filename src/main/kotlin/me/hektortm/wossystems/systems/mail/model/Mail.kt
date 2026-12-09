@@ -2,6 +2,7 @@ package me.hektortm.wossystems.systems.mail.model
 
 import com.google.gson.JsonObject
 import me.hektortm.wossystems.content.Json
+import me.hektortm.wossystems.systems.leaderboards.RewardBoard
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
@@ -10,6 +11,7 @@ import java.util.UUID
 /**
  * One mail in a player's mailbox, as wos-api answers it. `senderKind`: server, player or overflow.
  * `claimable`: it has items or claim commands (only then can it be claimed); otherwise it is only read.
+ * `leaderboard`: on a leaderboard reward, the board as it ended (its items are filled in from it); null otherwise.
  */
 data class Mail(
     val id: Long,
@@ -27,6 +29,7 @@ data class Mail(
     val createdAt: Instant,
     val readAt: Instant?,
     val claimedAt: Instant?,
+    val leaderboard: RewardBoard? = null,
 ) {
     fun claimed(): Boolean = claimedAt != null
 
@@ -41,6 +44,7 @@ data class Mail(
                 MailIcon.of(Json.field(o, "icon")), MailIcon.of(Json.field(o, "icon_opened")), java.util.List.copyOf(attachments),
                 java.util.List.copyOf(Json.strings(o, "claim_commands")), Json.str(o, "preset_id"), Json.bool(o, "claimable", false),
                 time(Json.str(o, "created_at")), timeOrNull(Json.str(o, "read_at")), timeOrNull(Json.str(o, "claimed_at")),
+                RewardBoard.of(Json.field(o, "leaderboard")),
             )
         }
 
