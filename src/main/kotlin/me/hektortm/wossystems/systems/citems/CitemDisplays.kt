@@ -5,6 +5,7 @@ import org.bukkit.Color
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Particle
+import org.bukkit.entity.Display
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
 import org.bukkit.persistence.PersistentDataType
@@ -59,6 +60,8 @@ class CitemDisplays(private val hub: DAOHub) {
         val itemDisplay = blockLocation.world.spawn(displayLocation, ItemDisplay::class.java) { entity ->
             entity.setItemStack(item)
             entity.itemDisplayTransform = ItemDisplay.ItemDisplayTransform.NONE
+            // The bright flag: always fully lit, never dark from the light where it stands.
+            if (CitemTags.isSet(item, Keys.BRIGHT)) entity.brightness = Display.Brightness(15, 15)
             if (frozenValues != null) {
                 entity.persistentDataContainer.set(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING, frozenValues)
             }

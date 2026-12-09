@@ -30,6 +30,7 @@ import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.function.Supplier
+import kotlin.random.Random
 import org.bukkit.inventory.EquipmentSlot as BukkitSlot
 
 /**
@@ -48,8 +49,11 @@ class SpellVisuals(private val plugin: Plugin, litter: SpellLitter) : Listener {
 
     // ── firework, lightning ──
 
-    /** A firework at `at` that bursts at once (`height` 0) or after rising a little; tagged so it hurts no one. */
-    fun firework(at: Location, color: String, fade: String, style: String, flicker: Boolean, trail: Boolean, height: Double) {
+    /**
+     * A firework at `at`, tagged so it hurts no one. With a `flight` duration (1–3) it flies like a rocket
+     * of that duration and bursts when one would; without, it bursts at once (`height` 0) or after rising a little.
+     */
+    fun firework(at: Location, color: String, fade: String, style: String, flicker: Boolean, trail: Boolean, height: Double, flight: Int) {
         val w = at.world ?: return
         val rgb = rgb(color)
         val type = when (style) {
@@ -66,11 +70,15 @@ class SpellVisuals(private val plugin: Plugin, litter: SpellLitter) : Listener {
             f.isPersistent = false
             val meta = f.fireworkMeta
             meta.addEffect(b.build())
-            meta.power = 0
+            meta.power = flight.coerceIn(0, 3)
             f.fireworkMeta = meta
         }
-        if (height <= 0) fw.detonate()
-        else fw.ticksToDetonate = maxOf(1L, Math.round(height * 6)).toInt()
+        when {
+            // A rocket's own lifetime for that flight duration (Minecraft: 10 × (1 + power) + 0–5 + 0–6 ticks).
+            flight > 0 -> fw.ticksToDetonate = 10 * (1 + flight.coerceIn(1, 3)) + Random.nextInt(6) + Random.nextInt(7)
+            height <= 0 -> fw.detonate()
+            else -> fw.ticksToDetonate = maxOf(1L, Math.round(height * 6)).toInt()
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

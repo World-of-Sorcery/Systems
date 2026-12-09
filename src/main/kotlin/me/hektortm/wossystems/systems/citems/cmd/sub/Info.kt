@@ -43,7 +43,7 @@ class Info : SubCommand() {
         val itemId = data.get(Keys.ID.get(), PersistentDataType.STRING)
         val mm = MiniMessage.miniMessage()
 
-        val url = "https://admin.worldofsorcery.com/dashboard/gamedesign/citems/$itemId"
+        val url = "$PORTAL_URL/dashboard/gamedesign/citems/$itemId"
 
         p.sendMessage(mm.deserialize("<green>Item Information:"))
         p.sendMessage(mm.deserialize("<gray>Material: <white><material>", Placeholder.unparsed("material", item.type.name)))
@@ -87,6 +87,8 @@ class Info : SubCommand() {
         leftAction = text(data, Keys.LEFT_ACTION),
         rightAction = text(data, Keys.RIGHT_ACTION),
         placedAction = text(data, Keys.PLACED_ACTION),
+        bright = flag(data, Keys.BRIGHT),
+        portalUrl = PORTAL_URL,
     )
 
     /** The citem's values with this copy's number: "3 / 5", or "3" without a max. */
@@ -124,6 +126,9 @@ class Info : SubCommand() {
         .sorted()
 
     private companion object {
+        /** The portal, where the identifier and the action ids link to. */
+        const val PORTAL_URL = "https://admin.worldofsorcery.com"
+
         val SHOWN_ELSEWHERE = setOf(
             "minecraft:custom_data", "minecraft:item_model", "minecraft:tooltip_style", "minecraft:tooltip_display",
         )

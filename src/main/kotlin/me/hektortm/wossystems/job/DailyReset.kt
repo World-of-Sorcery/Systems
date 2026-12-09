@@ -6,7 +6,7 @@ import org.bukkit.scheduler.BukkitRunnable
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
-/** Once a day at 00:00 server time: clears the daily stats and daily unlockables. */
+/** Once a day at 00:00 server time: clears the daily stats, unlockables and cooldowns (ids starting with daily_). */
 class DailyReset(private val hub: DAOHub) {
 
     fun startResetTimer() {
@@ -36,5 +36,6 @@ class DailyReset(private val hub: DAOHub) {
     private fun runDailyReset() {
         hub.statsDAO.resetDailyStats()
         hub.unlockableDAO.resetDailyUnlockables()
+        hub.cooldownDAO.resetDailyCooldowns()
     }
 }

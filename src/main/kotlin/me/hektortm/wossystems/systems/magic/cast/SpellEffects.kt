@@ -90,7 +90,7 @@ internal class SpellEffects(private val cast: SpellRun) {
                 val fade = n.str("color2")
                 services.visuals.firework(
                     c.point, cast.color(n.str("color")), if (fade.isBlank()) "" else cast.color(fade), n.str("style"),
-                    n.bool("flicker"), n.bool("trail"), n.num("height"),
+                    n.bool("flicker"), n.bool("trail"), n.num("height"), n.integer("flight"),
                 )
             }
             "lightning" -> services.visuals.lightning(c.point)
@@ -266,6 +266,7 @@ internal class SpellEffects(private val cast: SpellRun) {
             n.str("billboard"), n.str("grow"), n.bool("glow"), optionalColor(n.str("glow_color")),
             SpellDisplays.brightness(n.str("brightness"), n.integer("block_light"), n.integer("sky_light")),
             n.num("view_range").toFloat(), n.num("shadow_radius").toFloat(), n.num("shadow_strength").toFloat(), n.num("seconds"),
+            head = n.str("head"),
         )
         services.visuals.displays.show(at, look, follow)
     }

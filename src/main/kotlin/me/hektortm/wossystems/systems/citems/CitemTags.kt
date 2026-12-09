@@ -24,7 +24,7 @@ object CitemTags {
 
     /**
      * Writes the tags of the citem `id` from its data: the id, the update id, the wand flag and
-     * magic component, the flags (placeable, unstashable, unplaceable, unwearable, frozen,
+     * magic component, the flags (placeable, bright, unstashable, unplaceable, unwearable, frozen,
      * undroppable, unusable) and the click / placed interactions.
      */
     fun apply(meta: ItemMeta, id: String, data: JsonObject) {
@@ -52,7 +52,7 @@ object CitemTags {
 
             for ((flag, key) in listOf(
                 "unstashable" to Keys.UNSTASHABLE, "unplaceable" to Keys.UNPLACEABLE,
-                "unwearable" to Keys.UNWEARABLE, "frozen" to Keys.FROZEN,
+                "unwearable" to Keys.UNWEARABLE, "frozen" to Keys.FROZEN, "bright" to Keys.BRIGHT,
             )) {
                 if (flags.boolOr(flag, false)) pdc.set(key.get(), PersistentDataType.BOOLEAN, true)
             }

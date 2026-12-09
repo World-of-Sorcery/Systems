@@ -1,5 +1,6 @@
 package me.hektortm.wossystems.systems.magic.cast
 
+import com.destroystokyo.paper.profile.ProfileProperty
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.systems.citems.CitemDAO
 import me.hektortm.wossystems.systems.guis.GuiRules
@@ -21,6 +22,7 @@ import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent
 import org.bukkit.event.world.EntitiesLoadEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.Vector
 import java.util.UUID
@@ -58,15 +60,21 @@ class SpellLitter(private val plugin: WoSSystems, private val citems: CitemDAO) 
     /**
      * The stack for an item field with an optional model field (2026-11-03 spec §4): the
      * item showing that model (a bare name is `wos:`); with a model and no item, a paper
-     * item carries it. Null when neither gives anything.
+     * item carries it. `head` (request #17): a player head's texture, a link or base64 value as on
+     * GUI heads; ignored on any other item. Null when neither item nor model gives anything.
      */
-    fun modelled(item: String, model: String): ItemStack? {
+    fun modelled(item: String, model: String, head: String = ""): ItemStack? {
         val key = GuiRules.resourceKey(model, "wos")
         if (key == null && model.isNotBlank() && unknownItems.add("model $model")) plugin.logger.warning("[Magic] invalid model '$model'")
         val s = (if (item.isBlank()) (if (key == null) null else ItemStack(Material.PAPER)) else stack(item)) ?: return null
-        if (key == null) return s
+        if (key == null && head.isBlank()) return s
         val meta = s.itemMeta ?: return s
-        meta.setItemModel(NamespacedKey(key.namespace, key.path))
+        if (key != null) meta.setItemModel(NamespacedKey(key.namespace, key.path))
+        if (head.isNotBlank() && meta is SkullMeta) {
+            val profile = Bukkit.createProfile(UUID.randomUUID())
+            profile.setProperty(ProfileProperty("textures", GuiRules.skinTexture(head)))
+            meta.playerProfile = profile
+        }
         s.itemMeta = meta
         return s
     }

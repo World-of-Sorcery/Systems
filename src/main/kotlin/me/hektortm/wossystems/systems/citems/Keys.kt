@@ -24,6 +24,8 @@ enum class Keys(private val keyName: String) {
     PLACED_ACTION("action-placed"),
     RIGHT_ACTION("action-right"),
     PLACEABLE("placeable"),
+    /** Placed as a decoration, it is lit at full light (15) instead of the light where it stands (request #23). */
+    BRIGHT("bright"),
     UUUID("update_uuid"),
     /** The citem marked as the wand (magic spec §6.2). */
     WAND("wand"),

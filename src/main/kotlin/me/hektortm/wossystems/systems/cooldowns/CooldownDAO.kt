@@ -12,6 +12,7 @@ import me.hektortm.wossystems.player.PlayerSessions
 import me.hektortm.wossystems.systems.cooldowns.model.Cooldown
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import me.hektortm.wossystems.systems.quests.QuestHooks
+import org.bukkit.Bukkit
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import java.time.Instant
@@ -93,6 +94,20 @@ class CooldownDAO(s: ApiServices) {
         writer.delete(localPath(p.uniqueId, id, binding))
     }
 
+    /**
+     * The daily reset (00:00, request #7): drops the online players' `daily_*` cooldowns, global
+     * and local, so they can be used again. The API clears the stored ones in the same reset
+     * (StatsDAO.resetDailyStats posts it). End interactions don't run, as for stats and unlockables.
+     */
+    fun resetDailyCooldowns() {
+        for (p in Bukkit.getOnlinePlayers()) {
+            val s = sessions.get(p.uniqueId) ?: continue
+            s.cooldowns.keys.removeIf { it.startsWith(DAILY) }
+            // A local key starts with its cooldown id (PlayerSession.localCooldownKey).
+            s.localCooldowns.keys.removeIf { it.startsWith(DAILY) }
+        }
+    }
+
     // ─── Queries ────────────────────────────────────────────────────────────────
 
     fun isCooldownActive(p: OfflinePlayer, id: String?): Boolean = getRemainingSeconds(p, id) != null
@@ -166,6 +181,9 @@ class CooldownDAO(s: ApiServices) {
         CooldownRules.remainingSeconds(start, getCooldownDuration(id), System.currentTimeMillis())
 
     private companion object {
+        /** The id prefix of cooldowns the daily reset clears, as for stats and unlockables. */
+        const val DAILY = "daily_"
+
         fun path(uuid: UUID, id: String): String = "/v1/players/" + uuid + "/cooldowns/" + seg(id)
 
         fun localPath(uuid: UUID, id: String, key: String?): String = path(uuid, id) + "/local/" + seg(key)
