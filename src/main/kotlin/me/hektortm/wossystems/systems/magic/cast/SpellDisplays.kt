@@ -38,12 +38,14 @@ class SpellDisplays(private val plugin: Plugin, private val litter: SpellLitter)
      * `itemTransform`) / `block` (with states) / `text` by `kind`; text already filled in.
      * `stretch` multiplies `scale` per axis; `tilt` is degrees around x, y, z; `offset` the
      * translation; `brightness` packed, or -1 for the world's light; colours are #RRGGBB or "".
+     * `head`: a player head item's texture (link or base64 value), "" for none.
      */
     data class DisplayLook(
         val kind: String, val item: String, val model: String, val itemTransform: String, val block: String, val text: String,
         val textStyle: TextStyle, val scale: Double, val stretch: Vec3, val tilt: Vec3, val offset: Vec3, val up: Double, val spin: Double,
         val spinAxis: Char, val billboard: String, val grow: String, val glow: Boolean, val glowColor: String, val brightness: Int,
         val viewRange: Float, val shadowRadius: Float, val shadowStrength: Float, val seconds: Double,
+        val head: String = "",
     )
 
     /** A text display's look: line width (pixels), background ARGB, text opacity, style flags. */
@@ -110,7 +112,7 @@ class SpellDisplays(private val plugin: Plugin, private val litter: SpellLitter)
             when (look.kind) {
                 "block" -> SpellFx.blockData(look.block)?.let { SpigotConversionUtil.fromBukkitBlockData(it).globalId }
                 "text" -> ColorText.component(look.text)
-                else -> litter.modelled(look.item, look.model)?.let { SpigotConversionUtil.fromBukkitItemStack(it) }
+                else -> litter.modelled(look.item, look.model, look.head)?.let { SpigotConversionUtil.fromBukkitItemStack(it) }
             }
         } catch (e: RuntimeException) {
             plugin.logger.warning("[Magic] display can't be shown: " + e.message)

@@ -4,6 +4,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import me.hektortm.wossystems.systems.citems.CitemRules
 import net.kyori.adventure.text.minimessage.MiniMessage
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 /** What `/citem info` read off the held item ([Info] reads it; [CitemInfoLines] lays it out). */
 data class CitemInfoFacts(
@@ -33,6 +35,10 @@ data class CitemInfoFacts(
     val leftAction: String? = null,
     val rightAction: String? = null,
     val placedAction: String? = null,
+    /** Placed, it is lit at full light ([me.hektortm.wossystems.systems.citems.Keys.BRIGHT]). */
+    val bright: Boolean = false,
+    /** The portal's address (the one the identifier links to); the action ids link to their interaction there. "": plain ids. */
+    val portalUrl: String = "",
 )
 
 /**
@@ -51,6 +57,7 @@ object CitemInfoLines {
             out += entry(label, yesNo(on))
         }
         out += entry("Placeable", placeable(f.placeable))
+        out += entry("Full Bright", yesNo(f.bright))
         out += entry("Frozen", yesNo(f.frozen))
         if (f.frozen) out += frozenValues(f.frozenValues)
         if (f.values.isNotEmpty()) {
@@ -67,10 +74,23 @@ object CitemInfoLines {
         out += "<gray>Components: <white>" + esc(f.components.joinToString(", ").ifEmpty { "None" })
 
         out += "<gray>Actions:"
-        out += entry("Left-Click Action", esc(f.leftAction ?: "None"))
-        out += entry("Right-Click Action", esc(f.rightAction ?: "None"))
-        out += entry("Placed Action", esc(f.placedAction ?: "None"))
+        out += entry("Left-Click Action", action(f.leftAction, f.portalUrl))
+        out += entry("Right-Click Action", action(f.rightAction, f.portalUrl))
+        out += entry("Placed Action", action(f.placedAction, f.portalUrl))
         return out
+    }
+
+    /**
+     * An action's interaction id; with the portal's address, a link that opens the interaction
+     * there (request #14). The id is escaped as text and percent-encoded in the link.
+     */
+    private fun action(id: String?, portalUrl: String): String {
+        if (id == null) return "None"
+        if (portalUrl.isBlank()) return esc(id)
+        val path = URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20")
+        val url = (portalUrl.trim().trimEnd('/') + "/dashboard/gamedesign/interactions/" + path).replace("'", "%27")
+        // Looks like the identifier's link above it.
+        return "<click:open_url:'$url'><hover:show_text:'<green>Click to open Interaction'><yellow><underlined>${esc(id)}</underlined></yellow></hover></click>"
     }
 
     private fun entry(label: String, value: String) = " <gray>- <yellow>$label: <white>$value"

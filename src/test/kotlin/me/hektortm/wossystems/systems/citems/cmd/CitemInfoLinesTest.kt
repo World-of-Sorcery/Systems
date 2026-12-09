@@ -100,4 +100,23 @@ class CitemInfoLinesTest {
         assertThat(CitemInfoLines.lines(plain.copy(rightAction = "say <red>hi")))
             .contains(" <gray>- <yellow>Right-Click Action: <white>say \\<red>hi")
     }
+
+    @Test
+    fun actionsLinkToThePortalWhenItsAddressIsSet() {
+        val lines = CitemInfoLines.lines(plain.copy(leftAction = "open_shop", portalUrl = "https://portal.example/"))
+        assertThat(lines).contains(
+            " <gray>- <yellow>Left-Click Action: <white><click:open_url:'https://portal.example/dashboard/gamedesign/interactions/open_shop'>" +
+                "<hover:show_text:'<green>Click to open Interaction'><yellow><underlined>open_shop</underlined></yellow></hover></click>",
+            " <gray>- <yellow>Right-Click Action: <white>None",
+        )
+        // A strange id stays text, and can't break out of the link.
+        assertThat(CitemInfoLines.lines(plain.copy(leftAction = "a'b <red>", portalUrl = "https://portal.example")))
+            .anyMatch { it.contains("interactions/a%27b%20%3Cred%3E'") && it.contains("<underlined>a'b \\<red></underlined>") }
+    }
+
+    @Test
+    fun showsTheBrightFlag() {
+        assertThat(CitemInfoLines.lines(plain)).contains(" <gray>- <yellow>Full Bright: <white>No")
+        assertThat(CitemInfoLines.lines(plain.copy(bright = true))).contains(" <gray>- <yellow>Full Bright: <white>Yes")
+    }
 }

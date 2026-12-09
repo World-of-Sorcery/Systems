@@ -80,8 +80,8 @@ class StatsDAO(s: ApiServices) {
     /** Clears every `daily_*` stat and unlockable for all players. */
     fun resetDailyStats() {
         for (s in onlineSessions()) s.stats.keys.removeIf { it.startsWith("daily_") }
-        // One API call resets stats AND unlockables of this server's realm, so only this
-        // method posts; UnlockableDAO.resetDailyUnlockables just clears its cache.
+        // One API call resets the daily stats, unlockables and cooldowns of this server's realm, so only
+        // this method posts; UnlockableDAO / CooldownDAO resetDaily… just clear their caches.
         if (JobRules.runsScheduled()) writer.post("/v1/server/daily-reset", null)
     }
 
