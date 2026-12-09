@@ -81,4 +81,11 @@ class WebhookRulesTest {
         assertThat(WebhookRules.accept("player_reset", true)).isTrue()
         assertThat(WebhookRules.accept("player_reset", false)).isTrue()
     }
+
+    /** A skin signed by the API is needed on every server, live too (looks show it). */
+    @Test
+    fun skinSignedAcceptedOnLive() {
+        assertThat(WebhookRules.accept("skin_signed", live())).isTrue()
+        assertThat(WebhookRules.accept("skins", live())).isFalse()
+    }
 }

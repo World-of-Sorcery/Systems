@@ -26,7 +26,8 @@ object WebhookRules {
     fun accept(type: String, live: Boolean): Boolean {
         if (!live) return true
         // player_mail: "this player has new mail" (mail is player state, not content).
-        return "player_balance" == type || "player_reset" == type || "player_mail" == type
+        // skin_signed: a Skin Library picture was signed; NPC looks on every server show it.
+        return "player_balance" == type || "player_reset" == type || "player_mail" == type || "skin_signed" == type
     }
 
     /**

@@ -4,7 +4,9 @@ import me.hektortm.wossystems.systems.interactions.DisplaySettings.Kind
 import me.hektortm.wossystems.systems.interactions.DisplaySettings.Vec3
 import java.util.Locale
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The server-free rules of interaction displays: rotation maths, where an
@@ -29,7 +31,41 @@ object DisplayRules {
             minX < o.maxX && maxX > o.minX &&
                 minY < o.maxY && maxY > o.minY &&
                 minZ < o.maxZ && maxZ > o.minZ
+
+        /**
+         * How far along [dir] (any length) a line of sight from [from] enters the box: 0 when it
+         * starts inside, null when it misses or enters beyond [max] blocks.
+         */
+        fun rayHit(from: Vec3, dir: Vec3, max: Double): Double? {
+            val len = sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z)
+            if (len == 0.0 || !len.isFinite()) return null
+            var near = 0.0
+            var far = max
+            for ((o, d, lo, hi) in listOf(
+                Slab(from.x, dir.x / len, minX, maxX),
+                Slab(from.y, dir.y / len, minY, maxY),
+                Slab(from.z, dir.z / len, minZ, maxZ),
+            )) {
+                if (d == 0.0) {
+                    if (o < lo || o > hi) return null
+                    continue
+                }
+                var t1 = (lo - o) / d
+                var t2 = (hi - o) / d
+                if (t1 > t2) t1 = t2.also { t2 = t1 }
+                near = maxOf(near, t1)
+                far = minOf(far, t2)
+                if (near > far) return null
+            }
+            return near
+        }
+
+        private data class Slab(val origin: Double, val dir: Double, val lo: Double, val hi: Double)
     }
+
+    /** Where an interaction's displays stand from: an NPC's feet, or the bound block's centre. */
+    fun anchor(npc: Boolean, x: Double, y: Double, z: Double): Vec3 =
+        if (npc) Vec3(x, y, z) else Vec3(floor(x) + 0.5, floor(y) + 0.5, floor(z) + 0.5)
 
     // ── rotation ───────────────────────────────────────────────────────────────
 

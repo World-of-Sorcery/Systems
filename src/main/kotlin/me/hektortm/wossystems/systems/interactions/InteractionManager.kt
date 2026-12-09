@@ -12,11 +12,13 @@ import me.hektortm.wossystems.systems.interactions.InterListener.Companion.build
 import me.hektortm.wossystems.systems.interactions.model.Interaction
 import me.hektortm.wossystems.systems.interactions.model.InteractionAction
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
+import me.hektortm.wossystems.systems.interactions.npclook.NpcLookManager
 import me.hektortm.wossystems.systems.quests.QuestHooks
 import net.citizensnpcs.api.CitizensAPI
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World
+import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import java.util.UUID
@@ -44,12 +46,23 @@ class InteractionManager(private val hub: DAOHub) {
     private val actionHandler: ActionHandler = plugin.actionHandler
     val hologramManager: HologramManager = HologramManager(hub)
     val displayManager: DisplayManager = DisplayManager(hub, this)
+    val npcLooks: NpcLookManager = NpcLookManager(hub, hub.npcSkins) { line, player, key ->
+        plugin.placeholderResolver.resolvePlaceholders(line, player, key)
+    }
 
     /** player → (interaction id → when they last ran it by clicking). */
     private val lastClicks = HashMap<UUID, MutableMap<String?, Long>>()
 
     /** Drawing failures already logged (see [reportOnce]). */
     private val reported = HashSet<String>()
+
+    private val particleHandler by lazy { ParticleHandler(hub) }
+
+    /** Redraws a binding at once when what a player looks at changes (is_looking_at). */
+    val lookWatcher = LookWatcher(this)
+
+    /** The last pass's NPCs with looks, by NPC id (a redraw needs the interactions bound to one). */
+    private var lastLooks: Map<Int, LookTarget> = emptyMap()
 
     /** A player and where they stand, read once per pass of the interaction task. */
     private class Viewer(val player: Player, val world: World?, val x: Double, val y: Double, val z: Double) {
@@ -90,7 +103,7 @@ class InteractionManager(private val hub: DAOHub) {
         lastClicks.remove(player.uniqueId)
     }
 
-    private fun getInteraction(id: String?): Interaction? = hub.interactionDAO.getInteractionByID(id)
+    internal fun getInteraction(id: String?): Interaction? = hub.interactionDAO.getInteractionByID(id)
 
     /**
      * Starts the repeating per-tick visual task for all interactions.
@@ -102,7 +115,6 @@ class InteractionManager(private val hub: DAOHub) {
      * displays and checks which players walked into one.
      */
     fun interactionTask() {
-        val particleHandler = ParticleHandler(hub)
         plugin.logger.info("[InteractionManager] Starting interaction task.")
 
         object : BukkitRunnable() {
@@ -118,12 +130,27 @@ class InteractionManager(private val hub: DAOHub) {
 
         Bukkit.getPluginManager().registerEvents(hologramManager, plugin)
         Bukkit.getPluginManager().registerEvents(displayManager, plugin)
+        Bukkit.getPluginManager().registerEvents(npcLooks, plugin)
         displayManager.listenForClicks()
+        npcLooks.listen()
+        Bukkit.getPluginManager().registerEvents(lookWatcher, plugin)
+        Bukkit.getScheduler().runTaskTimer(plugin, Runnable { lookWatcher.tick() }, LOOK_TICKS, LOOK_TICKS)
         Bukkit.getScheduler().runTaskTimer(plugin, Runnable { displayManager.tick() }, DisplayManager.TICK_STEP.toLong(), DisplayManager.TICK_STEP.toLong())
     }
 
     /** One place the pass draws at: an interaction's bound block, bound NPC or placed item. */
-    private class Target(val inter: Interaction, val location: Location, val npc: Boolean, val key: InteractionKey, val height: Double)
+    internal class Target(
+        val inter: Interaction,
+        val location: Location,
+        val npc: Boolean,
+        val key: InteractionKey,
+        val height: Double,
+        /** The bound NPC's entity (null at a block or placed item). */
+        val entity: LivingEntity? = null,
+    )
+
+    /** A bound NPC and every interaction bound to it that has NPC looks, in a fixed order. */
+    private class LookTarget(val npcId: Int, val entity: LivingEntity, val key: InteractionKey, val inters: MutableList<Interaction>)
 
     /**
      * One pass of the visual tick, on the main thread: every place there is something to draw goes
@@ -134,36 +161,94 @@ class InteractionManager(private val hub: DAOHub) {
         labels.beginPass()
         hologramManager.beginPass()
         displayManager.beginPass()
+        npcLooks.beginPass()
         // One failing binding must not stop the pass: everything after it would not be
         // drawn, and without endPass nothing removed (unbound, deleted) would go away.
         try {
             val targets = ChunkIndex<Target>()
             val byId = HashMap<String?, Interaction>()
-            for (inter in interactions) {
+            val looks = LinkedHashMap<Int, LookTarget>()
+            // By id, so the looks of several interactions on one NPC stack the same way every pass.
+            for (inter in interactions.sortedBy { it.interactionId }) {
                 byId[inter.interactionId] = inter
                 for (location in ArrayList(inter.blockLocations)) addBlock(targets, "block", inter, location)
-                for (id in ArrayList(inter.npcIDs)) addNpc(targets, inter, id)
+                for (id in ArrayList(inter.npcIDs)) addNpc(targets, looks, inter, id)
             }
             // Placed custom items show their placed interaction's visuals like a bound block.
             for (placed in hub.citemDAO.placedActions()) {
                 val inter = byId[placed.interactionId]
                 if (inter != null && hasVisuals(inter)) addBlock(targets, "placed", inter, placed.block)
             }
-            if (targets.size == 0) return
+            lastLooks = looks
+            if (targets.size == 0) {
+                lookWatcher.clear()
+                return
+            }
+            // Per interaction: the distances its visual rows' is_looking_at conditions use (empty: none).
+            val lookParams = HashMap<String?, List<Pair<String?, String?>>>()
             for (player in Bukkit.getOnlinePlayers()) {
                 val viewer = Viewer.of(player)
                 val world = viewer.world ?: continue
+                // Looks first (holograms sit on the disguised height), and as far as the client sees NPCs.
+                for (look in looks.values) handleLook(player, viewer, look)
+                val watch = ArrayList<Pair<Target, List<Pair<String?, String?>>>>()
                 for (target in targets.near(world.name, viewer.x, viewer.z, VISUAL_RANGE)) {
                     // Out of sight: nothing is drawn, and the end of the pass removes what was.
-                    if (viewer.near(target.location)) draw(player, target, particleHandler, labels)
+                    if (!viewer.near(target.location)) continue
+                    draw(player, target, particleHandler, labels)
+                    val params = lookParams.getOrPut(target.inter.interactionId) { lookingChecks(target.inter) }
+                    if (params.isNotEmpty()) watch.add(target to params)
                 }
+                lookWatcher.watch(player, watch)
             }
         } catch (e: RuntimeException) {
             reportOnce("pass", e)
         } finally {
             hologramManager.endPass()
             displayManager.endPass()
+            npcLooks.endPass()
             labels.endPass()
+        }
+    }
+
+    /**
+     * Draws one binding again for one player at once (the looked-at state changed): the NPC's
+     * look first, then particles, holograms, displays and labels, as the pass does.
+     */
+    internal fun redraw(player: Player, target: Target) {
+        val spot = LookRules.parseKey(target.key.key)
+        if (spot is LookRules.Spot.Npc) lastLooks[spot.id]?.let { handleLook(player, Viewer.of(player), it) }
+        draw(player, target, particleHandler, plugin.debugLabels)
+    }
+
+    /** The distances (parameters) of the is_looking_at conditions on the interaction's visual rows. */
+    /** The distinct (value, parameter) pairs of the looking conditions on the interaction's visual rows. */
+    private fun lookingChecks(inter: Interaction): List<Pair<String?, String?>> {
+        val id = inter.interactionId
+        val rows = inter.particles.map { ConditionType.PARTICLE to "$id:${it.particleId}" } +
+            inter.holograms.map { ConditionType.HOLOGRAM to "$id:${it.hologramID}" } +
+            inter.displays.map { ConditionType.DISPLAY to "$id:${it.displayID}" } +
+            inter.npcLooks.map { ConditionType.NPCLOOK to "$id:${it.npcLookId}" }
+        val out = LinkedHashSet<Pair<String?, String?>>()
+        for ((type, typeId) in rows) {
+            for (c in hub.conditionDAO.getConditions(type, typeId)) {
+                if (LookRules.usesLooking(listOf(c.name))) out.add(c.value?.trim()?.ifEmpty { null } to c.parameter?.trim()?.ifEmpty { null })
+            }
+        }
+        return out.toList()
+    }
+
+    /** One NPC's look for one player, when they are close enough to see the NPC at all. */
+    private fun handleLook(player: Player, viewer: Viewer, look: LookTarget) {
+        val at = look.entity.location
+        if (viewer.world != at.world) return
+        val dx = viewer.x - at.x
+        val dz = viewer.z - at.z
+        if (dx * dx + dz * dz > LOOK_RANGE * LOOK_RANGE) return
+        try {
+            npcLooks.handle(player, look.entity, look.npcId, look.key, look.inters)
+        } catch (e: RuntimeException) {
+            reportOnce("looks at " + look.key.key, e)
         }
     }
 
@@ -175,12 +260,17 @@ class InteractionManager(private val hub: DAOHub) {
     }
 
     /** A bound Citizens NPC where it stands now (skipped while it is not spawned). */
-    private fun addNpc(targets: ChunkIndex<Target>, inter: Interaction, npcId: Int) {
+    private fun addNpc(targets: ChunkIndex<Target>, looks: MutableMap<Int, LookTarget>, inter: Interaction, npcId: Int) {
         val npc = CitizensAPI.getNPCRegistry().getById(npcId)
         if (npc == null || !npc.isSpawned || npc.entity == null) return
+        val entity = npc.entity as? LivingEntity
         val at = npc.entity.location
+        val key = InteractionKey("npc:$npcId")
         targets.put("npc|" + inter.interactionId + "|" + npcId, at.world.name, at.x, at.z,
-            Target(inter, at, true, InteractionKey("npc:$npcId"), npc.entity.height))
+            Target(inter, at, true, key, npc.entity.height, entity))
+        if (entity != null && inter.npcLooks.isNotEmpty()) {
+            looks.getOrPut(npcId) { LookTarget(npcId, entity, key, ArrayList()) }.inters.add(inter)
+        }
     }
 
     /** Particles, holograms, displays and debug labels of one interaction at one place, for one player near it. */
@@ -188,11 +278,13 @@ class InteractionManager(private val hub: DAOHub) {
         val inter = target.inter
         // At an NPC each player gets their own copy, so nothing drawn below can move another's.
         val location = if (target.npc) target.location.clone() else target.location
+        // A disguised NPC has the look's height for this player.
+        val height = target.entity?.let { npcLooks.height(player, it.entityId) } ?: target.height
         try {
             particleHandler.spawnParticlesForPlayer(player, inter, location, target.npc, target.key)
-            hologramManager.handleHolograms(player, inter, location, target.npc, target.key, target.height)
+            hologramManager.handleHolograms(player, inter, location, target.npc, target.key, height)
             displayManager.handleDisplays(player, inter, location, target.npc, target.key)
-            labels.show(player, inter.interactionId!!, target.key, location, target.npc, target.height)
+            labels.show(player, inter.interactionId!!, target.key, location, target.npc, height)
         } catch (e: RuntimeException) {
             reportOnce(inter.interactionId + " at " + target.key.key, e)
         }
@@ -271,7 +363,8 @@ class InteractionManager(private val hub: DAOHub) {
      * As [triggerInteraction]; `values` are the run's local values: a spell hit's
      * ([SpellHits.values]) runs only the spell rows, anything else (null) only the other rows.
      */
-    private fun triggerInteraction(interactionId: String?, player: Player, key: InteractionKey?, values: Map<String, String>?) {
+    private fun triggerInteraction(interactionId: String?, player: Player, bindingKey: InteractionKey?, values: Map<String, String>?) {
+        val key = bindingKey?.forInteraction(interactionId)
         val inter = getInteraction(interactionId)
         if (inter == null) {
             player.sendMessage("§cThis is not configured correctly. Please message a Staff member.")
@@ -317,6 +410,12 @@ class InteractionManager(private val hub: DAOHub) {
 
         /** The same in blocks: which chunks around a player the pass looks at. */
         const val VISUAL_RANGE = 16.0
+
+        /** How far NPC looks are kept: Spigot's default tracking range of players, the furthest NPCs are seen. */
+        const val LOOK_RANGE = 128.0
+
+        /** How often (ticks) the looked-at state is checked for a fast redraw. */
+        const val LOOK_TICKS = 2L
         const val CLICK_COOLDOWN_MS = 250L
 
         /** Whether the interaction draws anything at all (placed items without visuals are skipped). */

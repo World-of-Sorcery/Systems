@@ -9,6 +9,8 @@ import me.hektortm.wossystems.systems.citems.CitemManager
 import me.hektortm.wossystems.systems.citems.CitemValues
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.cscreens.CscreenRules
+import me.hektortm.wossystems.systems.interactions.LookRules
+import me.hektortm.wossystems.systems.interactions.LookTargets
 import me.hektortm.wossystems.systems.interactions.SpellHits
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import me.hektortm.wossystems.systems.stats.StatsManager
@@ -82,6 +84,9 @@ class ConditionHandler(private val hub: DAOHub) {
      * `is_weather`, `is_not_weather` (`clear` | `rain` | `thunder`), `is_in_biome`, `is_not_in_biome`,
      * `time_between`, `time_not_between` (value = start tick, parameter = end tick) ([WorldConditions]),
      * `is_sneaking`, `is_not_sneaking`;
+     * `is_looking_at`, `is_not_looking_at` (value = target: `self` the row's own NPC or block,
+     * `display` any display of the row's interaction, `display:<id>` that one; parameter = max
+     * distance, default 6; without a binding or with a bad target both fail) ([LookRules], [LookTargets]);
      * magic: `has_spell`, `has_not_spell`, `has_spell_level_greater_than|less_than|equal_to`,
      * `has_spell_selected`, `has_not_spell_selected`, `has_spell_cooldown`,
      * `has_not_spell_cooldown`, `has_mana`, `has_not_mana` (the value is the amount),
@@ -165,6 +170,9 @@ class ConditionHandler(private val hub: DAOHub) {
 
                 "is_sneaking" -> player.isSneaking
                 "is_not_sneaking" -> !player.isSneaking
+                // Value = target (binding or a display); parameter = max distance. Can't check: both fail.
+                LookRules.LOOKING -> LookTargets.lookingAt(player, key, condition.value, condition.parameter) ?: false
+                LookRules.NOT_LOOKING -> LookTargets.lookingAt(player, key, condition.value, condition.parameter)?.not() ?: false
 
                 // Magic (spec §9). Without magic data (magic off, not loaded yet) the "has" ones fail.
                 "has_spell" -> magic.knows(player, v)
@@ -250,6 +258,12 @@ class ConditionHandler(private val hub: DAOHub) {
                 "in_world" -> "in " + player.world.name
                 "is_weather", "is_not_weather" -> "weather " + WorldConditions.weather(player.world)
                 "is_in_biome", "is_not_in_biome" -> "in biome " + WorldConditions.biome(player)
+                LookRules.LOOKING, LookRules.NOT_LOOKING -> LookTargets.problem(key, condition.value, condition.parameter)
+                    ?: when (LookTargets.lookingAt(player, key, condition.value, condition.parameter)) {
+                        true -> "looking"
+                        false -> "not looking"
+                        null -> "can't check"
+                    }
                 "time_between", "time_not_between" -> "time " + WorldConditions.tick(player.world)
                 "is_on_quest", "is_not_on_quest" -> if (quests.isOn(player, id)) "on it" else "not on it"
                 "has_completed_quest", "has_not_completed_quest" -> if (quests.completed(player, id)) "completed" else "not completed"

@@ -114,11 +114,8 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
             return
         }
 
-        val anchor = if (npc) {
-            location
-        } else {
-            Location(location.world, location.blockX + 0.5, location.blockY + 0.5, location.blockZ + 0.5)
-        }
+        val anchor = DisplayRules.anchor(npc, location.x, location.y, location.z)
+            .let { Location(location.world, it.x, it.y, it.z) }
         val visible = visibleDisplays(player, inter, key)
         val fingerprint = fingerprint(visible)
 
@@ -150,7 +147,8 @@ class DisplayManager(private val hub: DAOHub, private val interactions: Interact
     }
 
     /** The displays whose conditions pass, in order; "break" stops after the first one shown. */
-    private fun visibleDisplays(player: Player, inter: Interaction, key: InteractionKey): List<InteractionDisplay> {
+    private fun visibleDisplays(player: Player, inter: Interaction, bindingKey: InteractionKey): List<InteractionDisplay> {
+        val key = bindingKey.forInteraction(inter.interactionId)
         val result = ArrayList<InteractionDisplay>()
         for (display in inter.displays) {
             val conditions = hub.conditionDAO.getConditions(ConditionType.DISPLAY, inter.interactionId + ":" + display.displayID)

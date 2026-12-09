@@ -24,6 +24,7 @@ import me.hektortm.wossystems.systems.dialogs.DialogDAO
 import me.hektortm.wossystems.systems.economy.EconomyDAO
 import me.hektortm.wossystems.systems.guis.GUIDAO
 import me.hektortm.wossystems.systems.interactions.InteractionDAO
+import me.hektortm.wossystems.systems.interactions.npclook.NpcSkins
 import me.hektortm.wossystems.systems.leaderboards.LeaderboardDAO
 import me.hektortm.wossystems.systems.loottables.LoottablesDAO
 import me.hektortm.wossystems.systems.magic.MagicStores
@@ -52,6 +53,9 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
     private val plugin = WoSSystems.getInstance()
 
     val sessions = PlayerSessions(plugin, api)
+
+    /** The skins NPC looks show (library skins signed by the API, player names from Mojang). */
+    val npcSkins = NpcSkins.live(api, plugin)
 
     /** The ordered writer every DAO uses (magic writes its player data through it too). */
     val writer: ApiWriter
@@ -137,6 +141,7 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
             type == "mail" -> plugin.mailService?.reloadSettings()
             // A staff member reset their test progress in the portal: reload their session here.
             type == "player_reset" -> sessions.reloadAfterReset(id)
+            type == "skin_signed" -> id.toLongOrNull()?.let { npcSkins.forgetLibrary(it) }
             // Resource pack content changed in the portal: one batched refresh of the pack.
             type.startsWith("rp") -> {
                 resourcePacks?.changed()
