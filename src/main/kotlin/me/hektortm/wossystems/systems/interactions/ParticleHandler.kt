@@ -20,7 +20,8 @@ class ParticleHandler(private val hub: DAOHub) {
     private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
     private val conditionHandler: ConditionHandler = plugin.conditionHandler
 
-    fun spawnParticlesForPlayer(player: Player, inter: Interaction, location: Location, npc: Boolean, key: InteractionKey?) {
+    fun spawnParticlesForPlayer(player: Player, inter: Interaction, location: Location, npc: Boolean, bindingKey: InteractionKey?) {
+        val key = bindingKey?.forInteraction(inter.interactionId)
         val particlesList = inter.particles
         if (particlesList.isEmpty()) return // No particles to spawn
 

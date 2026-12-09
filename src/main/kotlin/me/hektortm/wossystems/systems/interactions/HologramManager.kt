@@ -102,7 +102,7 @@ class HologramManager(private val hub: DAOHub) : Listener {
         }
 
         val visible = resolveVisibleHolograms(player, inter, holograms, key)
-        val structFP = buildStructFingerprint(visible)
+        val structFP = hologramStructFingerprint(visible.map { it.hologramID }, npc, entityHeight)
         val contentFP = lines.contentFingerprint(player, visible, key)
 
         if (current == null) {
@@ -124,7 +124,8 @@ class HologramManager(private val hub: DAOHub) : Listener {
      * Evaluates conditions for each hologram and returns the list that should currently be displayed.
      * Respects behaviour (break/continue) in the same order as other interaction systems.
      */
-    private fun resolveVisibleHolograms(player: Player, inter: Interaction, holograms: List<InteractionHologram>, key: InteractionKey?): List<InteractionHologram> {
+    private fun resolveVisibleHolograms(player: Player, inter: Interaction, holograms: List<InteractionHologram>, bindingKey: InteractionKey?): List<InteractionHologram> {
+        val key = bindingKey?.forInteraction(inter.interactionId)
         val result = ArrayList<InteractionHologram>()
 
         for (hologram in holograms) {
@@ -150,11 +151,6 @@ class HologramManager(private val hub: DAOHub) : Listener {
     }
 
     /** Which hologram IDs are currently visible. A change here means a full entity respawn is needed. */
-    private fun buildStructFingerprint(holograms: List<InteractionHologram>): String {
-        val sb = StringBuilder()
-        for (h in holograms) sb.append(h.hologramID).append(';')
-        return sb.toString()
-    }
 
     private fun spawnHolograms(
         player: Player,
@@ -254,4 +250,16 @@ class HologramManager(private val hub: DAOHub) : Listener {
         /** Gap above the top of the NPC's bounding box (its head). */
         const val NPC_HEAD_OFFSET = 0.3
     }
+}
+
+/**
+ * What decides that a shown hologram set must be spawned again: the visible holograms and, at an
+ * NPC, its height for the player (an NPC look can change it; the holograms sit on top). Rounded to
+ * a centimetre so a float wobble does not respawn them.
+ */
+internal fun hologramStructFingerprint(ids: List<Int>, npc: Boolean, height: Double): String {
+    val sb = StringBuilder()
+    for (id in ids) sb.append(id).append(';')
+    if (npc) sb.append("h").append(Math.round(height * 100))
+    return sb.toString()
 }

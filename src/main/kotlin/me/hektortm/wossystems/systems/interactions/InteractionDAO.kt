@@ -15,6 +15,7 @@ import me.hektortm.wossystems.systems.interactions.model.Interaction
 import me.hektortm.wossystems.systems.interactions.model.InteractionAction
 import me.hektortm.wossystems.systems.interactions.model.InteractionDisplay
 import me.hektortm.wossystems.systems.interactions.model.InteractionHologram
+import me.hektortm.wossystems.systems.interactions.model.InteractionNpcLook
 import me.hektortm.wossystems.systems.interactions.model.InteractionParticles
 import me.hektortm.wossystems.util.Parsers
 import org.bukkit.Location
@@ -159,17 +160,26 @@ class InteractionDAO(s: ApiServices, private val conditions: ConditionDAO) {
             childConditions.addAll(Json.array(d, "conditions"))
         }
 
+        // A tree from an API without NPC looks has no "npc_looks": the list stays empty.
+        val npcLooks = ArrayList<InteractionNpcLook>()
+        for (el in Json.array(tree, "npc_looks")) {
+            val n = el.asJsonObject
+            npcLooks.add(InteractionNpcLook(id, Json.integer(n, "npc_look_id", 0), Json.str(n, "behaviour", "continue"),
+                Json.str(n, "matchtype", "all"), Json.str(n, "settings")))
+            childConditions.addAll(Json.array(n, "conditions"))
+        }
+
         conditions.replaceChildren(CONDITION_TYPES, id!!, childConditions)
 
         // A block in a world this server doesn't have: kept out, so unbinding others can't trip on it.
         val blocks = blockIndex.entries.filter { id == it.value }.mapNotNullTo(ArrayList()) { Parsers.stringToLocation(it.key) }
         val npcs = npcIndex.entries.filter { id == it.value }.mapTo(ArrayList()) { it.key }
 
-        return Interaction(id, actions, holograms, displays, particles, blocks, npcs)
+        return Interaction(id, actions, holograms, displays, particles, blocks, npcs, npcLooks)
     }
 
     private companion object {
-        val CONDITION_TYPES: Set<String> = setOf("interaction", "particle", "hologram", "display")
+        val CONDITION_TYPES: Set<String> = setOf("interaction", "particle", "hologram", "display", "npclook")
 
         /** All bindings as one document under the key `"all"`. */
         fun bindingsSource(api: WosApi): ContentStore.Source<JsonObject> = object : ContentStore.Source<JsonObject> {

@@ -299,4 +299,34 @@ class DisplayRulesTest {
     private companion object {
         const val EPS = 1e-5
     }
+
+    // ── where displays stand and whether a line of sight hits their box ──────────
+
+    @Test
+    fun blockAnchorIsTheCentre() {
+        assertThat(DisplayRules.anchor(false, 3.0, 64.0, -2.0)).isEqualTo(Vec3(3.5, 64.5, -1.5))
+        assertThat(DisplayRules.anchor(false, 3.9, 64.2, -2.1)).isEqualTo(Vec3(3.5, 64.5, -2.5))
+    }
+
+    @Test
+    fun npcAnchorIsItsFeet() {
+        assertThat(DisplayRules.anchor(true, 3.2, 64.0, -2.7)).isEqualTo(Vec3(3.2, 64.0, -2.7))
+    }
+
+    private val ahead = Box(4.0, 0.0, 0.0, 5.0, 1.0, 1.0)
+
+    @Test
+    fun rayHitsBoxInFront() {
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(1.0, 0.0, 0.0), 6.0)).isCloseTo(4.0, within(1e-9))
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(2.0, 0.0, 0.0), 6.0)).isCloseTo(4.0, within(1e-9))
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(1.0, 0.0, 0.0), 3.0)).isNull()
+    }
+
+    @Test
+    fun rayMissesBoxBeside() {
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(0.0, 0.0, 1.0), 6.0)).isNull()
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(-1.0, 0.0, 0.0), 6.0)).isNull()
+        assertThat(ahead.rayHit(Vec3(0.0, 0.5, 0.5), Vec3(0.0, 0.0, 0.0), 6.0)).isNull()
+        assertThat(ahead.rayHit(Vec3(4.5, 0.5, 0.5), Vec3(1.0, 0.0, 0.0), 6.0)).isEqualTo(0.0)
+    }
 }

@@ -6,6 +6,7 @@ enum class ConditionType(val type: String) {
     PARTICLE("particle"),
     HOLOGRAM("hologram"),
     DISPLAY("display"),
+    NPCLOOK("npclook"),
     CSCREEN("cscreen"),
 
     /** A custom screen button's conditions to click, checked with the typed values. */

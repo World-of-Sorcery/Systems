@@ -17,6 +17,8 @@ class Interaction(
     val particles: List<InteractionParticles>,
     val blockLocations: MutableList<Location>,
     val npcIDs: MutableList<Int>,
+    /** How bound NPCs look to the players whose row conditions pass. */
+    val npcLooks: List<InteractionNpcLook> = emptyList(),
 ) : BaseEntity(interactionId) {
 
     val interactionId: String?
