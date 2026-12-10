@@ -98,6 +98,7 @@ import me.hektortm.wossystems.systems.quests.QuestListener
 import me.hektortm.wossystems.systems.quests.cmd.QuestCommand
 import me.hektortm.wossystems.systems.regions.RegionBossBar
 import me.hektortm.wossystems.systems.regions.RegionHandler
+import me.hektortm.wossystems.systems.resourcepack.PackCommand
 import me.hektortm.wossystems.systems.resourcepack.ResourcePackService
 import me.hektortm.wossystems.systems.stats.StatsManager
 import me.hektortm.wossystems.systems.stats.cmd.GlobalStatCommand
@@ -359,6 +360,8 @@ class WoSSystems : JavaPlugin() {
         hub.resourcePacks = resourcePacks
         eventReg(resourcePacks)
         resourcePacks.start()
+        // Switching servers: the hand-off tells the next server which pack the player has, so it is not sent twice.
+        handoff?.usePackCarry(resourcePacks::loadedPack, resourcePacks::packArrived)
         // Placed items a pull-back took away: their displays and blocks leave this world now.
         val placedRemovals = PlacedRemovals(this, hub.citemDAO)
         eventReg(placedRemovals)
@@ -478,6 +481,7 @@ class WoSSystems : JavaPlugin() {
         val quests = questEngine!!
         val mail = mailService!!
         cmdReg("interaction", InteractionCommand(hub))
+        cmdReg("pack", PackCommand { hub.resourcePacks })
         cmdReg("citem", CitemCommand(hub))
         cmdReg("cgive", CgiveCommand(citemManager))
         cmdReg("cremove", CremoveCommand(hub))

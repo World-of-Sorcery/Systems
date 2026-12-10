@@ -210,6 +210,55 @@ class HandoffTest {
         assertThat(leases.takes()).isEqualTo(takes) // no take for a player who left
     }
 
+    // ── the resource pack rides along ──
+
+    @Test
+    fun releaseAnswerCarriesThePack() {
+        sessions.add(PLAYER)
+        val h = handoff()
+        h.register()
+        h.usePackCarry({ if (it == PLAYER) "ab12" else null }, { _, _ -> })
+        val answer = bus.handler(Handoff.RELEASE).apply(releaseBody(PLAYER)).get(5, TimeUnit.SECONDS)
+        assertThat(answer.get("ok").asBoolean).isTrue()
+        assertThat(answer.get(Handoff.PACK).asString).isEqualTo("ab12")
+    }
+
+    @Test
+    fun releaseAnswerWithoutPackHasNoField() {
+        sessions.add(PLAYER)
+        val h = handoff()
+        h.register()
+        val answer = bus.handler(Handoff.RELEASE).apply(releaseBody(PLAYER)).get(5, TimeUnit.SECONDS)
+        assertThat(answer.get("ok").asBoolean).isTrue()
+        assertThat(answer.has(Handoff.PACK)).isFalse()
+    }
+
+    @Test
+    fun arrivedPackIsHandedToTheReceiver() {
+        leases.script("server-a", "")
+        bus.answer = { _, _ ->
+            val ok = JsonObject()
+            ok.addProperty("ok", true)
+            ok.addProperty(Handoff.PACK, "ab12")
+            CompletableFuture.completedFuture(ok)
+        }
+        val arrived = ArrayList<Pair<UUID, String>>()
+        val h = handoff()
+        h.usePackCarry({ null }, { uuid, sha -> arrived.add(uuid to sha) })
+        assertThat(h.acquire(PLAYER, "Steve")).isTrue()
+        assertThat(arrived).containsExactly(PLAYER to "ab12")
+    }
+
+    @Test
+    fun noAnswerHandsNothingOver() {
+        leases.script("")
+        val arrived = ArrayList<Pair<UUID, String>>()
+        val h = handoff()
+        h.usePackCarry({ "ab12" }, { uuid, sha -> arrived.add(uuid to sha) })
+        assertThat(h.acquire(PLAYER, "Steve")).isTrue()
+        assertThat(arrived).isEmpty()
+    }
+
     @Test
     fun releaseWithoutSessionStillReleases() {
         val h = handoff()

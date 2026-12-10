@@ -15,6 +15,10 @@ commands:
     description: every command you may use
     usage: /<command> [page|word]
     aliases: [ staffhelp ]
+  pack:
+    aliases: [resourcepack]
+    description: Download the World of Sorcery resource pack again.
+    usage: /<command>
   # Console only (server console / RCON, used by the API's release run). The node is
   # granted to nobody (default false) so players don't see /wos in tab completion; the
   # executor refuses every non-console sender anyway.

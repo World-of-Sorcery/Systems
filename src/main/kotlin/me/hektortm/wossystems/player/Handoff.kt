@@ -63,6 +63,23 @@ class Handoff(
     /** Players whose quit-time writes already ran because another server took them over. */
     private val leavingSaved: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
+    /** Old server: the sha1 of the resource pack a player has loaded here, put into the release answer. */
+    @Volatile
+    private var packOf: (UUID) -> String? = { null }
+
+    /** New server: receives the sha1 the old server reported, so the pack is not sent again on join. */
+    @Volatile
+    private var packArrived: (UUID, String) -> Unit = { _, _ -> }
+
+    /**
+     * Lets the release answer carry the player's loaded resource pack ([PACK]) from the old server
+     * to the new one. Set once at enable, after the resource pack service exists; until then nothing rides along.
+     */
+    fun usePackCarry(packOf: (UUID) -> String?, arrived: (UUID, String) -> Unit) {
+        this.packOf = packOf
+        this.packArrived = arrived
+    }
+
     /** The production constructor: the reclaim tries run on the worker pool. */
     constructor(
         leases: Leases,
@@ -152,6 +169,8 @@ class Handoff(
         try {
             // The bus times the request out itself; the extra margin only guards against a bus that does not.
             val answer: JsonObject? = bus.request(holder, RELEASE, body, Duration.ofMillis(timeoutMs)).get(timeoutMs + 500, TimeUnit.MILLISECONDS)
+            val pack = answer?.get(PACK)
+            if (pack != null && pack.isJsonPrimitive && pack.asString.isNotBlank()) packArrived(uuid, pack.asString)
             if (answer != null && answer.has("ok") && !answer.get("ok").asBoolean) {
                 log.info("[Handoff] $holder could not release $name yet; retrying")
             }
@@ -179,6 +198,7 @@ class Handoff(
         } catch (e: RuntimeException) {
             return CompletableFuture.failedFuture(IllegalArgumentException("bad uuid in release request"))
         }
+        val pack = packOf(uuid) // read now: the player is still here (their quit clears it)
         val online = hasSession.test(uuid)
         val saved: CompletableFuture<Void?> = if (online) {
             leavingSave.apply(uuid).handle<Void?> { _, e ->
@@ -210,6 +230,7 @@ class Handoff(
                 }
                 if (online) scheduleReclaim(uuid)
                 answer.addProperty("ok", true)
+                if (pack != null) answer.addProperty(PACK, pack)
                 answer
             }
     }
@@ -305,6 +326,9 @@ class Handoff(
 
     companion object {
         const val RELEASE = "handoff.release"
+
+        /** Release answer field: the sha1 of the resource pack the player has loaded on the old server. */
+        const val PACK = "pack"
 
         val BUDGET: Duration = Duration.ofSeconds(5)
 
