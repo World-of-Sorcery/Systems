@@ -77,6 +77,18 @@ object ActionLines {
     }
 
     /**
+     * The loot table id of `loottable trigger @p <id>` for the acting player ([playerName] or `@p`),
+     * lower case as `/loottable trigger` takes it; null for any other line (another player's roll
+     * stays a console command).
+     */
+    fun loottableTrigger(cmd: String, playerName: String): String? {
+        val parts = words(cmd.trim { it <= ' ' })
+        if (parts.size < 4 || parts[0] != "loottable" || !parts[1].equals("trigger", ignoreCase = true)) return null
+        if (parts[2] != "@p" && !parts[2].equals(playerName, ignoreCase = true)) return null
+        return parts[3].lowercase(Locale.ROOT)
+    }
+
+    /**
      * How long a `wait` action waits, in ticks (20 a second): `wait
      * 500ms`, `wait 2s`, `wait 40t`; a bare number is milliseconds.
      * At least one tick. 0 if the time can't be read, -1 if the action isn't a wait.

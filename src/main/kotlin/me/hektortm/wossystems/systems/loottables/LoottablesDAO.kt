@@ -52,6 +52,8 @@ class LoottablesDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
                 "dialog" -> LoottableItemType.DIALOG
                 "citem" -> LoottableItemType.CITEM
                 "command" -> LoottableItemType.COMMAND
+                "message" -> LoottableItemType.MESSAGE
+                "drop" -> LoottableItemType.DROP
                 else -> null
             }
     }
