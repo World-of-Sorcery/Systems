@@ -304,6 +304,22 @@ class ActionHandler(private val hub: DAOHub) {
                 continue
             }
 
+            // loottable trigger @p <id>: rolled here rather than as a console command, so a drop
+            // lands at the block / NPC these actions run at. The console stays the sender, as before.
+            val loottable = ActionLines.loottableTrigger(cmd, player.name)
+            if (loottable != null) {
+                if (plugin.lootTableManager.unknown(loottable)) {
+                    plugin.writeLog("ActionHandler", Level.WARNING, "loottable action for an unknown or empty loot table: $loottable")
+                    plugin.debugMode.tell(player, DebugFormat.note("unknown loot table $loottable"))
+                } else if (Bukkit.isPrimaryThread()) {
+                    plugin.lootTableManager.triggerLoottable(player, Bukkit.getConsoleSender(), loottable, key)
+                } else {
+                    // Dialog actions can run off the main thread; drops and GUIs need it.
+                    Bukkit.getScheduler().runTask(plugin, Runnable { plugin.lootTableManager.triggerLoottable(player, Bukkit.getConsoleSender(), loottable, key) })
+                }
+                continue
+            }
+
             if (!mayRun(player, parsedCommand, false, sourceType.type + " " + sourceID)) return
             if (sourceType == SourceType.DIALOG) {
                 Bukkit.getScheduler().runTask(plugin, Runnable { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), parsedCommand) })

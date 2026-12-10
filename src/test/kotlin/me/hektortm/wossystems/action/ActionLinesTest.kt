@@ -51,6 +51,20 @@ class ActionLinesTest {
     }
 
     @Test
+    fun aLoottableTriggerForTheActingPlayerIsRolledAsAnAction() {
+        assertThat(ActionLines.loottableTrigger("loottable trigger @p Chest_1", "Alex")).isEqualTo("chest_1")
+        assertThat(ActionLines.loottableTrigger("loottable TRIGGER alex box", "Alex")).isEqualTo("box")
+    }
+
+    @Test
+    fun otherLoottableLinesStayConsoleCommands() {
+        assertThat(ActionLines.loottableTrigger("loottable trigger Steve box", "Alex")).isNull() // another player
+        assertThat(ActionLines.loottableTrigger("loottable chest 3 @p box", "Alex")).isNull()
+        assertThat(ActionLines.loottableTrigger("loottable trigger @p", "Alex")).isNull()
+        assertThat(ActionLines.loottableTrigger("loottables trigger @p box", "Alex")).isNull()
+    }
+
+    @Test
     fun aBrokenCooldownActionIsNotOne() {
         // fewer than four words used to crash the action list
         assertThat(ActionLines.cooldownAction("cooldown give @p")).isNull()
