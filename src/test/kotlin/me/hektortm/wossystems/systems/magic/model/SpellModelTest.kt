@@ -20,7 +20,8 @@ class SpellModelTest {
               {"key":"affects","type":"choice","default":"all"}],"outlets":[]},
            {"type":"teleport","category":"effect","harmful":true,"harmless_when":{"who":["caster"]},"fields":[{"key":"who","type":"choice","default":"caster"},{"key":"to","type":"choice","default":"point"}],"outlets":[]},
            {"type":"heal","category":"effect","entity_effect":true,"fields":[{"key":"amount","type":"number","default":4}],"outlets":[]},
-           {"type":"run_actions","category":"effect","fields":[{"key":"commands","type":"commands"}],"outlets":[]}
+           {"type":"run_actions","category":"effect","fields":[{"key":"commands","type":"commands"}],"outlets":[]},
+           {"type":"at_level","category":"flow","fields":[{"key":"level","type":"integer","default":2}],"outlets":[{"key":"then","has_entity":false}]}
          ],
          "limits":{"max_nodes":60,"max_depth":6,"max_shapes":10,"max_areas":4,"max_commands":20,"area_entities_per_tick":16,"max_runs":500,"max_items":64,"max_displays":16,"max_fake_blocks":200,"max_cast_depth":2}}
         """
@@ -134,5 +135,54 @@ class SpellModelTest {
         assertThat(teleportTarget.kind.harmful(teleportTarget)).isTrue()
         assertThat(teleportCaster.kind.harmful(teleportCaster)).isFalse()
         assertThat(heal.kind.harmful(heal)).isFalse()
+    }
+
+    // ── use nodes: one node run from several places (feature request #25) ──
+
+    @Test
+    fun aUseRunsTheSameNodeUnderASecondParent() {
+        val d = spell("{}", """{"on_cast":[
+            {"id":"a","type":"projectile","on_hit_entity":[{"id":"hit","type":"damage","amount":6}]},
+            {"id":"b","type":"projectile","on_hit_entity":[{"id":"u1","type":"use","node":"hit"}]}]}""")
+        val first = d.roots[0].children("on_hit_entity")[0]
+        val second = d.roots[1].children("on_hit_entity")[0]
+        assertThat(second).isSameAs(first)
+        assertThat(second.num("amount")).isEqualTo(6.0)
+        assertThat(d.warnings).isEmpty()
+    }
+
+    @Test
+    fun aUseBeforeItsHomeStillResolves() {
+        val d = spell("{}", """{"on_cast":[
+            {"id":"u1","type":"use","node":"hit"},
+            {"id":"a","type":"projectile","on_hit_entity":[{"id":"hit","type":"damage"}]}]}""")
+        assertThat(d.roots[0]).isSameAs(d.roots[1].children("on_hit_entity")[0])
+        assertThat(d.warnings).isEmpty()
+    }
+
+    @Test
+    fun aBadUseIsSkippedWithAWarning() {
+        val d = spell("{}", """{"on_cast":[
+            {"id":"u1","type":"use","node":"nope"},
+            {"id":"u2","type":"use","node":"u1"},
+            {"id":"a","type":"projectile","on_hit_entity":[{"id":"u3","type":"use","node":"a"},{"id":"h","type":"heal"}]}]}""")
+        assertThat(d.roots).hasSize(1)
+        assertThat(d.roots[0].children("on_hit_entity").map { it.type }).containsExactly("heal")
+        assertThat(d.warnings).containsExactly(
+            "on_cast[0]: use of 'nope': there is no such node",
+            "on_cast[1]: use of 'u1': a use can't run another use",
+            "on_cast[2].on_hit_entity[0]: use of 'a' sits inside it",
+        )
+    }
+
+    @Test
+    fun useRunsATargetInsideAnExcludedAtLevel() {
+        val d = spell("{}", """{"on_cast":[
+            {"id":"lv","type":"at_level","level":3,"then":[{"id":"hit","type":"heal"}]},
+            {"id":"u1","type":"use","node":"hit"},
+            {"id":"u2","type":"use","node":"lv"}]}""")
+        assertThat(d.level).isEqualTo(1)
+        assertThat(d.roots.map { it.id }).containsExactly("hit")
+        assertThat(d.warnings).isEmpty()
     }
 }
