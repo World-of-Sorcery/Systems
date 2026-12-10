@@ -11,8 +11,10 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.player.PlayerTeleportEvent
 import java.util.UUID
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -40,14 +42,29 @@ class RegionHandler(private val bossbar: RegionBossBar) : Listener {
         updateRegion(player, event.to)
     }
 
+    // A teleport is not a move event to this listener, and a player who just joined has not moved:
+    // only the collision rule is set here, the rest follows at their next step into another block.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onTeleport(event: PlayerTeleportEvent) = updateCollision(event.player, event.to)
+
+    @EventHandler
+    fun onJoin(event: PlayerJoinEvent) = updateCollision(event.player, event.player.location)
+
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
         lastSpot.remove(event.player.uniqueId)
         bossbar.removeBossBar(event.player)
+        plugin.nametags.setCollides(event.player.name, true)
     }
 
-    /** Works out the regions at `at`: the boss bar, the player's region and the enter interactions. */
+    /** Whether the player pushes and is pushed at `at`: the `player-collision` flag ([CollisionFlag]). */
+    private fun updateCollision(player: Player, at: Location) {
+        plugin.nametags.setCollides(player.name, CollisionFlag.allowed(player, at))
+    }
+
+    /** Works out the regions at `at`: the boss bar, the player's region, collision and the enter interactions. */
     fun updateRegion(player: Player, at: Location) {
+        updateCollision(player, at)
         val regionManager = WorldGuard.getInstance().platform.regionContainer.get(BukkitAdapter.adapt(at.world))
 
         if (regionManager == null) {

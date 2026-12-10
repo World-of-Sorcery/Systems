@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.never
 import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class NametagsTest {
@@ -65,6 +67,55 @@ class NametagsTest {
             bukkit.verify({ Bukkit.getScoreboardManager() }, times(1))
             tags.setRemote(setOf("Alex", "Bob"))
             bukkit.verify({ Bukkit.getScoreboardManager() }, times(2))
+        }
+    }
+
+    /** A main scoreboard whose team for Steve is [team]; runs [body] with Bukkit mocked. */
+    private fun withSteveTeam(team: Team, body: () -> Unit) {
+        mockStatic(Bukkit::class.java).use { bukkit ->
+            val board = mock(Scoreboard::class.java)
+            `when`(board.getTeam("wos_steve")).thenReturn(team)
+            val boards = mock(ScoreboardManager::class.java)
+            `when`(boards.mainScoreboard).thenReturn(board)
+            bukkit.`when`<ScoreboardManager> { Bukkit.getScoreboardManager() }.thenReturn(boards)
+            body()
+        }
+    }
+
+    @Test
+    fun turningCollisionOffChangesTheTeamAtOnce() {
+        val team = mock(Team::class.java)
+        withSteveTeam(team) {
+            val tags = Nametags()
+            tags.setLocal(mapOf("Steve" to ""))
+            verify(team).setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.ALWAYS)
+
+            tags.setCollides("Steve", false)
+            verify(team).setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER)
+        }
+    }
+
+    @Test
+    fun collisionSetBeforeThePlayerHasATeamIsUsedWhenItIsMade() {
+        val team = mock(Team::class.java)
+        withSteveTeam(team) {
+            val tags = Nametags()
+            tags.setCollides("Steve", false)
+            tags.setLocal(mapOf("Steve" to ""))
+            verify(team).setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER)
+            verify(team, never()).setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.ALWAYS)
+        }
+    }
+
+    @Test
+    fun anUnchangedCollisionRuleIsNotSentAgain() {
+        val team = mock(Team::class.java)
+        `when`(team.getOption(Team.Option.COLLISION_RULE)).thenReturn(Team.OptionStatus.ALWAYS)
+        withSteveTeam(team) {
+            val tags = Nametags()
+            tags.setLocal(mapOf("Steve" to ""))
+            tags.setCollides("Steve", true)
+            verify(team, never()).setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.ALWAYS)
         }
     }
 

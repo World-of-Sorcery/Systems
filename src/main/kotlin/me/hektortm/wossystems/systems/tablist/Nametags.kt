@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.Bukkit
 import org.bukkit.scoreboard.Scoreboard
+import org.bukkit.scoreboard.Team
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
@@ -23,11 +24,18 @@ import java.util.Locale
  *
  * The teams live on the main scoreboard and on every scoreboard a player here looks at (the quest
  * tracker gives players their own). Main thread only.
+ *
+ * The same team carries the player's collision rule (the region flag `player-collision`, see
+ * [me.hektortm.wossystems.systems.regions.CollisionFlag]): a client works out pushing from the teams,
+ * and a name can be in one team only, so a second team for it would take away the nametag.
  */
 class Nametags {
 
-    /** What a team should hold: the prefix in front of the name and the name's colour. */
-    data class Tag(val prefix: Component, val color: NamedTextColor) {
+    /**
+     * What a team should hold: the prefix in front of the name, the name's colour, and whether the
+     * player pushes and is pushed (a team rule `NEVER` turns both off for that player).
+     */
+    data class Tag(val prefix: Component, val color: NamedTextColor, val collides: Boolean = true) {
         companion object {
             val PLAIN = Tag(Component.empty(), NamedTextColor.WHITE)
         }
@@ -41,6 +49,9 @@ class Nametags {
 
     /** What each name's team should hold now, by profile name. */
     private val tags = HashMap<String, Tag>()
+
+    /** Names of the players here who stand where collision is off; kept apart, as [setLocal] comes every 5 s. */
+    private val noCollide = HashSet<String>()
 
     /** The players on this server and their prefixes (all of them, each time). */
     fun setLocal(prefixes: Map<String, String>) {
@@ -57,6 +68,19 @@ class Nametags {
         rebuild()
     }
 
+    /**
+     * Whether the player with this name pushes and is pushed by others. Their team changes at once if
+     * they already have one; else it is made with this rule at the next [setLocal].
+     */
+    fun setCollides(name: String, collides: Boolean) {
+        val changed = if (collides) noCollide.remove(name) else noCollide.add(name)
+        if (!changed) return
+        val tag = tags[name] ?: return
+        val next = tag.copy(collides = collides)
+        tags[name] = next
+        for (board in boards()) apply(board, name, next)
+    }
+
     /** Puts every team on a scoreboard just made for a player, so their view has the tags at once. */
     fun applyTo(board: Scoreboard) {
         val wanted = HashMap<String, Tag>()
@@ -71,13 +95,14 @@ class Nametags {
     fun clear() {
         local = mapOf()
         remote = setOf()
+        noCollide.clear()
         rebuild()
     }
 
     private fun rebuild() {
         val next = HashMap<String, Tag>()
         for (name in remote) next[name] = Tag.PLAIN
-        local.forEach { (name, prefix) -> next[name] = tagOf(prefix, name) }
+        local.forEach { (name, prefix) -> next[name] = tagOf(prefix, name).copy(collides = name !in noCollide) }
         tags.clear()
         tags.putAll(next)
         for (board in boards()) applyTo(board)
@@ -100,6 +125,8 @@ class Nametags {
             val team = board.getTeam(teamName) ?: board.registerNewTeam(teamName)
             if (tag.prefix != team.prefix()) team.prefix(tag.prefix)
             if (!team.hasColor() || tag.color != team.color()) team.color(tag.color)
+            val rule = if (tag.collides) Team.OptionStatus.ALWAYS else Team.OptionStatus.NEVER
+            if (team.getOption(Team.Option.COLLISION_RULE) != rule) team.setOption(Team.Option.COLLISION_RULE, rule)
             for (entry in java.util.Set.copyOf(team.entries)) {
                 if (entry != name) team.removeEntry(entry)
             }

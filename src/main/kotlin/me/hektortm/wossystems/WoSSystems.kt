@@ -97,6 +97,7 @@ import me.hektortm.wossystems.systems.quests.QuestEngine
 import me.hektortm.wossystems.systems.quests.QuestListener
 import me.hektortm.wossystems.systems.quests.cmd.QuestCommand
 import me.hektortm.wossystems.systems.regions.RegionBossBar
+import me.hektortm.wossystems.systems.regions.CollisionFlag
 import me.hektortm.wossystems.systems.regions.RegionHandler
 import me.hektortm.wossystems.systems.resourcepack.PackCommand
 import me.hektortm.wossystems.systems.resourcepack.ResourcePackService
@@ -435,6 +436,7 @@ class WoSSystems : JavaPlugin() {
         ENTER_INTERACTION = registerStringFlag("enter-interaction", registry)
         LEAVE_INTERACTION = registerStringFlag("leave-interaction", registry)
         MagicFlags.register(registry) // wos-spells
+        CollisionFlag.register(registry) // player-collision
     }
 
     /**
