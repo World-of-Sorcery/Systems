@@ -3,6 +3,7 @@ package me.hektortm.wossystems.player
 import com.google.gson.JsonObject
 import me.hektortm.wossystems.content.Json
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
+import me.hektortm.wossystems.systems.fishing.model.JournalEntry
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -42,6 +43,9 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
 
     /** Timer id → the player's best time in ms in this realm. */
     val timerBests: MutableMap<String, Long> = ConcurrentHashMap()
+
+    /** Fishing journal: catch id → how many were caught and the best size (this realm). */
+    val fishing: MutableMap<String, JournalEntry> = ConcurrentHashMap()
 
     /** Timer id → the time in ms of the run that stopped last (`{timers.last:<id>}`); not saved. */
     val lastRuns: MutableMap<String, Long> = ConcurrentHashMap()
@@ -116,6 +120,10 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
                 s.timers[Json.str(t, "timer_id")!!] = Instant.parse(Json.str(t, "started_at"))
             }
             for (t in objects(json, "timer_bests")) s.timerBests[Json.str(t, "timer_id")!!] = Json.lng(t, "best_ms", 0)
+            for (f in objects(json, "fishing")) {
+                val fishId = Json.str(f, "fish_id") ?: continue
+                s.fishing[fishId] = JournalEntry(Json.integer(f, "caught", 0), Json.field(f, "best_size")?.asDouble)
+            }
             for (c in objects(json, "local_cooldowns")) {
                 s.localCooldowns[localCooldownKey(Json.str(c, "cooldown_id"), Json.str(c, "interaction_key"))] =
                     Instant.parse(Json.str(c, "started_at"))

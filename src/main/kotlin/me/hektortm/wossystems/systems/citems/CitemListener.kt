@@ -5,6 +5,7 @@ import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.WoSCore
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
+import me.hektortm.wossystems.systems.fishing.FishSize
 import me.hektortm.wossystems.systems.interactions.InteractionManager
 import me.hektortm.wossystems.systems.interactions.InterListener.Companion.buildKey
 import org.bukkit.GameMode
@@ -286,6 +287,7 @@ class CitemListener(private val hub: DAOHub) : Listener {
             val font = true == pdc.get(CitemBuilder.KEY_CUSTOM_FONT, PersistentDataType.BOOLEAN)
 
             meta.lore(citemManager.lorePage(meta, pagesJson, next, font, p))
+            FishSize.addLine(meta) // the new page's lore holds no size line (a caught fish gets it back)
             pdc.set(CitemBuilder.KEY_LORE_PAGE, PersistentDataType.INTEGER, next)
             // Back into the slot it was clicked in (never the main hand: that overwrote the held item)
             item.itemMeta = meta

@@ -58,6 +58,7 @@ class ActionHandler(private val hub: DAOHub) {
         MAIL("mail"),
         SPELL("spell"),
         TIMER("timer"),
+        FISHING("fishing"),
     }
 
     /**

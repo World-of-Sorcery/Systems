@@ -108,4 +108,7 @@ enum class Permissions(val permission: String) {
     COOLDOWNS_VIEW("cooldowns.view"),
 
     QUEST_ADMIN_START("quest.admin.start"),
+
+    FISHING_JOURNAL("fishing.journal"),
+    FISHING_RESET("fishing.reset"),
 }

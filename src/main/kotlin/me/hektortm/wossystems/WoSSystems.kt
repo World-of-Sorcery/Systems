@@ -90,7 +90,9 @@ import me.hektortm.wossystems.systems.mail.MailClient
 import me.hektortm.wossystems.systems.mail.MailService
 import me.hektortm.wossystems.systems.mail.Stacks
 import me.hektortm.wossystems.systems.mail.cmd.MailCommand
-import me.hektortm.wossystems.systems.professions.fishing.FishingListener
+import me.hektortm.wossystems.systems.fishing.FishingListener
+import me.hektortm.wossystems.systems.fishing.JournalMenu
+import me.hektortm.wossystems.systems.fishing.cmd.FishingCommand
 import me.hektortm.wossystems.systems.profiles.ProfileCommand
 import me.hektortm.wossystems.systems.profiles.ProfileDialogs
 import me.hektortm.wossystems.systems.quests.QuestEngine
@@ -149,6 +151,7 @@ class WoSSystems : JavaPlugin() {
     private lateinit var chatManager: ChatManager
     private lateinit var msgService: MsgService
     private lateinit var coinflipCommand: Coinflip
+    private val journalMenu: JournalMenu by lazy { JournalMenu(hub) }
     private lateinit var profileDialogs: ProfileDialogs
     private lateinit var timeEvents: TimeEvents
     private lateinit var tab: TablistManager
@@ -507,6 +510,7 @@ class WoSSystems : JavaPlugin() {
         cmdReg("gui", GUICommand(hub))
         cmdReg("cscreen", CscreenCommand(cscreenManager))
         cmdReg("timer", TimerCommand(hub.timerDAO))
+        cmdReg("fishing", FishingCommand(hub, journalMenu))
         cmdReg("leaderboard", LeaderboardCommand(hub.leaderboardDAO, leaderboardActions))
         cmdReg("mail", MailCommand(mail, mailClient))
         cmdReg("wosdebug", DebugCommand(debugMode))
@@ -536,6 +540,7 @@ class WoSSystems : JavaPlugin() {
         eventReg(StashListener())
         eventReg(QuitListener(hub, coinflipCommand, this))
         eventReg(FishingListener(hub))
+        eventReg(journalMenu)
         eventReg(JoinListener(this))
         eventReg(ChatListener(chatManager, unlockableManager, core.network()))
         // Chat lines typed on other servers (nothing arrives without Redis). Chat has no channels yet: everyone reads "global".
@@ -588,7 +593,7 @@ class WoSSystems : JavaPlugin() {
             "citems", "stats", "unlockables", "economy", "nicknames", "chat", "loottables", "cosmetics",
             "cooldowns", "interactions", "guis", "cscreens", "timers", "leaderboards", "mail", "activities",
             "quests", "dialogs", "global_stats", "bugs", "debug", "help", "resourcepack", "magic",
-            "magic_spell", "magic_mana", "magic_wand",
+            "magic_spell", "magic_mana", "magic_wand", "fishing",
         )
 
         var DISPLAY_NAME: StringFlag? = null

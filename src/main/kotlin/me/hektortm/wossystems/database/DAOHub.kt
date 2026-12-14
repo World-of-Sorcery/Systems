@@ -28,7 +28,8 @@ import me.hektortm.wossystems.systems.interactions.npclook.NpcSkins
 import me.hektortm.wossystems.systems.leaderboards.LeaderboardDAO
 import me.hektortm.wossystems.systems.loottables.LoottablesDAO
 import me.hektortm.wossystems.systems.magic.MagicStores
-import me.hektortm.wossystems.systems.professions.fishing.FishingDAO
+import me.hektortm.wossystems.systems.fishing.FishingDAO
+import me.hektortm.wossystems.systems.fishing.FishingJournal
 import me.hektortm.wossystems.systems.profiles.ProfileDAO
 import me.hektortm.wossystems.systems.quests.QuestStore
 import me.hektortm.wossystems.systems.resourcepack.GlyphDAO
@@ -72,6 +73,7 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
     val cosmeticsDAO: CosmeticsDAO
     val profileDAO: ProfileDAO
     val fishingDAO: FishingDAO
+    val fishingJournal: FishingJournal
     val interactionDAO: InteractionDAO
     val guiDAO: GUIDAO
     val cscreenDAO: CscreenDAO
@@ -100,7 +102,8 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
         nicknameDAO = NicknameDAO(s)
         cosmeticsDAO = CosmeticsDAO(s)
         profileDAO = ProfileDAO(s)
-        fishingDAO = FishingDAO(content, api, log)
+        fishingDAO = FishingDAO(content, api, conditionDAO, log)
+        fishingJournal = FishingJournal(sessions, writer)
         interactionDAO = InteractionDAO(s, conditionDAO)
         guiDAO = GUIDAO(content, api, conditionDAO, log)
         cscreenDAO = CscreenDAO(content, api, conditionDAO, log)

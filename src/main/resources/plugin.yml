@@ -147,6 +147,11 @@ commands:
     description: leaderboards of a stat or a timer (built in the portal)
     usage: /<command> <lock|unlock|reset|end|show|help> <id>
 
+  fishing:
+    description: your fishing journal; staff clear a player's journal
+    usage: /<command> <journal|reset|help>
+    aliases: [fishjournal]
+
   mail:
     description: your mailbox; send a player a package; staff send mail presets and look into mailboxes
     usage: /<command> [send <player> | send <player|@p|online|all> <preset> | view <player> | help]
@@ -340,5 +345,11 @@ permissions:
     description: 'Remove a player''s cooldown (/cooldown remove).'
   cooldowns.view:
     description: 'See a player''s cooldowns (/cooldown view).'
+  fishing.journal:
+    description: 'Open your fishing journal (/fishing journal, /fishjournal).'
+    default: true
+  fishing.reset:
+    description: 'Clear a player''s fishing journal, or one catch of it (/fishing reset).'
+    default: op
   quest.admin.start:
     description: 'Start and reset quests for players (/quest start, /quest reset).'

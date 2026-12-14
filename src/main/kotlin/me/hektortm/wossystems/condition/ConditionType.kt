@@ -12,4 +12,7 @@ enum class ConditionType(val type: String) {
     /** A custom screen button's conditions to click, checked with the typed values. */
     CSCREEN_CLICK("cscreen_click"),
     RECIPE("recipe"),
+
+    /** A fishing catch's conditions (type id `<catch id>:catch`). */
+    FISHING("fishing"),
 }

@@ -64,6 +64,23 @@ class PlayerSessionTest {
     }
 
     @Test
+    fun parsesTheFishingJournal() {
+        val s = PlayerSession.fromJson(
+            obj(
+                """
+            {"player": {"uuid": "$UUID_STR", "username": "Steve"},
+             "fishing": [{"fish_id": "pike", "caught": 4, "best_size": 31.5}, {"fish_id": "carp", "caught": 1, "best_size": null},
+                         {"caught": 2}]}
+                """,
+            ),
+        )
+
+        assertThat(s.fishing).containsOnlyKeys("pike", "carp")
+        assertThat(s.fishing["pike"]).isEqualTo(me.hektortm.wossystems.systems.fishing.model.JournalEntry(4, 31.5))
+        assertThat(s.fishing["carp"]).isEqualTo(me.hektortm.wossystems.systems.fishing.model.JournalEntry(1, null))
+    }
+
+    @Test
     fun aNewPlayerHasEmptyState() {
         val s = PlayerSession.fromJson(obj("""{"player": {"uuid": "$UUID_STR", "username": "New"}, "profile": null, "nickname": null}"""))
 

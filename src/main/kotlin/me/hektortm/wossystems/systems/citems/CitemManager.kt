@@ -5,6 +5,7 @@ import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.placeholder.Placeholders
+import me.hektortm.wossystems.systems.fishing.FishSize
 import me.hektortm.wossystems.util.Operations
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
@@ -70,6 +71,8 @@ class CitemManager(private val hub: DAOHub) {
             fresh.amount = item.amount
             putFrozenValues(fresh, CitemTags.text(item, Keys.FROZEN_VALUES))
             putValues(fresh, CitemTags.text(item, Keys.VALUES))
+            // A caught fish keeps its size and the size line (the portal's lore has none)
+            FishSize.copy(item, fresh)
             p.inventory.setItemInMainHand(personalize(fresh, p))
         } else if (hasPlaceholders(item)) {
             // Fresh values each time the item is held
@@ -114,6 +117,8 @@ class CitemManager(private val hub: DAOHub) {
             if (name != null) meta.displayName(CitemText.text(resolver().fill(name, values), font))
             if (pages != null) meta.lore(lorePage(pages, page, font, values))
         }
+        // The lore was rebuilt from the lore page: a caught fish gets its size line back
+        if (pages != null) FishSize.addLine(meta)
         item.itemMeta = meta
         return item
     }

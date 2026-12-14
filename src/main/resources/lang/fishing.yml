@@ -1,0 +1,46 @@
+# Fishing: what a player reads when they catch something (catches are built in the portal).
+# The leading colour code of rarity.<name> is the rarity's colour (%color% in the messages);
+# the portal keeps its own copy of the colours.
+nothing: "§7Your line broke..."
+caught: "§7You caught %color%%amount%× %item%§7%size%%new%"
+size-part: " (%size% cm)"
+new: " §6New!"
+announce: "§e%player% §7caught a %color%%rarity% %item%§7!"
+level-up: "§aFishing level %level%!"
+size-lore: "§7Size: %size% cm"
+
+rarity:
+  common: "§7Common"
+  uncommon: "§aUncommon"
+  rare: "§9Rare"
+  epic: "§5Epic"
+  legendary: "§6Legendary"
+  ancient: "§3Ancient"
+  mythic: "§cMythic"
+
+# The journal chest (/fishing journal). %caught%, %best% (cm), %rarity% (the rarity.<name> text), %page%, %pages%.
+journal:
+  title: "§8Fishing journal"
+  previous: "§ePrevious page"
+  next: "§eNext page"
+  page: "§7Page %page%/%pages%"
+  unknown: "§7???"
+  caught: "§7Caught: §f%caught%"
+  best: "§7Best: §f%best% cm"
+  rarity: "§7Rarity: %rarity%"
+
+# /fishing
+error:
+  offline: "%player% is not online."
+  unknown: "There is no catch '%id%'."
+  usage:
+    general: "Usage: /fishing <journal|reset|help>"
+    reset: "Usage: /fishing reset <player> [fish]"
+reset-all: "Cleared %player%'s fishing journal."
+reset-one: "Cleared '%id%' from %player%'s fishing journal."
+
+help:
+  header: "Fishing Commands:"
+  journal: "%cyan_300%/fishing journal §7- Open your fishing journal."
+  reset: "%cyan_300%/fishing reset <player> [fish] §7- Clear a player's fishing journal, or one catch of it."
+  help: "%cyan_300%/fishing help §7- Display this help message."

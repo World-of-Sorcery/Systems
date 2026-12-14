@@ -7,6 +7,7 @@ import me.hektortm.wossystems.systems.citems.CitemTags
 import me.hektortm.wossystems.systems.citems.CitemValues
 import me.hektortm.wossystems.systems.citems.Keys
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
+import me.hektortm.wossystems.systems.fishing.FishingPlaceholders
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import me.hektortm.wossystems.systems.leaderboards.LeaderboardPlaceholders
 import me.hektortm.wossystems.systems.magic.MagicRules
@@ -36,6 +37,8 @@ import org.bukkit.plugin.java.JavaPlugin
  *   seconds), the player's best time, the run that stopped last; empty when there is none
  * - `{leaderboard.name|uuid|value:<id>:<rank>}`, `{leaderboard.lines|locked|rank:<id>}`:
  *   a leaderboard as this server last read it ([LeaderboardPlaceholders])
+ * - `{fishing.level|xp|journal|journal_total}`: the player's fishing level and XP, the catches in their
+ *   journal, the catches that exist ([FishingPlaceholders])
  * - `{citems.name|lore|material|model|tooltip:<id>}`: a custom item's data
  * - `{citem.value|max:<name>}`: a value of the custom item in the player's main hand, its max
  *   (in a custom item's own name and lore: that copy's, see [CitemValues])
@@ -116,6 +119,7 @@ class PlaceholderResolver(private val hub: DAOHub) {
             } else {
                 TimerPlaceholders.value(key, hub.timerDAO.runningMillis(player, id), hub.timerDAO.best(player, id), hub.timerDAO.lastRun(player, id))
             }
+            "fishing" -> if (player == null) null else fishing(key, player)
             // A custom item's name and lore are stored as typed, so their own placeholders are filled in here.
             "citems" -> if (id == null) null else nested(citem(key, id), player, binding, depth)
             CitemValues.NAMESPACE -> if (player == null) null else heldCitemValue(token, player)
@@ -126,6 +130,14 @@ class PlaceholderResolver(private val hub: DAOHub) {
             "shift" -> if (id == null) null else shift(id)
             else -> null
         }
+    }
+
+    private fun fishing(key: String, player: Player): String? {
+        val settings = hub.fishingDAO.settings()
+        return FishingPlaceholders.value(
+            key, settings, { hub.statsDAO.getPlayerStatValue(player.uniqueId, settings.xpStat) },
+            { hub.fishingJournal.entries(player.uniqueId) }, { hub.fishingDAO.all().mapNotNull { it.id } },
+        )
     }
 
     /** A value that may hold placeholders itself (a constant, a custom item's lore), filled in up to [MAX_DEPTH]. */
