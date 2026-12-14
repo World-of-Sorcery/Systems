@@ -23,4 +23,8 @@ class FishingItem(
     val sizeMax: Double?,
     val xp: Int,
     val minLevel: Int,
-) : BaseEntity(id)
+    /** Id of its journal category (see [FishingCategory]); empty = none. It may name one the settings no longer have. */
+    val category: String = "",
+    /** Per-fish uncaught journal hints (all off by default; unlockable via conditions). */
+    val hints: FishHints = FishHints(),
+): BaseEntity(id)

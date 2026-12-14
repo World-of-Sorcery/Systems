@@ -19,15 +19,39 @@ rarity:
   mythic: "§cMythic"
 
 # The journal chest (/fishing journal). %caught%, %best% (cm), %rarity% (the rarity.<name> text), %page%, %pages%.
+# With categories in the fishing settings (portal) it first lists those: %category% is a category's name, and in
+# category-progress %caught% of %total% is how many of its catches the player has. "uncategorized" names the entry
+# of the catches without a category.
 journal:
   title: "§8Fishing journal"
+  category-title: "§8Fishing journal - %category%"
   previous: "§ePrevious page"
   next: "§eNext page"
+  back: "§eBack"
+  home: "§eAll categories"
+  close: "§cClose"
   page: "§7Page %page%/%pages%"
+  summary-title: "§6Fishing Journal"
+  breadcrumb-root: "§fJournal"
+  breadcrumb-separator: " §7› §f"
+  breadcrumb-line: "§7Path: %path%"
+  summary-scope: "§7In category: §f%caught%§7/§f%total% §8(%percent%%)"
+  summary-overall: "§7Discovered: §f%caught%§7/§f%total% §8(%percent%%)"
+  summary-total-caught: "§7Total fish caught: §f%total_caught%"
   unknown: "§7???"
   caught: "§7Caught: §f%caught%"
   best: "§7Best: §f%best% cm"
   rarity: "§7Rarity: %rarity%"
+  location: "§7Location: §f%location%"
+  location-anywhere: "§7Location: §fEverywhere"
+  conditions: "§7Conditions: §f%conditions%"
+  uncategorized: "§7Other"
+  category-subcategories: "§7Subcategories: §f%subcategories%"
+  category-progress: "§7Caught: §f%caught%§7/§f%total%"
+  category-browse: "§eClick to browse"
+  category-open: "§eClick to view"
+  category-empty: "§7No fish caught in this category yet"
+  divider: "§8──────────────"
 
 # /fishing
 error:

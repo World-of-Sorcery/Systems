@@ -12,8 +12,10 @@ import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentRegistry
 import me.hektortm.wossystems.content.ContentStore
 import me.hektortm.wossystems.content.Json
+import me.hektortm.wossystems.systems.fishing.model.FishHints
 import me.hektortm.wossystems.systems.fishing.model.FishingItem
 import me.hektortm.wossystems.systems.fishing.model.FishingSettings
+import me.hektortm.wossystems.systems.fishing.model.HintKind
 import me.hektortm.wossystems.systems.fishing.model.Rarity
 import java.util.Optional
 import java.util.logging.Logger
@@ -41,6 +43,10 @@ class FishingDAO(registry: ContentRegistry, api: WosApi, private val conditions:
 
     /** The catch's conditions (empty for none). */
     fun conditions(id: String): List<Condition> = conditions.getConditions(ConditionType.FISHING, "$id:$CONDITION_SUFFIX")
+
+    /** Unlock conditions for one uncaught journal hint on this catch (empty = always unlocked when enabled). */
+    fun hintConditions(id: String, kind: HintKind): List<Condition> =
+        conditions.getConditions(ConditionType.FISHING, "$id:hint:${kind.key}")
 
     /** Runs `listener` after every load and reload of the catches (on the thread that loaded). */
     fun onChange(listener: Runnable) {
@@ -99,6 +105,8 @@ class FishingDAO(registry: ContentRegistry, api: WosApi, private val conditions:
                 if (sized) sizeMax else null,
                 maxOf(0, Json.integer(tree, "xp", 0)),
                 maxOf(0, Json.integer(tree, "min_level", 0)),
+                Json.str(tree, "category", "").trim().lowercase(),
+                FishHints.parse(Json.field(tree, "hints")),
             )
         }
 

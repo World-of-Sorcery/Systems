@@ -2,7 +2,12 @@ package me.hektortm.wossystems.systems.fishing
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import me.hektortm.wossystems.systems.fishing.model.FishHint
+import me.hektortm.wossystems.systems.fishing.model.FishHints
+import me.hektortm.wossystems.systems.fishing.model.FishingCategory
 import me.hektortm.wossystems.systems.fishing.model.FishingSettings
+import me.hektortm.wossystems.systems.fishing.model.JournalAppearance
+import me.hektortm.wossystems.systems.fishing.model.JournalIcon
 import me.hektortm.wossystems.systems.fishing.model.Rarity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -115,6 +120,145 @@ class FishingDAOTest {
         assertThat(FishingSettings.parse(obj("""{"announce_from": "shiny"}""")).announceFrom).isEqualTo(Rarity.LEGENDARY)
         // nonsense levels (zero, text) are dropped
         assertThat(FishingSettings.parse(obj("""{"levels": [10, 0, "x", -5, 20]}""")).levels).containsExactly(10, 20)
+    }
+
+    @Test
+    fun mapsTheCategory() {
+        assertThat(FishingDAO.mapItem(obj("""{"id": "a", "category": " River "}""")).category).isEqualTo("river")
+        // an API without the column, a null and an empty text: no category
+        assertThat(FishingDAO.mapItem(obj("""{"id": "a"}""")).category).isEmpty()
+        assertThat(FishingDAO.mapItem(obj("""{"id": "a", "category": null}""")).category).isEmpty()
+        assertThat(FishingDAO.mapItem(obj("""{"id": "a", "category": ""}""")).category).isEmpty()
+    }
+
+    @Test
+    fun mapsSettingsCategoriesInOrder() {
+        val s = FishingSettings.parse(
+            obj(
+                """
+            {"categories": [
+              {"id": " Sea ", "name": " &bSea ", "icon_kind": "CITEM", "icon": " anchor ", "description": "one\ntwo"},
+              {"id": "river", "name": "River", "icon_kind": "emoji", "icon": "COD"},
+              {"id": "bog", "name": "Bog"},
+              {"id": "sea", "name": "Sea again"},
+              {"id": "", "name": "No id"}, {"id": "noname", "name": "  "}, "text", null
+            ]}
+                """,
+            ),
+        )
+
+        assertThat(s.categories).containsExactly(
+            FishingCategory("sea", "&bSea", "citem", "anchor", "one\ntwo"),
+            FishingCategory("river", "River", "material", "COD", ""),
+            FishingCategory("bog", "Bog", "material", "", ""),
+        )
+    }
+
+    @Test
+    fun settingsWithoutCategoriesHaveNone() {
+        assertThat(FishingSettings.parse(JsonObject()).categories).isEmpty()
+        assertThat(FishingSettings.parse(obj("""{"categories": null}""")).categories).isEmpty()
+        assertThat(FishingSettings.parse(obj("""{"categories": "river"}""")).categories).isEmpty()
+    }
+
+    @Test
+    fun mapsCategoryParentIdsAndDropsBrokenOrCyclicParents() {
+        val s = FishingSettings.parse(
+            obj(
+                """
+            {"categories": [
+              {"id": "event", "name": "Event"},
+              {"id": "pirate", "name": "Pirate", "parent_id": " EVENT "},
+              {"id": "shore", "name": "Shore", "parent_id": "pirate"},
+              {"id": "orphan", "name": "Orphan", "parent_id": "missing"},
+              {"id": "loop_a", "name": "Loop A", "parent_id": "loop_b"},
+              {"id": "loop_b", "name": "Loop B", "parent_id": "loop_a"}
+            ]}
+                """,
+            ),
+        )
+
+        assertThat(s.categories.associate { it.id to it.parentId }).containsExactlyEntriesOf(
+            mapOf(
+                "event" to "",
+                "pirate" to "event",
+                "shore" to "pirate",
+                "orphan" to "",
+                "loop_a" to "",
+                "loop_b" to "",
+            ),
+        )
+    }
+
+    @Test
+    fun mapsJournalAppearanceDefaultsAndOverrides() {
+        val def = FishingSettings.parse(JsonObject()).journal
+        assertThat(def).isEqualTo(JournalAppearance())
+        assertThat(def.rows).isEqualTo(6)
+        assertThat(def.contentSlots).containsExactly(*(9..44).toList().toTypedArray())
+        assertThat(def.centerSmallLists).isTrue()
+        assertThat(def.showSummary).isTrue()
+        assertThat(def.loreDividers).isTrue()
+        assertThat(def.showUncaught).isTrue()
+
+        val custom = FishingSettings.parse(
+            obj(
+                """
+            {"journal": {
+              "title": "&6Journal",
+              "category_title": "&6%path%",
+              "rows": 5,
+              "content_slots": [10, 11, 12, 99],
+              "background": "bg_root",
+              "category_background": "bg_cat",
+              "filler": {"kind": "material", "id": "CYAN_STAINED_GLASS_PANE"},
+              "empty_item": {"kind": "citem", "id": "no_fish"},
+              "unknown_item": {"kind": "citem", "id": "fish_shadow"},
+              "unknown_label": "&8Undiscovered",
+              "buttons": {
+                "summary": {"slot": 4, "label": "&eStats"},
+                "close": {"slot": -1}
+              },
+              "center_small_lists": false,
+              "show_summary": false,
+              "lore_dividers": false,
+              "show_uncaught": false
+            }}
+                """,
+            ),
+        ).journal
+
+        assertThat(custom.title).isEqualTo("&6Journal")
+        assertThat(custom.categoryTitle).isEqualTo("&6%path%")
+        assertThat(custom.rows).isEqualTo(5)
+        assertThat(custom.contentSlots).containsExactly(10, 11, 12)
+        assertThat(custom.background).isEqualTo("bg_root")
+        assertThat(custom.categoryBackground).isEqualTo("bg_cat")
+        assertThat(custom.filler).isEqualTo(JournalIcon("material", "CYAN_STAINED_GLASS_PANE"))
+        assertThat(custom.emptyItem).isEqualTo(JournalIcon("citem", "no_fish"))
+        assertThat(custom.unknownItem).isEqualTo(JournalIcon("citem", "fish_shadow"))
+        assertThat(custom.unknownLabel).isEqualTo("&8Undiscovered")
+        assertThat(custom.button("summary")?.label).isEqualTo("&eStats")
+        assertThat(custom.button("close")?.slot).isEqualTo(-1)
+        assertThat(custom.centerSmallLists).isFalse()
+        assertThat(custom.showSummary).isFalse()
+        assertThat(custom.loreDividers).isFalse()
+        assertThat(custom.showUncaught).isFalse()
+    }
+
+    @Test
+    fun mapsPerFishHintsFromJsonStringOrObject() {
+        assertThat(FishingDAO.mapItem(obj("""{"id": "a"}""")).hints).isEqualTo(FishHints())
+        val fromString = FishingDAO.mapItem(
+            obj("""{"id": "a", "hints": "{\"conditions\":{\"enabled\":true,\"matchtype\":\"one\",\"text\":\"Only in rain\"}}"}"""),
+        )
+        assertThat(fromString.hints.conditions).isEqualTo(FishHint(enabled = true, matchtype = "one", text = "Only in rain"))
+        assertThat(fromString.hints.rarity.enabled).isFalse()
+
+        val fromObject = FishingDAO.mapItem(
+            obj("""{"id": "b", "hints": {"custom": {"enabled": true, "text": "Line 1\nLine 2"}}}"""),
+        )
+        assertThat(fromObject.hints.custom).isEqualTo(FishHint(enabled = true, matchtype = "all", text = "Line 1\nLine 2"))
     }
 
     private fun obj(json: String): JsonObject = JsonParser.parseString(json).asJsonObject
