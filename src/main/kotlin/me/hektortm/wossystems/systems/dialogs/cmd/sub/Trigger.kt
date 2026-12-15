@@ -1,14 +1,12 @@
 package me.hektortm.wossystems.systems.dialogs.cmd.sub
 
 import me.hektortm.wosCore.Utils
-import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabArg
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.Permissions
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
-import org.bukkit.entity.Player
 
 class Trigger(private val hub: DAOHub) : SubCommand() {
     override val name: String get() = "trigger"
@@ -30,10 +28,7 @@ class Trigger(private val hub: DAOHub) : SubCommand() {
             return
         }
 
-        if (!WoSSystems.getInstance().dialogueApi.isInDialogue(targetPlayer)) {
-            hub.dialogDAO.showDialog(dialogId, sender, targetPlayer)
-        } else if (sender is Player) {
-            Utils.info(sender, "dialogs", "info.isindialog")
-        }
+        // A player already in a dialog is moved to this one (an answer can open the next dialog).
+        hub.dialogDAO.showDialog(dialogId, sender, targetPlayer)
     }
 }

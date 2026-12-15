@@ -3,7 +3,7 @@ version: '${project.version}'
 main: me.hektortm.wossystems.WoSSystems
 api-version: '1.21.8'
 author: HektorTM
-depend: [Core, WorldGuard, Citizens]
+depend: [Core, WorldGuard, Citizens, LuxDialogues]
 # Downloaded by Paper from Maven Central at start (not shaded); the version comes from the pom.
 libraries:
   - org.jetbrains.kotlin:kotlin-stdlib:${kotlin.version}
@@ -169,7 +169,7 @@ commands:
 
   dialog:
     description: Dialog Command
-    usage: /<command> <start|stop|reload> [player|id]
+    usage: /<command> <trigger|close|help> [player] [id]
 
   quest:
     description: Your quests and sequences (status, cancel, abandon); staff start and reset them
@@ -334,7 +334,9 @@ permissions:
   cosmetic.set:
     description: 'Set the cosmetic a player shows (/cosmetic set).'
   dialog.trigger:
-    description: 'Start or stop a dialog for a player (/dialog).'
+    description: 'Start a dialog for a player (/dialog trigger); a player in a dialog is moved to the new one.'
+  dialog.close:
+    description: 'End the dialog a player is in (/dialog close).'
   loottable.give:
     description: 'Roll a loot table for a player (/loottable trigger). Also needed for /loottable at all.'
   loottable.chest:

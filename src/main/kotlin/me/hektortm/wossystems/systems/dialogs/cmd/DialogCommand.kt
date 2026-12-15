@@ -6,6 +6,7 @@ import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.PermissionUtil
+import me.hektortm.wossystems.systems.dialogs.cmd.sub.Close
 import me.hektortm.wossystems.systems.dialogs.cmd.sub.Trigger
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -18,6 +19,7 @@ class DialogCommand(hub: DAOHub) : CommandExecutor, TabCompleter {
 
     init {
         subCommands["trigger"] = Trigger(hub)
+        subCommands["close"] = Close()
         subCommands["help"] = HelpSubCommand(subCommands.values, "dialogs")
     }
 

@@ -6,7 +6,7 @@
 
     <groupId>me.hektortm</groupId>
     <artifactId>WoSSystems</artifactId>
-    <version>1.5.14</version>
+    <version>1.5.15</version>
     <packaging>jar</packaging>
     <name>WoSSystems</name>
 
@@ -50,8 +50,8 @@
                 <version>3.2.5</version>
             </plugin>
 
-            <!-- Shades EntityLib and LuxDialoguesAPI into the jar (kotlin-stdlib is provided:
-                 Paper loads it from plugin.yml's libraries). -->
+            <!-- Shades EntityLib into the jar (kotlin-stdlib is provided: Paper loads it from
+                 plugin.yml's libraries; LuxDialoguesAPI is provided by the LuxDialogues plugin). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -168,7 +168,10 @@
         <dependency>
             <groupId>org.aselstudios</groupId>
             <artifactId>LuxDialoguesAPI</artifactId>
-            <version>3.0.5</version>
+            <version>4.1.6</version>
+            <!-- Provided by the LuxDialogues plugin (plugin.yml depend). A shaded copy would
+                 have its own provider, which LuxDialogues never sets. -->
+            <scope>provided</scope>
         </dependency>
         <!-- Provided: Paper downloads it at start (plugin.yml libraries), so it is not shaded. -->
         <dependency>
