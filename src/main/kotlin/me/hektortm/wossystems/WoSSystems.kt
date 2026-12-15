@@ -230,7 +230,6 @@ class WoSSystems : JavaPlugin() {
 
     override fun onEnable() {
         instance = this
-        LuxDialoguesAPI.getAPI() // as the Java start did (it kept the API in an unused field)
         try {
             val found: WoSCore? = JavaPlugin.getPlugin(WoSCore::class.java)
             if (found == null) {
@@ -530,6 +529,7 @@ class WoSSystems : JavaPlugin() {
     private fun registerEvents() {
         val quests = questEngine!!
         eventReg(InterListener(hub))
+        eventReg(me.hektortm.wossystems.systems.dialogs.NpcFocus)
         eventReg(mailService)
         eventReg(mailService?.gui())
         eventReg(mailService?.sendBox())

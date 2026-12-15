@@ -99,6 +99,7 @@ enum class Permissions(val permission: String) {
     COSMETIC_SET("cosmetic.set"),
 
     DIALOG_TRIGGER("dialog.trigger"),
+    DIALOG_CLOSE("dialog.close"),
 
     LOOTTABLE_GIVE("loottable.give"),
     LOOTTABLE_CHEST("loottable.chest"),

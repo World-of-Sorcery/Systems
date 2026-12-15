@@ -1,6 +1,5 @@
 package me.hektortm.wossystems.systems.dialogs
 
-import com.google.gson.JsonObject
 import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.api.WosApi
 import me.hektortm.wossystems.WoSSystems
@@ -8,168 +7,155 @@ import me.hektortm.wossystems.action.ActionHandler
 import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentRegistry
 import me.hektortm.wossystems.content.ContentStore
-import me.hektortm.wossystems.content.Json
 import org.aselstudios.luxdialoguesapi.Builders.Answer
 import org.aselstudios.luxdialoguesapi.Builders.Dialogue
 import org.aselstudios.luxdialoguesapi.Builders.Page
+import org.bukkit.Location
 import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
 import org.bukkit.entity.Player
-import java.util.logging.Logger
 import org.bukkit.plugin.java.JavaPlugin
+import java.util.logging.Logger
 
 /**
- * Builds LuxDialogues [Dialogue]s from the dialog definitions in wos-api
- * (`/v1/content/dialogs/{id}`).
+ * Shows the dialogs from wos-api (`/v1/content/dialogs/{id}`) through LuxDialogues.
  *
- * The raw (unresolved) dialog is cached per id; player placeholders are
- * resolved at build time. Visual settings come from the dialog's `settings`
- * object as edited in the portal (character name, colors).
+ * The dialog tree is cached per id ([DialogModel]). Each time a dialog opens it is
+ * resolved for the player ([DialogResolver]: our conditions, checked once) and built
+ * into a fresh LuxDialogues [Dialogue] with the player's placeholders filled in.
  */
 class DialogDAO(registry: ContentRegistry, api: WosApi, log: Logger) {
     private val plugin: WoSSystems = JavaPlugin.getPlugin(WoSSystems::class.java)
-    private val store: ContentStore<RawDialog> =
-        registry.register(ContentStore("dialogs", "Dialog", ApiSource.tree(api, "/v1/content/dialogs", { map(it) }, log)))
+    private val store: ContentStore<DialogModel> =
+        registry.register(ContentStore("dialogs", "Dialog", ApiSource.tree(api, "/v1/content/dialogs", { DialogModels.parse(it) }, log)))
 
-    // ── cached templates ──────────────────────────────────────────────────────
-
-    private data class RawAnswer(val id: String?, val text: String, val action: String?, val goTo: String?)
-
-    /** `id`: the page's id (answers' and pages' go_to point at it); `goTo`: the next page. */
-    private data class RawPage(
-        val id: String,
-        val goTo: String?,
-        val preAction: String?,
-        val postAction: String?,
-        val lineTemplates: List<String>,
-        val answers: List<RawAnswer>,
-    )
-
-    private data class RawDialog(
-        val charNameTemplate: String,
-        val charNameColor: String,
-        val textColor: String,
-        val backgroundColor: String,
-        val answerBackgroundColor: String,
-        val fogColor: String,
-        val arrowColor: String,
-        val selectedColor: String,
-        val pages: List<RawPage>,
-    )
-
-    // ── build with per-player placeholder resolution ──────────────────────────
+    /** Whether a dialog with this id is loaded. */
+    fun exists(dialogId: String): Boolean = store.get(dialogId) != null
 
     /**
-     * A fully built [Dialogue] for `target`, or `null` (with an
-     * error to `source`) if the dialog id is unknown.
+     * Shows the dialog to `target` from its start page. A player already in a dialog is
+     * moved to this one. False (nothing shown) if the id is unknown or it has no pages.
      */
-    fun buildDialog(dialogId: String, source: CommandSender?, target: Player): Dialogue? {
-        val raw = store.get(dialogId)
-        if (raw == null) {
+    fun showDialog(dialogId: String, source: CommandSender?, target: Player): Boolean {
+        val model = store.get(dialogId)
+        if (model == null) {
             Utils.error(source, "dialogs", "error.notfound", "%id%", dialogId)
-            return null
+            return false
         }
+        val resolved = DialogResolver.resolve(model) { plugin.conditionHandler.checkConditions(target, it, null) }
+        val start = resolved.startPage ?: return false
+        val dialogue = buildDialogue(
+            model, resolved,
+            resolveText = { plugin.placeholderResolver.resolvePlaceholders(it, target) ?: it },
+            onPre = { id, p -> plugin.interactionManager.triggerInteraction(id, p, null) },
+            onPost = { id, p -> plugin.interactionManager.triggerInteraction(id, p, null) },
+            onExit = { id, p -> plugin.interactionManager.triggerInteraction(id, p, null) },
+            onAnswer = { a, p -> plugin.actionHandler.executeActions(p, a.actions, ActionHandler.SourceType.DIALOG, dialogId, null) },
+        )
 
-        val charName = plugin.placeholderResolver.resolvePlaceholders(raw.charNameTemplate, target)
-
-        val dialogBuilder = Dialogue.Builder()
-            .setDialogueID(dialogId)
-            .setDialogueText(raw.textColor, 10)
-            .setCharacterNameText(charName, raw.charNameColor, 20)
-            .setDialogueBackgroundImage("dialogue-background", raw.backgroundColor, 0)
-            .setDialogueSpeed(1)
-            .setTypingSound("luxdialogues:luxdialogues.sounds.typing", "master", 1.0, 1.0)
-            .setRange(10.0)
-            .setNameImage("name-start", "name-mid", "name-end", "#ffffff", 0)
-            .setFogImage("fog", raw.fogColor)
-            .setArrowImage("hand", raw.arrowColor, -7)
-            .setSelectionSound("luxdialogues:luxdialogues.sounds.selection", "master", 1.0, 1.0)
-            .setAnswerBackgroundImage("answer-background", raw.answerBackgroundColor, 140)
-            .setAnswerText(raw.textColor, 13, raw.selectedColor)
-
-        for (rawPage in raw.pages) {
-            val pageBuilder = Page.Builder().setID(rawPage.id)
-            rawPage.goTo?.let { pageBuilder.setGoTo(listOf(it)) }
-            rawPage.preAction?.let { pre -> pageBuilder.addPreCallback { p -> plugin.interactionManager.triggerInteraction(pre, p, null) } }
-            rawPage.postAction?.let { post -> pageBuilder.addPostCallback { p -> plugin.interactionManager.triggerInteraction(post, p, null) } }
-
-            for (lineTemplate in rawPage.lineTemplates) {
-                pageBuilder.addLine(plugin.placeholderResolver.resolvePlaceholders(lineTemplate, target))
-            }
-            for (a in rawPage.answers) {
-                val actionList: List<String> = if (a.action == null) listOf() else listOf(a.action)
-                val answer = Answer.Builder()
-                    .setAnswerID(a.id)
-                    .setAnswerText(plugin.placeholderResolver.resolvePlaceholders(a.text, target))
-                    .addCallback { p -> plugin.actionHandler.executeActions(p, actionList, ActionHandler.SourceType.DIALOG, dialogId, null) }
-                a.goTo?.let { answer.setGoTo(listOf(it)) }
-                pageBuilder.addAnswer(answer.build())
-            }
-            dialogBuilder.addPage(pageBuilder.build())
+        val lux = plugin.dialogueApi
+        // sendDialogue does nothing while the player is in a dialog (an answer opening another one).
+        if (lux.isInDialogue(target) == true) {
+            lux.redirectDialogue(target, dialogue, start)
+        } else {
+            lux.sendDialogue(target, dialogue, start)
         }
+        focus(model.settings, target)
 
         if (source is Player) {
             Utils.success(source, "dialogs", "info.triggered", "%dialog%", dialogId, "%player%", target.name)
         } else if (source is ConsoleCommandSender) {
             source.sendMessage("Dialog " + dialogId + " triggered for player " + target.name)
         }
-
-        return dialogBuilder.build()
-    }
-
-    /** Whether a dialog with this id is loaded. */
-    fun exists(dialogId: String): Boolean = store.get(dialogId) != null
-
-    /**
-     * Builds the dialog for `target` and shows it, from its first page.
-     * False (nothing shown) if the id is unknown or the dialog has no pages.
-     */
-    fun showDialog(dialogId: String, source: CommandSender?, target: Player): Boolean {
-        val raw = store.get(dialogId)
-        val dialogue = buildDialog(dialogId, source, target)
-        if (raw == null || dialogue == null || raw.pages.isEmpty()) return false
-        plugin.dialogueApi.sendDialogue(target, dialogue, raw.pages[0].id)
         return true
     }
 
-    private companion object {
-        fun map(tree: JsonObject): RawDialog {
-            val s = Json.`object`(tree, "settings")
-            val pages = ArrayList<RawPage>()
-            for (el in Json.array(tree, "pages")) {
-                val p = el.asJsonObject
-                val answers = ArrayList<RawAnswer>()
-                for (a in Json.array(p, "answers")) {
-                    val ans = a.asJsonObject
-                    answers.add(
-                        RawAnswer(
-                            Json.str(ans, "id"), Json.str(ans, "answer_text", ""),
-                            blankToNull(Json.str(ans, "action")), blankToNull(Json.str(ans, "go_to")),
-                        ),
-                    )
-                }
-                val pageId = blankToNull(Json.str(p, "id"))
-                pages.add(
-                    RawPage(
-                        pageId ?: pages.size.toString(), blankToNull(Json.str(p, "go_to")),
-                        blankToNull(Json.str(p, "pre_action")), blankToNull(Json.str(p, "post_action")),
-                        Json.strings(p, "lines"), answers,
-                    ),
-                )
+    /** Turns the player's camera: to the NPC they just clicked, or to a fixed point. */
+    private fun focus(s: DialogSettings, target: Player) {
+        when (s.focus) {
+            "npc" -> NpcFocus.recent(target)?.let { plugin.dialogueApi.focusEntity(target, it) }
+            "point" -> if (s.focusX != null && s.focusY != null && s.focusZ != null) {
+                plugin.dialogueApi.focusLocation(target, Location(target.world, s.focusX, s.focusY, s.focusZ))
             }
-            return RawDialog(
-                Json.str(s, "character_name", ""),
-                Json.str(s, "character_name_color", "#4f4a3e"),
-                Json.str(s, "text_color", "#4f4a3e"),
-                Json.str(s, "background_image_color", "#f8ffe0"),
-                Json.str(s, "answer_background_image_color", "#f8ffe0"),
-                Json.str(s, "fog_color", "#000000"),
-                Json.str(s, "arrow_image_color", "#cdff29"),
-                Json.str(s, "answer_text_color", "#4f4a3e"),
-                pages,
-            )
         }
-
-        fun blankToNull(s: String?): String? = if (s.isNullOrBlank()) null else s
     }
+}
+
+/** The interaction trigger LuxDialogues runs (as the console) when a page's timer ends. */
+internal fun timerInteractionCommand(interactionId: String) = "interaction trigger %player_name% $interactionId @console"
+
+/**
+ * Builds the LuxDialogues [Dialogue] for one player's [resolved] dialog. Pure (no server
+ * needed): what happens in game comes in through the callbacks. Page and answer actions
+ * stay ours (interactions and [ActionHandler] with its blacklists); LuxDialogues' own
+ * action strings are used only for the page timer, which takes nothing else.
+ * Never sets externally driven or LuxDialogues' NPC focus.
+ */
+internal fun buildDialogue(
+    model: DialogModel,
+    resolved: ResolvedDialog,
+    resolveText: (String) -> String,
+    onPre: (String, Player) -> Unit,
+    onPost: (String, Player) -> Unit,
+    onExit: (String, Player) -> Unit,
+    onAnswer: (DialogAnswer, Player) -> Unit,
+): Dialogue {
+    val s = model.settings
+    val b = Dialogue.Builder()
+        .setDialogueID(model.id)
+        .setDialogueSpeed(s.speed)
+        .setRange(s.range)
+        .setAnswerNumbers(s.answerNumbers)
+        .setPreventExit(s.preventExit)
+        .setPreventSkip(s.preventSkip)
+        .setTypingPreventExit(s.typingPreventExit)
+        .setSteadyPreventExit(s.steadyPreventExit)
+        .setCharacterNameText(resolveText(s.characterName), s.characterNameColor, s.characterNameOffset)
+        .setDialogueBackgroundImage(s.background.id, s.background.color, s.background.offset)
+        .setAnswerBackgroundImage(s.answerBackground.id, s.answerBackground.color, s.answerBackground.offset)
+        .setArrowImage(s.arrow.id, s.arrow.color, s.arrow.offset)
+        .setNameImage(s.nameImageStart, s.nameImageMid, s.nameImageEnd, s.nameImageColor, s.nameImageOffset)
+        .setDialogueText(s.textColor, s.textOffset)
+        .setAnswerText(s.answerTextColor, s.answerTextOffset, s.answerSelectedColor)
+    s.effect?.let { b.setEffect(it) }
+    s.characterImage?.let { b.setCharacterImage(it.id, it.color, it.offset) }
+    s.fogImage?.let { b.setFogImage(it, s.fogColor) }
+    s.informationTextColor?.let { b.setInformationText(it, s.informationTextOffset) }
+    for (img in s.customImages) b.addCustomImage(img.id, img.offset, img.color)
+    if (s.typingSound.id.isNotBlank()) b.setTypingSound(s.typingSound.id, "master", s.typingSound.volume, s.typingSound.pitch)
+    if (s.selectionSound.id.isNotBlank()) b.setSelectionSound(s.selectionSound.id, "master", s.selectionSound.volume, s.selectionSound.pitch)
+    resolved.startPage?.let { b.setStartPage(listOf(it)) }
+
+    for (rp in resolved.pages) {
+        val page = rp.source
+        val pb = Page.Builder().setID(page.id)
+        for (line in rp.lines) pb.addLine(resolveText(line))
+        page.typingInfoLine?.let { pb.setTypingInfoLine(resolveText(it)) }
+        page.steadyInfoLine?.let { pb.setSteadyInfoLine(resolveText(it)) }
+        rp.goTo?.let { pb.setGoTo(listOf(it)) }
+        page.preventExit?.let { pb.setPreventExit(it) }
+        page.preventSkip?.let { pb.setPreventSkip(it) }
+        page.preAction?.let { id -> pb.addPreCallback { p -> onPre(id, p) } }
+        page.postAction?.let { id -> pb.addPostCallback { p -> onPost(id, p) } }
+        page.exitAction?.let { id -> pb.addExitCallback { p -> onExit(id, p) } }
+        if (page.timer != null && page.timer > 0) {
+            pb.setTimer(page.timer)
+            page.timerAction?.let { pb.addTimerAction(timerInteractionCommand(it)) }
+            // Only with a next page: while answers show the page has none.
+            if (page.timerEnd == "next" && rp.goTo != null) pb.addTimerAction("@triggerGoto")
+        }
+        for (ra in rp.answers) {
+            val a = ra.source
+            val ab = Answer.Builder()
+                .setAnswerID(a.id)
+                .setAnswerText(resolveText(a.text))
+                .addCallback { p -> onAnswer(a, p) }
+            ra.goTo?.let { ab.setGoTo(listOf(it)) }
+            a.sound?.let { ab.setSound(it.id, "master", it.volume, it.pitch) }
+            for (reply in a.replies) ab.addReplyMessage(resolveText(reply))
+            pb.addAnswer(ab.build())
+        }
+        b.addPage(pb.build())
+    }
+    return b.build()
 }
