@@ -149,10 +149,11 @@ class CitemManager(private val hub: DAOHub) {
      */
     private fun <R> withValues(meta: ItemMeta, p: Player?, use: ((Placeholders.Token) -> String?) -> R): R {
         val data = meta.persistentDataContainer
-        // {citem.value|max:…} read this copy's own numbers, before (never through) the saved values
+        // {citem.value|max:…} and {size} read this copy's own PDC data, before (never through) saved values
         val numbers = CitemValues.readNumbers(data.get(Keys.VALUES.get(), PersistentDataType.STRING))
         val defs = valueDefs(data.get(Keys.ID.get(), PersistentDataType.STRING))
-        val own = { other: (Placeholders.Token) -> String? -> CitemValues.lookup(numbers, defs, other) }
+        val fishSize = FishSize.get(meta)
+        val own = { other: (Placeholders.Token) -> String? -> FishSize.lookup(fishSize, CitemValues.lookup(numbers, defs, other)) }
         val frozen = p != null && true == data.get(Keys.FROZEN.get(), PersistentDataType.BOOLEAN)
         val saved = FrozenValues.read(data.get(Keys.FROZEN_VALUES.get(), PersistentDataType.STRING))
         if (!frozen) return use(own(if (saved.isEmpty()) resolver().lookup(p) else FrozenValues.lookupSaved(saved, resolver().lookup(p))))

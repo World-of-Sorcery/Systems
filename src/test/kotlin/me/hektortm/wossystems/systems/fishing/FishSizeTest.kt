@@ -1,5 +1,6 @@
 package me.hektortm.wossystems.systems.fishing
 
+import me.hektortm.wossystems.placeholder.Placeholders
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.assertj.core.api.Assertions.assertThat
@@ -49,5 +50,23 @@ class FishSizeTest {
     fun oldLinesNeverDropMoreThanTheLoreHolds() {
         assertThat(plain(FishSize.withSizeLine(lore("a"), 1.0, line, oldLines = 5))).containsExactly("Size: 1.0 cm")
         assertThat(plain(FishSize.withSizeLine(lore("a"), 1.0, line, oldLines = -2))).containsExactly("a", "Size: 1.0 cm")
+    }
+
+    @Test
+    fun detectsSizePlaceholderInTemplates() {
+        assertThat(FishSize.hasPlaceholder(null, """[["&7Size: {size} cm","&8Common"]]""")).isTrue()
+        assertThat(FishSize.hasPlaceholder("&bFish ({size} cm)", null)).isTrue()
+        assertThat(FishSize.hasPlaceholder("&bFish", """[["&7No size token"]]""")).isFalse()
+        assertThat(FishSize.hasPlaceholder(null, null)).isFalse()
+    }
+
+    @Test
+    fun lookupReplacesSizeTokenWhenPresentAndDelegatesOtherwise() {
+        val fallback: (Placeholders.Token) -> String? = { if (it.raw == "player_name") "Steve" else null }
+        val sized = FishSize.lookup(12.5, fallback)
+        assertThat(Placeholders.replace("Size: {size} cm for {player_name}", sized)).isEqualTo("Size: 12.5 cm for Steve")
+
+        val unsized = FishSize.lookup(null, fallback)
+        assertThat(Placeholders.replace("Size: {size} cm for {player_name}", unsized)).isEqualTo("Size: {size} cm for Steve")
     }
 }

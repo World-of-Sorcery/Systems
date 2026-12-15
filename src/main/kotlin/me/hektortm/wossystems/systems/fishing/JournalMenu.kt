@@ -453,6 +453,8 @@ class JournalMenu(private val hub: DAOHub) : Listener {
 
         val base = hub.citemDAO.getCitem(catch.citem)
             ?: return named(Material.PAPER, "§f" + (catch.id ?: ""), lines)
+        // If the citem places {size} in its own lore, fill it with the player's best size instead of leaving {size} raw.
+        if (entry.bestSize != null && FishSize.hasPlaceholder(base)) FishSize.setValue(base, entry.bestSize)
         val item = plugin.citemManager.personalize(base, p)
         item.amount = 1
         val meta = item.itemMeta ?: return item

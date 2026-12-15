@@ -99,10 +99,10 @@ class FishingListener(private val hub: DAOHub) : Listener {
     /** The item to give (personalised, amount and size rolled) and the size; null when the custom item is gone. */
     private fun build(catch: FishingItem, player: Player): Pair<ItemStack, Double?>? {
         val base = hub.citemDAO.getCitem(catch.citem) ?: return null
+        val size = FishingRules.rollSize(catch, Random)
+        if (size != null) FishSize.set(base, size)
         val stack = plugin.citemManager.personalize(base, player)
         stack.amount = minOf(FishingRules.rollAmount(catch, Random), stack.maxStackSize).coerceAtLeast(1)
-        val size = FishingRules.rollSize(catch, Random)
-        if (size != null) FishSize.set(stack, size)
         return stack to size
     }
 
