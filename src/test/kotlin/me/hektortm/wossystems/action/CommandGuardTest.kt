@@ -46,8 +46,26 @@ class CommandGuardTest {
         // What content needs the console for stays allowed.
         for (command in listOf(
             "lp user Xyz permission set shop.vip", "eco give Xyz gold 5", "gamemode creative Xyz",
-            "gui open Xyz shop", "execute in minecraft:the_nether run tp Xyz 0 64 0", "kick Xyz",
+            "gui open Xyz shop", "execute in minecraft:the_nether run tp Xyz 0 64 0", "history Xyz",
         )) {
+            assertThat(CommandGuard.isBlockedConsoleCommand(command)).`as`(command).isFalse()
+        }
+    }
+
+
+    // The same list as the API's TestConsoleBlocksPunishments (api/internal/servers/blacklist_test.go).
+    @Test
+    fun contentCannotPunish() {
+        for (command in listOf(
+            "ban Steve", "/minecraft:ban Steve", "ban-ip 1.2.3.4", "pardon Steve", "pardon-ip 1.2.3.4", "unban Steve x",
+            "kick Steve", "mute Steve 1d x", "unmute Steve x", "warn Steve x", "note Steve x", "execute as @a run kick Steve",
+        )) {
+            assertThat(CommandGuard.isBlockedConsoleCommand(command)).`as`("console: $command").isTrue()
+            assertThat(CommandGuard.isBlockedCommand(command)).`as`("sudo: $command").isTrue()
+        }
+        // A report comes from the player, not from a button they clicked.
+        assertThat(CommandGuard.isBlockedCommand("report Steve x")).isTrue()
+        for (command in listOf("history Steve", "say banner", "banner")) {
             assertThat(CommandGuard.isBlockedConsoleCommand(command)).`as`(command).isFalse()
         }
     }

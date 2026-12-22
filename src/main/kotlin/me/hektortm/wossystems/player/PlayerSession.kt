@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import me.hektortm.wossystems.content.Json
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.fishing.model.JournalEntry
+import me.hektortm.wossystems.systems.moderation.ModerationEntry
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -64,6 +65,16 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
     /** Level and XP per known spell ({id: {level, xp}}; null from an older API). */
     var spellProgress: JsonObject? = null
 
+    /** The ban and mute given last, also once they have run out: ask [activeBan] and [activeMute]. */
+    @Volatile
+    var ban: ModerationEntry? = null
+
+    @Volatile
+    var mute: ModerationEntry? = null
+
+    /** Warnings the player has not confirmed, oldest first. */
+    val warnings: MutableList<ModerationEntry> = CopyOnWriteArrayList()
+
     @Volatile
     private var nickname: String? = null
 
@@ -73,6 +84,10 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
     fun uuid(): UUID = uuid
 
     fun username(): String? = username
+
+    fun activeBan(now: Instant): ModerationEntry? = ban?.takeIf { it.activeAt(now) }
+
+    fun activeMute(now: Instant): ModerationEntry? = mute?.takeIf { it.activeAt(now) }
 
     fun nickname(): String? = nickname
 
@@ -138,6 +153,10 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
             s.spells.addAll(Json.strings(json, "spells"))
             val progress = Json.field(json, "spell_progress")
             if (progress != null && progress.isJsonObject) s.spellProgress = progress.asJsonObject
+            val moderation = Json.`object`(json, "moderation")
+            s.ban = Json.field(moderation, "ban")?.let { ModerationEntry.fromJson(it.asJsonObject) }
+            s.mute = Json.field(moderation, "mute")?.let { ModerationEntry.fromJson(it.asJsonObject) }
+            s.warnings.addAll(objects(moderation, "warnings").mapNotNull(ModerationEntry::fromJson))
             return s
         }
 

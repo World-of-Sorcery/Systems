@@ -144,6 +144,10 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
             type == "mail" -> plugin.mailService?.reloadSettings()
             // A staff member reset their test progress in the portal: reload their session here.
             type == "player_reset" -> sessions.reloadAfterReset(id)
+            // A player was warned, muted, kicked or banned (or that was revoked), here or on another server.
+            type == "moderation" -> plugin.moderation?.onWebhook(id)
+            // The chat filter's words changed in the portal.
+            type == "chat_filter" -> plugin.chatFilter?.reload()
             type == "skin_signed" -> id.toLongOrNull()?.let { npcSkins.forgetLibrary(it) }
             // Resource pack content changed in the portal: one batched refresh of the pack.
             type.startsWith("rp") -> {

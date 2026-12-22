@@ -10,6 +10,7 @@ import io.papermc.paper.registry.data.dialog.type.DialogType
 import me.hektortm.wossystems.WoSSystems
 import me.hektortm.wossystems.systems.cscreens.CscreenRules
 import me.hektortm.wossystems.systems.mail.model.MailAttachment
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickCallback
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -43,6 +44,7 @@ class SendBox(
     private val mainThread: Consumer<Runnable>,
     private val notice: Notice,
     private val clock: LongSupplier,
+    private val mutedNotice: (Player) -> Component?,
 ) : Listener {
 
     /** Sends the package; completes with null when sent, else the API's error code. */
@@ -99,6 +101,12 @@ class SendBox(
     /** Send: checks, then the API; every item comes back on a refusal or failure. */
     fun submit(p: Player, subject: String?, body: String?) {
         val h = held.remove(p.uniqueId) ?: return
+        val muted = mutedNotice(p)
+        if (muted != null) { // muted since the box was opened
+            giveBack.give(p, h.items)
+            p.sendMessage(muted)
+            return
+        }
         val now = clock.asLong
         val flags = h.items.map { unstashable.test(it) }
         val refused = MailRules.refusePlayerMail(false, true, flags, lastSend.getOrDefault(p.uniqueId, 0L), now)
@@ -149,6 +157,12 @@ class SendBox(
         }
     }
 
+    /** Another screen takes over, or the player leaves: an open chest is closed, and the package goes back. */
+    fun putAway(p: Player) {
+        if (p.openInventory.topInventory.holder is Holder) p.closeInventory() // onClose holds it
+        cancel(p)
+    }
+
     /**
      * The server stops: every package still waiting for its dialog goes back to its sender (the items live only in
      * memory until they are sent). `online` finds the sender; one who is gone already got theirs on quitting.
@@ -180,16 +194,14 @@ class SendBox(
         // The dialog opens a tick later: opening a screen inside the close event is not allowed.
         mainThread.accept(Runnable {
             Bukkit.getScheduler().runTask(WoSSystems.getInstance(), Runnable {
-                if (p.isOnline) p.showDialog(dialog(p, holder.recipientName))
+                if (p.isOnline && held.containsKey(p.uniqueId)) p.showDialog(dialog(p, holder.recipientName))
             })
         })
     }
 
     @EventHandler
     fun onQuit(e: PlayerQuitEvent) {
-        val p = e.player
-        if (p.openInventory.topInventory.holder is Holder) p.closeInventory() // onClose holds it
-        cancel(p)
+        putAway(e.player)
     }
 
     private fun dialog(p: Player, recipientName: String): Dialog {

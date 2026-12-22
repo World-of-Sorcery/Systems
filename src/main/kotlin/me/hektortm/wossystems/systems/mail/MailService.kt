@@ -6,6 +6,7 @@ import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.systems.citems.CitemManager
 import me.hektortm.wossystems.systems.citems.StashListener
 import me.hektortm.wossystems.systems.mail.model.Mail
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import org.bukkit.Bukkit
 import org.bukkit.Sound
@@ -34,6 +35,7 @@ class MailService(private val plugin: WoSSystems, hub: DAOHub, private val clien
         { main(it) },
         { p, key, replacements -> Utils.success(p, "mail", key, *replacements) },
         { System.currentTimeMillis() },
+        { mutedNotice(it) },
     ).texts { lang(it) }
 
     private val claims = MailClaims(plugin, client, items, { main(it) }, { p, h -> reopen(p, h) })
@@ -51,6 +53,8 @@ class MailService(private val plugin: WoSSystems, hub: DAOHub, private val clien
     private fun main(task: Runnable) {
         Bukkit.getScheduler().runTask(plugin, task)
     }
+
+    private fun mutedNotice(p: Player): Component? = plugin.moderation?.mutedNotice(p)
 
     /** Loads the look from the API (at start and on the "mail" webhook). */
     fun reloadSettings() {
@@ -146,6 +150,10 @@ class MailService(private val plugin: WoSSystems, hub: DAOHub, private val clien
 
     /** `/mail send <player>`: the package chest for that player (who must have joined, and isn't the sender). */
     fun startPackage(sender: Player, recipient: String) {
+        mutedNotice(sender)?.let {
+            sender.sendMessage(it)
+            return
+        }
         val online = Bukkit.getPlayerExact(recipient)
         val uuid = if (online != null) CompletableFuture.completedFuture(online.uniqueId) else client.uuidOf(recipient)
         uuid.whenComplete { id, err ->

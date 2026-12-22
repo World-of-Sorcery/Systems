@@ -37,6 +37,16 @@ class WebhookRulesTest {
     }
 
     @Test
+    fun liveTakesPunishments() {
+        assertThat(WebhookRules.accept("moderation", live())).isTrue()
+    }
+
+    @Test
+    fun liveTakesChatFilterMessages() {
+        assertThat(WebhookRules.accept("chat_filter", live())).isTrue()
+    }
+
+    @Test
     fun liveTakesBalance() {
         assertThat(WebhookRules.accept("player_balance", live())).isTrue()
     }

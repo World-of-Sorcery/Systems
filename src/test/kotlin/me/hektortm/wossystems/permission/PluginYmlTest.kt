@@ -28,6 +28,13 @@ class PluginYmlTest {
     }
 
     @Test
+    fun everyPlayerCanReportAndNobodyIsExemptByDefault() {
+        val defaults = pluginYml().permissions.associate { it.name to it.default }
+        assertThat(defaults["report.use"]).isEqualTo(PermissionDefault.TRUE)
+        assertThat(defaults["moderation.exempt"]).isEqualTo(PermissionDefault.FALSE)
+    }
+
+    @Test
     fun msgReplacesVanillaWhispers() {
         val d = pluginYml()
         assertThat(d.commands["msg"]).containsEntry("permission", "chat.msg")

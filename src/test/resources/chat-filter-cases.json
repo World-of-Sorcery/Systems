@@ -1,0 +1,624 @@
+[
+  {
+    "name": "plain word",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "oh shit man",
+    "hits": [
+      [
+        3,
+        7
+      ]
+    ],
+    "shown": "oh ***** man"
+  },
+  {
+    "name": "digit for a letter",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "sh1t",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "dollar sign",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "$hit",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "exclamation mark inside",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "sh!t",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "exclamation mark after",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "SHIT!",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****!"
+  },
+  {
+    "name": "stretched",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "shiiiit",
+    "hits": [
+      [
+        0,
+        7
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "dots between",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "s.h.i.t",
+    "hits": [
+      [
+        0,
+        7
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "spaces between",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "you s h i t you",
+    "hits": [
+      [
+        4,
+        11
+      ]
+    ],
+    "shown": "you ***** you"
+  },
+  {
+    "name": "zero width space inside",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "sh​it",
+    "hits": [
+      [
+        0,
+        5
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "fullwidth letters",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "ｓｈｉｔ",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "accent",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "shít",
+    "hits": [
+      [
+        0,
+        4
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "twice",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "shit and Shit",
+    "hits": [
+      [
+        0,
+        4
+      ],
+      [
+        9,
+        13
+      ]
+    ],
+    "shown": "***** and *****"
+  },
+  {
+    "name": "across two words",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "this hit was a s hit",
+    "hits": [],
+    "shown": "this hit was a s hit"
+  },
+  {
+    "name": "part of a word",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "mishits",
+    "hits": [],
+    "shown": "mishits"
+  },
+  {
+    "name": "part of a town",
+    "words": [
+      {
+        "word": "cunt",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "Scunthorpe",
+    "hits": [],
+    "shown": "Scunthorpe"
+  },
+  {
+    "name": "a double letter is needed",
+    "words": [
+      {
+        "word": "ass",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "as a class, pass",
+    "hits": [],
+    "shown": "as a class, pass"
+  },
+  {
+    "name": "a double letter with dots",
+    "words": [
+      {
+        "word": "ass",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "a.s.s",
+    "hits": [
+      [
+        0,
+        5
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "digits in a word",
+    "words": [
+      {
+        "word": "ass",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "a55",
+    "hits": [
+      [
+        0,
+        3
+      ]
+    ],
+    "shown": "*****"
+  },
+  {
+    "name": "a plain number",
+    "words": [
+      {
+        "word": "ass",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "I have 455 gold, 4 5 5",
+    "hits": [],
+    "shown": "I have 455 gold, 4 5 5"
+  },
+  {
+    "name": "sharp s",
+    "words": [
+      {
+        "word": "scheisse",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "So eine Scheiße",
+    "hits": [
+      [
+        8,
+        15
+      ]
+    ],
+    "shown": "So eine *****"
+  },
+  {
+    "name": "anywhere",
+    "words": [
+      {
+        "word": "shit",
+        "match": "anywhere",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "bullshiter",
+    "hits": [
+      [
+        4,
+        8
+      ]
+    ],
+    "shown": "bull*****er"
+  },
+  {
+    "name": "anywhere, not across words",
+    "words": [
+      {
+        "word": "shit",
+        "match": "anywhere",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "this hit",
+    "hits": [],
+    "shown": "this hit"
+  },
+  {
+    "name": "flag only",
+    "words": [
+      {
+        "word": "dick",
+        "match": "whole",
+        "action": "flag",
+        "phrases": []
+      }
+    ],
+    "text": "der ist dick",
+    "hits": [
+      [
+        8,
+        12
+      ]
+    ],
+    "shown": "der ist dick"
+  },
+  {
+    "name": "flag only beside a censored word",
+    "words": [
+      {
+        "word": "dick",
+        "match": "whole",
+        "action": "flag",
+        "phrases": []
+      },
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "dick shit",
+    "hits": [
+      [
+        0,
+        4
+      ],
+      [
+        5,
+        9
+      ]
+    ],
+    "shown": "dick *****"
+  },
+  {
+    "name": "allowed phrase",
+    "words": [
+      {
+        "word": "dick",
+        "match": "whole",
+        "action": "censor",
+        "phrases": [
+          "dick und doof"
+        ]
+      }
+    ],
+    "text": "Dick und Doof, aber dick",
+    "hits": [
+      [
+        20,
+        24
+      ]
+    ],
+    "shown": "Dick und Doof, aber *****"
+  },
+  {
+    "name": "two words",
+    "words": [
+      {
+        "word": "kill yourself",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "go kill  yourself now",
+    "hits": [
+      [
+        3,
+        17
+      ]
+    ],
+    "shown": "go ***** now"
+  },
+  {
+    "name": "emoji before",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "😀 shit",
+    "hits": [
+      [
+        3,
+        7
+      ]
+    ],
+    "shown": "😀 *****"
+  },
+  {
+    "name": "item stays",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "[item] shit [item]",
+    "hits": [
+      [
+        7,
+        11
+      ]
+    ],
+    "shown": "[item] ***** [item]"
+  },
+  {
+    "name": "greeting",
+    "words": [
+      {
+        "word": "hii",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      },
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "Hi! What?!",
+    "hits": [],
+    "shown": "Hi! What?!"
+  },
+  {
+    "name": "contraction",
+    "words": [
+      {
+        "word": "hell",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      },
+      {
+        "word": "shell",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      },
+      {
+        "word": "cant",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "he'll, she’ll, I can't",
+    "hits": [],
+    "shown": "he'll, she’ll, I can't"
+  },
+  {
+    "name": "listed with an apostrophe",
+    "words": [
+      {
+        "word": "can't",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "I can't and can’t",
+    "hits": [
+      [
+        2,
+        7
+      ],
+      [
+        12,
+        17
+      ]
+    ],
+    "shown": "I ***** and *****"
+  },
+  {
+    "name": "phrase with an apostrophe",
+    "words": [
+      {
+        "word": "dick",
+        "match": "whole",
+        "action": "censor",
+        "phrases": [
+          "don't be a dick"
+        ]
+      }
+    ],
+    "text": "don't be a dick, dick",
+    "hits": [
+      [
+        17,
+        21
+      ]
+    ],
+    "shown": "don't be a dick, *****"
+  },
+  {
+    "name": "nothing",
+    "words": [
+      {
+        "word": "shit",
+        "match": "whole",
+        "action": "censor",
+        "phrases": []
+      }
+    ],
+    "text": "",
+    "hits": [],
+    "shown": ""
+  }
+]

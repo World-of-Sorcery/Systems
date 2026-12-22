@@ -5,6 +5,7 @@ import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.net.NetworkBus
 import me.hektortm.wosCore.presence.NetworkOnline
 import me.hektortm.wosCore.presence.NetworkPlayer
+import me.hektortm.wossystems.systems.moderation.filter.PrivateMessage
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.Bukkit
@@ -16,6 +17,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.IllegalPluginAccessException
 import org.bukkit.plugin.Plugin
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -23,6 +25,8 @@ import java.util.UUID
  * in the network's online list (wos-api, off the main thread) and reached through the bus
  * ([MsgRules.CHANNEL], shown by [NetworkMsg] on their server). Without Redis, or when
  * wos-api can't be asked, only players on this server can be messaged.
+ *
+ * What one player wrote to another is handed to `sent`, for a later /report; it is never filtered.
  */
 class MsgService(
     private val plugin: Plugin,
@@ -30,14 +34,20 @@ class MsgService(
     private val online: NetworkOnline?,
     private val selfId: String,
     private val lang: LangManager,
+    private val mutedNotice: (Player) -> Component?,
+    private val sent: (PrivateMessage) -> Unit,
 ) : Listener {
 
     private val book = MsgRules.ReplyBook()
 
     fun book(): MsgRules.ReplyBook = book
 
-    /** Main thread: `from` messages the player named `targetName`, wherever they are. */
+    /** Main thread: `from` messages the player named `targetName`, wherever they are. A muted player only gets the notice. */
     fun send(from: Player, targetName: String, text: String) {
+        mutedNotice(from)?.let {
+            from.sendMessage(it)
+            return
+        }
         send(from, from.uniqueId, from.name, targetName, text)
     }
 
@@ -82,6 +92,7 @@ class MsgService(
         if (!MsgRules.isServer(fromId)) {
             book.remember(fromId, target.uniqueId, target.name)
             book.remember(target.uniqueId, fromId, fromName)
+            sent(PrivateMessage(fromId, fromName, target.uniqueId, target.name, text, Instant.now()))
         }
         return true
     }
@@ -97,7 +108,10 @@ class MsgService(
         }
         bus.publish(MsgRules.CHANNEL, MsgRules.body(fromId, fromName, target.uuid(), target.username(), text))
         from.sendMessage(toLine(target.username(), text))
-        if (!MsgRules.isServer(fromId)) book.remember(fromId, target.uuid(), target.username())
+        if (!MsgRules.isServer(fromId)) {
+            book.remember(fromId, target.uuid(), target.username())
+            sent(PrivateMessage(fromId, fromName, target.uuid(), target.username(), text, Instant.now()))
+        }
     }
 
     private fun notOnline(from: CommandSender, targetName: String) {

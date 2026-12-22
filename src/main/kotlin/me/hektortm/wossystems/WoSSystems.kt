@@ -11,6 +11,7 @@ import me.hektortm.wosCore.discord.DiscordLog
 import me.hektortm.wosCore.discord.DiscordLogger
 import me.hektortm.wosCore.logging.LogManager
 import me.hektortm.wossystems.action.ActionHandler
+import me.hektortm.wossystems.command.TabArg
 import me.hektortm.wossystems.command.TabCompletion
 import me.hektortm.wossystems.condition.ConditionHandler
 import me.hektortm.wossystems.content.ContentRegistry
@@ -90,6 +91,28 @@ import me.hektortm.wossystems.systems.mail.MailClient
 import me.hektortm.wossystems.systems.mail.MailService
 import me.hektortm.wossystems.systems.mail.Stacks
 import me.hektortm.wossystems.systems.mail.cmd.MailCommand
+import me.hektortm.wossystems.systems.moderation.EntryKind
+import me.hektortm.wossystems.systems.moderation.JoinAddress
+import me.hektortm.wossystems.systems.moderation.ModerationClient
+import me.hektortm.wossystems.systems.moderation.ModerationService
+import me.hektortm.wossystems.systems.moderation.ModerationTexts
+import me.hektortm.wossystems.systems.moderation.MuteListener
+import me.hektortm.wossystems.systems.moderation.NetworkKick
+import me.hektortm.wossystems.systems.moderation.NetworkNames
+import me.hektortm.wossystems.systems.moderation.WarningDialogs
+import me.hektortm.wossystems.systems.moderation.cmd.HistoryCommand
+import me.hektortm.wossystems.systems.moderation.cmd.LiftCommand
+import me.hektortm.wossystems.systems.moderation.cmd.ModerationCalls
+import me.hektortm.wossystems.systems.moderation.cmd.PunishCommand
+import me.hektortm.wossystems.systems.moderation.cmd.ReportCommand
+import me.hektortm.wossystems.systems.moderation.filter.ChatCase
+import me.hektortm.wossystems.systems.moderation.filter.ChatFilter
+import me.hektortm.wossystems.systems.moderation.filter.ChatLines
+import me.hektortm.wossystems.systems.moderation.filter.FilterAlerts
+import me.hektortm.wossystems.systems.moderation.filter.FilterClient
+import me.hektortm.wossystems.systems.moderation.filter.Outbox
+import me.hektortm.wossystems.systems.moderation.filter.PrivateMessage
+import me.hektortm.wossystems.systems.moderation.filter.TalkCommandFilter
 import me.hektortm.wossystems.systems.fishing.FishingListener
 import me.hektortm.wossystems.systems.fishing.JournalMenu
 import me.hektortm.wossystems.systems.fishing.cmd.FishingCommand
@@ -132,6 +155,7 @@ import java.sql.SQLException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -145,11 +169,15 @@ class WoSSystems : JavaPlugin() {
 
     private lateinit var hub: DAOHub
     private lateinit var mailClient: MailClient
+    private lateinit var moderationClient: ModerationClient
+    private lateinit var warningDialogs: WarningDialogs
     private var handoff: Handoff? = null
     private var webhookServer: WebhookServer? = null
     private lateinit var cooldownManager: CooldownManager
     private lateinit var chatManager: ChatManager
     private lateinit var msgService: MsgService
+    private lateinit var chatLines: ChatLines
+    private lateinit var filterAlerts: FilterAlerts
     private lateinit var coinflipCommand: Coinflip
     private val journalMenu: JournalMenu by lazy { JournalMenu(hub) }
     private lateinit var profileDialogs: ProfileDialogs
@@ -182,6 +210,12 @@ class WoSSystems : JavaPlugin() {
 
     /** The mailbox in game (null before the plugin finished starting). */
     var mailService: MailService? = null
+        private set
+    var moderation: ModerationService? = null
+        private set
+
+    /** The filter for public chat and nicknames. */
+    var chatFilter: ChatFilter? = null
         private set
     lateinit var bossBarManager: BossBarManager
         private set
@@ -245,6 +279,7 @@ class WoSSystems : JavaPlugin() {
             hub = DAOHub(core.api, content)
             // Mail: the mailbox routes, and the one way the plugin hands out items (what doesn't fit is mailed).
             mailClient = MailClient.of(core.api, { task -> Bukkit.getScheduler().runTaskAsynchronously(this, task) }, logger)
+            moderationClient = ModerationClient(core.api) { task -> Bukkit.getScheduler().runTaskAsynchronously(this, task) }
             itemDelivery = ItemDelivery(
                 mailClient::overflow,
                 { stack -> Stacks.attachment(stack, CitemManager.citemIdOf(stack)) },
@@ -324,7 +359,24 @@ class WoSSystems : JavaPlugin() {
         nickManager = NicknameManager(hub)
         profileDialogs = ProfileDialogs(hub, nickManager)
         chatManager = ChatManager(hub, nickManager, placeholderResolver, profileDialogs)
-        msgService = MsgService(this, core.network(), core.networkOnline(), WoSCore.identity().id(), lang)
+        // Punishments: enforced at the login, applied while online; the API tells every server about each.
+        val texts = ModerationTexts(lang)
+        val warnings = WarningDialogs(
+            moderationClient, hub.sessions::get, mail.sendBox()::putAway, WarningDialogs.screen(texts, onMain),
+            { ticks, task -> server.scheduler.runTaskLater(this, Runnable { task() }, ticks) }, onMain, logger,
+        )
+        warningDialogs = warnings
+        val punishments = ModerationService(
+            moderationClient, texts, hub.sessions::get, server::getOnlinePlayers,
+            { player, text -> NetworkKick.kick(core, player, text) }, warnings::showNext, onMain, Instant::now, logger,
+        )
+        moderation = punishments
+        hub.sessions.refuseWhen(punishments::banScreen)
+
+        val privateMessages = startChatFilter(texts, onMain)
+        msgService = MsgService(this, core.network(), core.networkOnline(), WoSCore.identity().id(), lang, punishments::mutedNotice) {
+            privateMessages.put(UUID.randomUUID(), it)
+        }
 
         lootTableManager = LoottableManager(hub)
         coinflipCommand = Coinflip(ecoManager, this, lang)
@@ -500,6 +552,7 @@ class WoSSystems : JavaPlugin() {
         cmdReg("nickname", NicknameCommand())
         cmdReg("msg", MsgCommand(msgService))
         cmdReg("r", ReplyCommand(msgService))
+        registerModerationCommands()
         cmdReg("loottable", LoottableCommand(hub, lootTableManager))
         cmdReg("sign", SignCommand(citemManager, ecoManager))
         cmdReg("cosmetic", CosmeticCommand(cosmeticManager, hub))
@@ -526,6 +579,48 @@ class WoSSystems : JavaPlugin() {
         cmdReg("bug", BugCommand(this))
     }
 
+    /** The word list, the chat lines around a flag or report, and what waits for the API. Answers where private messages go. */
+    private fun startChatFilter(texts: ModerationTexts, onMain: Executor): Outbox<PrivateMessage> {
+        val self = WoSCore.identity().id()
+        val client = FilterClient(core.api, { task -> server.scheduler.runTaskAsynchronously(this, task) }, self)
+        val cases = Outbox<ChatCase>("flags and reports", 200, logger) { _, case -> client.putCase(case) }
+        val messages = Outbox("private messages", 200, logger, client::putMessage)
+        val send = { case: ChatCase -> cases.put(case.key, case) }
+        val lines = ChatLines(Instant::now, send)
+        val alerts = FilterAlerts(self, core.network(), onMain, server::getOnlinePlayers, texts)
+        eventReg(JoinAddress(client::joined, alerts::tellSharedIp, logger))
+        val filter = ChatFilter(client, lines, alerts, send, Instant::now, logger)
+        chatLines = lines
+        filterAlerts = alerts
+        chatFilter = filter
+        val every = { seconds: Long, task: () -> Unit -> server.scheduler.runTaskTimerAsynchronously(this, Runnable { task() }, 0L, seconds * 20) }
+        every(1) { lines.tick() }
+        every(10) {
+            cases.retry()
+            messages.retry()
+        }
+        every(60) { filter.reload() } // also when a change was announced while this server could not be reached
+        return messages
+    }
+
+    private fun registerModerationCommands() {
+        val calls = ModerationCalls(
+            moderationClient, moderation!!::apply,
+            { name -> server.getPlayerExact(name)?.let { CompletableFuture.completedFuture(it.uniqueId) } ?: mailClient.uuidOf(name) },
+            { task -> server.scheduler.runTask(this, task) }, logger,
+        )
+        // Everyone on the network; without that list (no wos-api answer yet) the players here.
+        val names = NetworkNames(core.networkOnline())
+        val players = TabArg { sender -> names.names().ifEmpty { TabArg.PLAYER.options(sender) } }
+        for ((name, kind) in mapOf(
+            "note" to EntryKind.NOTE, "warn" to EntryKind.WARNING, "kick" to EntryKind.KICK, "mute" to EntryKind.MUTE, "ban" to EntryKind.BAN,
+        )) cmdReg(name, PunishCommand(kind, calls, players))
+        cmdReg("unmute", LiftCommand(EntryKind.MUTE, calls, players))
+        cmdReg("unban", LiftCommand(EntryKind.BAN, calls, players))
+        cmdReg("history", HistoryCommand(calls, ModerationTexts(lang), players))
+        cmdReg("report", ReportCommand(calls, chatLines, filterAlerts, players, Instant::now))
+    }
+
     private fun registerEvents() {
         val quests = questEngine!!
         eventReg(InterListener(hub))
@@ -542,14 +637,19 @@ class WoSSystems : JavaPlugin() {
         eventReg(FishingListener(hub))
         eventReg(journalMenu)
         eventReg(JoinListener(this))
-        eventReg(ChatListener(chatManager, unlockableManager, core.network()))
+        eventReg(ChatListener(chatManager, unlockableManager, core.network(), moderation!!::mutedNotice, chatFilter!!))
         // Chat lines typed on other servers (nothing arrives without Redis). Chat has no channels yet: everyone reads "global".
         val selfId = WoSCore.identity().id()
         val mainThread = Executor { task -> server.scheduler.runTask(this, task) }
-        NetworkChat(selfId, mainThread, { server.onlinePlayers }, { _, channel -> NetworkChat.GLOBAL == channel }, logger)
+        NetworkChat(selfId, mainThread, { server.onlinePlayers }, { _, channel -> NetworkChat.GLOBAL == channel }, logger, chatLines::add)
             .register(core.network())
         // /msg from other servers, staff warnings from other servers, and network-wide join / leave lines (all need Redis).
         eventReg(msgService)
+        eventReg(moderation)
+        eventReg(warningDialogs)
+        eventReg(MuteListener(moderation!!::mutedNotice))
+        eventReg(TalkCommandFilter(chatFilter!!))
+        filterAlerts.register()
         NetworkMsg(selfId, mainThread, { uuid -> server.getPlayer(uuid) }, msgService.book(), msgService::fromLine).register(core.network())
         NetworkStaffAlerts(selfId, mainThread, logManager::sendWarning).register(core.network())
         val joinLeave = NetworkJoinLeave(
@@ -592,7 +692,7 @@ class WoSSystems : JavaPlugin() {
         private val LANG_FILES = listOf(
             "citems", "stats", "unlockables", "economy", "nicknames", "chat", "loottables", "cosmetics",
             "cooldowns", "interactions", "guis", "cscreens", "timers", "leaderboards", "mail", "activities",
-            "quests", "dialogs", "global_stats", "bugs", "debug", "help", "resourcepack", "magic",
+            "quests", "dialogs", "global_stats", "moderation", "bugs", "debug", "help", "resourcepack", "magic",
             "magic_spell", "magic_mana", "magic_wand", "fishing",
         )
 

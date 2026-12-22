@@ -19,15 +19,16 @@ object WebhookRules {
     fun refusesContent(identity: ServerIdentity): Boolean = !identity.takesContentReloads()
 
     /**
-     * On an explicitly configured live server only non-content messages pass, `player_balance`
-     * and `player_reset` (a player's test progress was reset; live never gets it). Language
+     * On an explicitly configured live server only non-content messages pass, `player_balance`,
+     * `moderation` (a punishment was given or revoked), `chat_filter` (its words changed) and `player_reset` (a player's test progress was reset; live never gets it). Language
      * messages count as content. Off live everything passes.
      */
     fun accept(type: String, live: Boolean): Boolean {
         if (!live) return true
         // player_mail: "this player has new mail" (mail is player state, not content).
         // skin_signed: a Skin Library picture was signed; NPC looks on every server show it.
-        return "player_balance" == type || "player_reset" == type || "player_mail" == type || "skin_signed" == type
+        return "player_balance" == type || "player_reset" == type || "player_mail" == type || "skin_signed" == type ||
+            "moderation" == type || "chat_filter" == type
     }
 
     /**

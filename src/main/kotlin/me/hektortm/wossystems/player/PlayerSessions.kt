@@ -3,6 +3,7 @@ package me.hektortm.wossystems.player
 import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.api.ApiException
 import me.hektortm.wosCore.api.WosApi
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -22,7 +23,7 @@ import java.util.function.Consumer
  *
  * - **Login** ([AsyncPlayerPreLoginEvent], off the main thread): the
  *   player row is upserted and the full session loaded from wos-api. If that
- *   fails the login is refused — never let a player in with empty data that
+ *   fails or the player is banned ([refuseWhen]) the login is refused — never let a player in with empty data that
  *   could then be written over their real data.
  * - **Quit**: the session is dropped one tick later, after every other
  *   quit handler has run.
@@ -47,12 +48,20 @@ class PlayerSessions(private val plugin: Plugin, private val api: WosApi) : List
     @Volatile
     private var handoff: Handoff? = null
 
+    @Volatile
+    private var refusal: (PlayerSession) -> Component? = { null }
+
     /** Players another server took over; [ApiWriter] drops their writes. */
     fun frozen(): FrozenPlayers = frozen
 
     /** Runs after a player's session is loaded (async thread). */
     fun onLoad(hook: Consumer<PlayerSession>) {
         loadHooks.add(hook)
+    }
+
+    /** Refuses a login with the component `rule` gives for the loaded session (async thread), before any [onLoad] hook. */
+    fun refuseWhen(rule: (PlayerSession) -> Component?) {
+        refusal = rule
     }
 
     /** Runs when a player's session is dropped (main thread). */
@@ -161,6 +170,12 @@ class PlayerSessions(private val plugin: Plugin, private val api: WosApi) : List
         try {
             api.send("PUT", "/v1/players/$uuid", mapOf("username" to event.name))
             val session = fetch(uuid)
+            val refused = refusal(session)
+            if (refused != null) {
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, refused)
+                releaseLease(uuid)
+                return
+            }
             online[uuid] = session
             offline.remove(uuid)
             for (hook in loadHooks) hook.accept(session)
