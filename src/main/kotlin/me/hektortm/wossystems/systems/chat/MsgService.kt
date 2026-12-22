@@ -30,14 +30,19 @@ class MsgService(
     private val online: NetworkOnline?,
     private val selfId: String,
     private val lang: LangManager,
+    private val mutedNotice: (Player) -> Component?,
 ) : Listener {
 
     private val book = MsgRules.ReplyBook()
 
     fun book(): MsgRules.ReplyBook = book
 
-    /** Main thread: `from` messages the player named `targetName`, wherever they are. */
+    /** Main thread: `from` messages the player named `targetName`, wherever they are. A muted player only gets the notice. */
     fun send(from: Player, targetName: String, text: String) {
+        mutedNotice(from)?.let {
+            from.sendMessage(it)
+            return
+        }
         send(from, from.uniqueId, from.name, targetName, text)
     }
 

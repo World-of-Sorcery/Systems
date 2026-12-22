@@ -81,6 +81,21 @@ class PlayerSessionTest {
     }
 
     @Test
+    fun readsTheOpenPunishments() {
+        fun entry(id: Int, kind: String) =
+            """{"id": $id, "player_uuid": "$UUID_STR", "player_name": "Steve", "kind": "$kind", "reason": "x", "actor_name": "Console", "created_at": "2026-12-22T12:00:00Z", "expires_at": null}"""
+        val s = PlayerSession.fromJson(
+            obj(
+                """{"player": {"uuid": "$UUID_STR", "username": "Steve"}, "moderation":
+                    {"ban": ${entry(1, "ban")}, "mute": ${entry(2, "mute")}, "warnings": [${entry(3, "warning")}, ${entry(4, "filter")}, ${entry(5, "warning")}]}}""",
+            ),
+        )
+        assertThat(s.ban?.id).isEqualTo(1)
+        assertThat(s.mute?.id).isEqualTo(2)
+        assertThat(s.warnings.map { it.id }).containsExactly(3L, 5L)
+    }
+
+    @Test
     fun aNewPlayerHasEmptyState() {
         val s = PlayerSession.fromJson(obj("""{"player": {"uuid": "$UUID_STR", "username": "New"}, "profile": null, "nickname": null}"""))
 
@@ -127,6 +142,9 @@ class PlayerSessionTest {
         assertThat(s.completedQuests).isEmpty()
         assertThat(s.showcase).isEmpty()
         assertThat(s.spells).isEmpty()
+        assertThat(s.ban).isNull() // an API from before moderation sends none
+        assertThat(s.mute).isNull()
+        assertThat(s.warnings).isEmpty()
         assertThat(s.nickname()).isNull()
         assertThat(s.bio()).isNull()
         assertThat(s.magic).isNull()

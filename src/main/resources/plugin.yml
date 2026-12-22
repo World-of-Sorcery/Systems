@@ -106,6 +106,38 @@ commands:
     usage: /<command> <message>
     permission: chat.msg
   # Loottable Commands
+  note:
+    description: write a note in a player's history
+    usage: /<command> <player> <text>
+    permission: moderation.note
+  warn:
+    description: warn a player, who must confirm it
+    usage: /<command> <player> <reason>
+    permission: moderation.warn
+  kick:
+    description: kick a player from the network
+    usage: /<command> <player> <reason>
+    permission: moderation.kick
+  mute:
+    description: mute a player for a time
+    usage: /<command> <player> <time|perm> <reason>
+    permission: moderation.mute
+  unmute:
+    description: end a mute
+    usage: /<command> <player> <reason>
+    permission: moderation.revoke
+  ban:
+    description: ban a player from the network for a time
+    usage: /<command> <player> <time|perm> <reason>
+    permission: moderation.ban
+  unban:
+    description: end a ban
+    usage: /<command> <player> <reason>
+    permission: moderation.revoke
+  history:
+    description: a player's notes, warnings, mutes, kicks and bans
+    usage: /<command> <player> [page]
+    permission: moderation.history
   bug:
     description: Report a bug to the team
     usage: /bug
@@ -327,6 +359,27 @@ permissions:
   chat.msg:
     description: 'Send private messages to players on any server (/msg, /r).'
     default: true
+  moderation.history:
+    description: 'See a player''s history of notes, warnings, mutes, kicks and bans (/history).'
+  moderation.note:
+    description: 'Write a note in a player''s history, which the player never sees (/note).'
+  moderation.warn:
+    description: 'Warn a player (/warn).'
+  moderation.kick:
+    description: 'Kick a player from the network (/kick).'
+  moderation.mute:
+    description: 'Mute a player for a time (/mute).'
+  moderation.ban:
+    description: 'Ban a player from the network for a time (/ban).'
+  moderation.permanent:
+    description: 'Mute or ban without an end (/mute <player> perm, /ban <player> perm), with the node of the command.'
+  moderation.revoke:
+    description: 'Lift a mute or ban (/unmute, /unban).'
+  moderation.notify:
+    description: 'See in chat when a player is warned, muted, kicked or banned, or when that is taken back.'
+  moderation.exempt:
+    description: 'Protected staff: only the console can warn, mute, kick or ban who has this. Give it in LuckPerms; being op does not count.'
+    default: false
   cosmetic.give:
     description: 'Give a player a cosmetic (/cosmetic give).'
   cosmetic.take:

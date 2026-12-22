@@ -3,8 +3,8 @@ package me.hektortm.wossystems.action
 import java.util.Locale
 
 /**
- * Which commands content may run: `sudo` (as the player) refuses rights, server, ban and game
- * mode commands; the console refuses operator rights and the server itself; permission commands
+ * Which commands content may run: `sudo` (as the player) refuses rights, server, punishment and
+ * game mode commands; the console refuses operator rights, the server itself and punishments; permission commands
  * are recognised so the console's use of them can be logged. [ActionHandler.mayRun] applies it.
  *
  * Only the command's name counts (without `/` or a `namespace:`), so `shop` or `gui open`
@@ -12,6 +12,9 @@ import java.util.Locale
  * The API's console has the same rule (api/internal/servers/blacklist.go): keep them in step.
  */
 object CommandGuard {
+    // Punishments are given by a person, who stands in the player's history as the one who did it.
+    private val PUNISHMENTS = listOf("ban", "ban-ip", "pardon", "pardon-ip", "unban", "kick", "mute", "unmute", "warn", "note")
+
     // TODO: move to config.yml under 'blocked-commands' key for runtime configurability
     // Commands sudo never runs: a player with rights (an op, an admin) clicking the
     // item would otherwise hand them out without knowing.
@@ -20,11 +23,9 @@ object CommandGuard {
         "op", "deop", "lp", "luckperms", "lpb", "lpv", "perm", "perms", "permission", "permissions", "pex",
         // the server itself
         "stop", "restart", "reload", "rl", "whitelist", "save-off", "function",
-        // bans and kicks
-        "ban", "ban-ip", "pardon", "pardon-ip", "kick",
         // game modes
         "gamemode", "defaultgamemode", "gmc", "gms", "gma", "gmsp",
-    )
+    ) + PUNISHMENTS
 
     // Commands the console never runs for content: whoever may edit a GUI or an
     // interaction would otherwise hold the server. Content may still grant
@@ -32,13 +33,13 @@ object CommandGuard {
     // release run's: content must not empty a server. "save-off" / "save-on": an
     // unsaved live loses everything since at a crash, and a "save-on" on staging
     // during a release snapshot breaks the copy (the agent turns saving off for it).
-    private val CONSOLE_BLACKLIST = listOf("op", "deop", "stop", "restart", "reload", "rl", "whitelist", "wos", "save-off", "save-on")
+    private val CONSOLE_BLACKLIST = listOf("op", "deop", "stop", "restart", "reload", "rl", "whitelist", "wos", "save-off", "save-on") + PUNISHMENTS
     private val PERMISSION_COMMANDS = listOf("lp", "luckperms", "lpb", "lpv", "perm", "perms", "permission", "permissions", "pex")
 
     /** Whether `sudo` refuses a command. */
     fun isBlockedCommand(command: String): Boolean = isOneOf(command, COMMAND_BLACKLIST)
 
-    /** Whether a command run by the console is refused: operator rights and the server itself. */
+    /** Whether a command run by the console is refused: operator rights, the server itself, punishments. */
     fun isBlockedConsoleCommand(command: String): Boolean = isOneOf(command, CONSOLE_BLACKLIST)
 
     /** Whether the command changes permissions (LuckPerms and the like). */

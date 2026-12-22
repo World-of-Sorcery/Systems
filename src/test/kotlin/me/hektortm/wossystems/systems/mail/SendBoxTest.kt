@@ -1,6 +1,7 @@
 package me.hektortm.wossystems.systems.mail
 
 import me.hektortm.wossystems.systems.mail.model.MailAttachment
+import net.kyori.adventure.text.Component
 import org.assertj.core.api.Assertions.assertThat
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -8,6 +9,7 @@ import org.bukkit.inventory.ItemStack
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import java.util.Locale
 import java.util.UUID
@@ -20,6 +22,7 @@ class SendBoxTest {
     private val notices = ArrayList<String>()
     private var answer: String? = null // the API's error code, null = sent
     private var now = 1_000_000L
+    private var muted: Component? = null
     private lateinit var box: SendBox
     private lateinit var player: Player
 
@@ -36,6 +39,7 @@ class SendBoxTest {
             { it.run() },
             { _, key, _ -> notices.add(key) },
             { now },
+            { muted },
         )
         player = mock(Player::class.java)
         `when`(player.uniqueId).thenReturn(SENDER)
@@ -73,6 +77,23 @@ class SendBoxTest {
         assertThat(givenBack).hasSize(1)
     }
 
+    /** Another screen takes over: the chest is closed first, then everything goes back. */
+    @Test
+    fun putAwayReturnsAnOpenChestToo() {
+        val a = stack(Material.DIAMOND, 3)
+        val top = mock(org.bukkit.inventory.Inventory::class.java)
+        val view = mock(org.bukkit.inventory.InventoryView::class.java)
+        `when`(player.openInventory).thenReturn(view)
+        `when`(view.topInventory).thenReturn(top)
+        `when`(top.holder).thenReturn(SendBox.Holder(RECIPIENT, "Steve"))
+        `when`(player.closeInventory()).then { box.hold(player, RECIPIENT, "Steve", listOf(a)) } // as onClose does
+        box.putAway(player)
+        assertThat(givenBack).containsExactly(a)
+        `when`(top.holder).thenReturn(null)
+        box.putAway(player)
+        assertThat(givenBack).hasSize(1)
+    }
+
     @Test
     fun returnsItemsOnFull() {
         answer = "mailbox_full"
@@ -81,6 +102,23 @@ class SendBoxTest {
         box.submit(player, "Gift", "")
         assertThat(givenBack).containsExactly(a)
         assertThat(notices).containsExactly("send.full")
+    }
+
+    /** Muted after the send box was opened: nothing is sent, nothing is lost. */
+    @Test
+    fun mutedSenderGetsTheItemsBack() {
+        val a = stack(Material.DIAMOND, 3)
+        box.hold(player, RECIPIENT, "Steve", listOf(a))
+        muted = Component.text("muted")
+        box.submit(player, "Gift", "")
+        assertThat(sent).isEmpty()
+        assertThat(givenBack).containsExactly(a)
+        verify(player).sendMessage(Component.text("muted"))
+
+        muted = null // no cooldown was started
+        box.hold(player, RECIPIENT, "Steve", listOf(a))
+        box.submit(player, "Gift", "")
+        assertThat(sent).hasSize(1)
     }
 
     @Test

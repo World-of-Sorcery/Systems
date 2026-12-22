@@ -92,6 +92,17 @@ enum class Permissions(val permission: String) {
     NICK_RESET("nick.reset"),
 
     CHAT_MSG("chat.msg"),
+
+    MODERATION_HISTORY("moderation.history"),
+    MODERATION_NOTE("moderation.note"),
+    MODERATION_WARN("moderation.warn"),
+    MODERATION_KICK("moderation.kick"),
+    MODERATION_MUTE("moderation.mute"),
+    MODERATION_BAN("moderation.ban"),
+    MODERATION_PERMANENT("moderation.permanent"),
+    MODERATION_REVOKE("moderation.revoke"),
+    MODERATION_NOTIFY("moderation.notify"),
+    MODERATION_EXEMPT("moderation.exempt"),
     
 
     COSMETIC_TAKE("cosmetic.take"),
