@@ -29,6 +29,10 @@ class Request : SubCommand() {
         }
         val p = sender as OfflinePlayer
         val nick = args[0]
+        if (sender is Player && plugin.chatFilter?.refuses(sender, nick) == true) {
+            Utils.error(sender, "moderation", "error.nickname")
+            return
+        }
         manager.requestNicknameChange(p, nick)
         Utils.successMsg(sender, "nicknames", if (nick == "reset") "nick.request-reset-sent" else "nick.request-sent")
     }

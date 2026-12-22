@@ -63,6 +63,8 @@ class CommandGuardTest {
             assertThat(CommandGuard.isBlockedConsoleCommand(command)).`as`("console: $command").isTrue()
             assertThat(CommandGuard.isBlockedCommand(command)).`as`("sudo: $command").isTrue()
         }
+        // A report comes from the player, not from a button they clicked.
+        assertThat(CommandGuard.isBlockedCommand("report Steve x")).isTrue()
         for (command in listOf("history Steve", "say banner", "banner")) {
             assertThat(CommandGuard.isBlockedConsoleCommand(command)).`as`(command).isFalse()
         }

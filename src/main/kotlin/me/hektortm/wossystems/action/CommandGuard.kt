@@ -25,6 +25,8 @@ object CommandGuard {
         "stop", "restart", "reload", "rl", "whitelist", "save-off", "function",
         // game modes
         "gamemode", "defaultgamemode", "gmc", "gms", "gma", "gmsp",
+        // a report is the player's own word (the console has no /report)
+        "report",
     ) + PUNISHMENTS
 
     // Commands the console never runs for content: whoever may edit a GUI or an

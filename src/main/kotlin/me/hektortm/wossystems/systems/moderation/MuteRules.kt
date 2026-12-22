@@ -14,4 +14,11 @@ object MuteRules {
         val plain = name.removePrefix(VANILLA)
         return plain in TALK || (name.startsWith(VANILLA) && plain in WHISPER)
     }
+
+    /** The plugin's /msg for vanilla's own whisper (/minecraft:tell …), which no report could show; null for anything else. */
+    fun asPluginMsg(command: String): String? {
+        val name = command.removePrefix("/").substringBefore(' ').lowercase(Locale.ROOT)
+        if (!name.startsWith(VANILLA) || name.removePrefix(VANILLA) !in WHISPER) return null
+        return "/msg" + command.removePrefix("/").drop(name.length)
+    }
 }

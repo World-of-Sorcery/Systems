@@ -103,6 +103,8 @@ enum class Permissions(val permission: String) {
     MODERATION_REVOKE("moderation.revoke"),
     MODERATION_NOTIFY("moderation.notify"),
     MODERATION_EXEMPT("moderation.exempt"),
+    MODERATION_IP("moderation.ip"),
+    REPORT_USE("report.use"),
     
 
     COSMETIC_TAKE("cosmetic.take"),

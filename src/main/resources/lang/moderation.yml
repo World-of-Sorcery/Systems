@@ -20,6 +20,13 @@ staff:
     mute: "§8[§cStaff§8] §f%actor% §7unmuted §f%player%"
     kick: "§8[§cStaff§8] §f%actor% §7took back a kick of §f%player%"
     ban: "§8[§cStaff§8] §f%actor% §7unbanned §f%player%"
+alert:
+  flag: "§8[§cStaff§8] §f%player% §7used a filtered word: §f%words%"
+  nickname: "§8[§cStaff§8] §f%player% §7asked for a nickname with a filtered word: §f%words%"
+  report: "§8[§cStaff§8] §f%reporter% §7reported §f%player%§7. More in the Pensieve."
+  shared_ip: "§8[§cStaff§8] §f%player% §7joined with the IP of a banned player: §f%words%§7. It can also be family or a shared network."
+report:
+  done: "Thank you, staff will look at it."
 warning:
   title: "§c§lWarning"
   body: "§7You were warned by §f%actor%§7:\n\n§f%reason%\n\n§7Please follow the rules."
@@ -58,7 +65,12 @@ usage:
   unmute: "Usage: /unmute <player> <reason>"
   unban: "Usage: /unban <player> <reason>"
   history: "Usage: /history <player> [page]"
+  report: "Usage: /report <player> <reason>"
 error:
+  filtered: "This has a word that is not allowed here."
+  nickname: "This nickname has a word that is not allowed."
+  self_report: "You cannot report yourself."
+  report_wait: "You can report someone once a minute. Please wait a moment."
   time: "%given% is no time. Use for example 30m, 12h, 7d, 2w, 1d12h or perm."
   permanent: "You may not punish permanently. Give a time."
   sender: "Only staff and the console can do this."

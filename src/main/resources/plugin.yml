@@ -138,6 +138,10 @@ commands:
     description: a player's notes, warnings, mutes, kicks and bans
     usage: /<command> <player> [page]
     permission: moderation.history
+  report:
+    description: report a player to staff
+    usage: /<command> <player> <reason>
+    permission: report.use
   bug:
     description: Report a bug to the team
     usage: /bug
@@ -376,10 +380,16 @@ permissions:
   moderation.revoke:
     description: 'Lift a mute or ban (/unmute, /unban).'
   moderation.notify:
-    description: 'See in chat when a player is warned, muted, kicked or banned, or when that is taken back.'
+    description: 'See in chat when a player is warned, muted, kicked or banned, or when that is taken back; also filtered words and reports.'
   moderation.exempt:
     description: 'Protected staff: only the console can warn, mute, kick or ban who has this. Give it in LuckPerms; being op does not count.'
     default: false
+  moderation.ip:
+    description: 'See in chat when a player joins with the IP of a banned player (never the address).'
+    default: false
+  report.use:
+    description: 'Report a player to staff (/report). For every player.'
+    default: true
   cosmetic.give:
     description: 'Give a player a cosmetic (/cosmetic give).'
   cosmetic.take:

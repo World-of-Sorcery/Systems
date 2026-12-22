@@ -58,6 +58,11 @@ class ModerationTexts(private val lang: LangManager) {
         return text(template.replace("%length%", length).replace("%actor%", who), e)
     }
 
+    /** The line for staff about a flag, a refused nickname, a report or a shared IP (`alert.<kind>`). */
+    fun alert(kind: String, player: String, words: Collection<String>, reporter: String?): Component =
+        LEGACY.deserialize(line("alert.$kind").replace("%player%", player).replace("%reporter%", reporter ?: "?"))
+            .replaceText { it.matchLiteral("%words%").replacement(Component.text(words.joinToString().replace('§', '&'))) }
+
     private fun line(key: String): String = lang.getMessage("moderation", key)
 
     /**

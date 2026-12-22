@@ -3,6 +3,7 @@ package me.hektortm.wossystems.systems.chat
 import com.google.gson.JsonObject
 import me.hektortm.wosCore.net.Envelope
 import me.hektortm.wosCore.net.NetworkBus
+import me.hektortm.wossystems.systems.moderation.filter.ChatLine
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
@@ -10,6 +11,8 @@ import net.kyori.adventure.text.TranslationArgument
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
+import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.Executor
 import java.util.function.BiPredicate
 import java.util.function.Supplier
@@ -29,6 +32,7 @@ import java.util.logging.Logger
  * @param mainThread runs a task on the main server thread
  * @param viewers    the local players (read on the main thread)
  * @param canRead    whether a viewer may read lines of a chat channel
+ * @param heard      gets each line as it was typed, for the chat around a flag or report (called on the bus thread)
  */
 class NetworkChat(
     private val selfId: String,
@@ -36,6 +40,7 @@ class NetworkChat(
     private val viewers: Supplier<out Collection<Audience>>,
     private val canRead: BiPredicate<Audience, String>,
     private val log: Logger = Logger.getLogger("WoSSystems"),
+    private val heard: (ChatLine) -> Unit = {},
 ) {
 
     /** Receives other servers' lines. A disabled bus never calls it. Call once at enable. */
@@ -56,9 +61,21 @@ class NetworkChat(
             log.fine("Ignoring a bad chat message from " + env.from() + ": " + e)
             return
         }
+        said(env)?.let(heard)
         mainThread.execute {
             for (a in recipients(channel, viewers.get(), canRead)) a.sendMessage(line)
         }
+    }
+
+    /** What was typed; null from a server that does not send it yet. */
+    private fun said(env: Envelope): ChatLine? = try {
+        val b = env.body()
+        ChatLine(
+            UUID.fromString(b["id"].asString), Instant.parse(b["at"].asString), UUID.fromString(b["sender_uuid"].asString),
+            b["sender"].asString, b["text"].asString,
+        )
+    } catch (e: RuntimeException) {
+        null
     }
 
     companion object {
@@ -69,21 +86,27 @@ class NetworkChat(
         const val GLOBAL = "global"
 
         /** Publishes a line this server rendered. A no-op when the bus is disabled. */
-        fun publish(bus: NetworkBus, channel: String, line: Component, sender: String) {
+        fun publish(bus: NetworkBus, channel: String, line: Component, sender: String, said: ChatLine) {
             if (!bus.isEnabled) return
             try {
-                bus.publish(CHANNEL, body(channel, line, sender))
+                bus.publish(CHANNEL, body(channel, line, sender, said))
             } catch (e: RuntimeException) {
                 Logger.getLogger("WoSSystems").warning("Could not publish a chat line: $e")
             }
         }
 
-        /** The message body: `{channel, line (Adventure JSON), sender}`. */
-        fun body(channel: String, line: Component, sender: String): JsonObject {
+        /** The message body: `{channel, line (Adventure JSON), sender}` and, of what was typed, `{id, at, sender_uuid, text}`. */
+        fun body(channel: String, line: Component, sender: String, said: ChatLine? = null): JsonObject {
             val o = JsonObject()
             o.addProperty("channel", channel)
             o.addProperty("line", GsonComponentSerializer.gson().serialize(stripCallbacks(line)))
             o.addProperty("sender", sender)
+            if (said != null) {
+                o.addProperty("id", said.id.toString())
+                o.addProperty("at", said.at.toString())
+                o.addProperty("sender_uuid", said.player.toString())
+                o.addProperty("text", said.text)
+            }
             return o
         }
 

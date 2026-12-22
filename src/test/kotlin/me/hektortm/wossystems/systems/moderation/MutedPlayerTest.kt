@@ -6,6 +6,7 @@ import me.hektortm.wosCore.net.NetworkBus
 import me.hektortm.wossystems.systems.chat.ChatListener
 import me.hektortm.wossystems.systems.chat.ChatManager
 import me.hektortm.wossystems.systems.chat.MsgService
+import me.hektortm.wossystems.systems.moderation.filter.ChatFilter
 import me.hektortm.wossystems.systems.unlockables.UnlockableManager
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
@@ -23,6 +24,7 @@ class MutedPlayerTest {
     private val notice = Component.text("muted")
     private val player = mock(Player::class.java)
     private val bus = mock(NetworkBus::class.java)
+    private val filter = mock(ChatFilter::class.java)
     private val muted: (Player) -> Component? = { notice }
 
     @Test
@@ -30,10 +32,10 @@ class MutedPlayerTest {
         val chat = mock(ChatManager::class.java)
         val event = mock(AsyncChatEvent::class.java)
         `when`(event.player).thenReturn(player)
-        ChatListener(chat, mock(UnlockableManager::class.java), bus, muted).onPlayerChat(event)
+        ChatListener(chat, mock(UnlockableManager::class.java), bus, muted, filter).onPlayerChat(event)
         verify(event).isCancelled = true
         verify(player).sendMessage(notice)
-        verifyNoInteractions(chat, bus)
+        verifyNoInteractions(chat, bus, filter) // neither shared nor remembered nor flagged
     }
 
     /** Nothing captures chat as mail any more: the old unlockable is no way around a mute. */
@@ -43,13 +45,13 @@ class MutedPlayerTest {
         `when`(unlockables.getPlayerTempUnlockable(player, "core_mail")).thenReturn(true)
         val event = mock(AsyncChatEvent::class.java)
         `when`(event.player).thenReturn(player)
-        ChatListener(mock(ChatManager::class.java), unlockables, bus, muted).onPlayerChat(event)
+        ChatListener(mock(ChatManager::class.java), unlockables, bus, muted, filter).onPlayerChat(event)
         verify(event).isCancelled = true
     }
 
     @Test
     fun privateMessagesAreNotSent() {
-        MsgService(mock(Plugin::class.java), bus, null, "hub", mock(LangManager::class.java), muted).send(player, "Alex", "hi")
+        MsgService(mock(Plugin::class.java), bus, null, "hub", mock(LangManager::class.java), muted) { error("stored") }.send(player, "Alex", "hi")
         verify(player).sendMessage(notice)
         verifyNoInteractions(bus)
     }
