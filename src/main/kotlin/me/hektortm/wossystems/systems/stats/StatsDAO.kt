@@ -5,18 +5,18 @@ import me.hektortm.wosCore.api.ApiException
 import me.hektortm.wossystems.content.ApiSource
 import me.hektortm.wossystems.content.ContentStore
 import me.hektortm.wossystems.content.Json
-import me.hektortm.wossystems.job.JobRules
 import me.hektortm.wossystems.player.ApiServices
 import me.hektortm.wossystems.player.ApiWriter
 import me.hektortm.wossystems.player.ApiWriter.Companion.body
 import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSession
 import me.hektortm.wossystems.player.PlayerSessions
+import me.hektortm.wossystems.player.SharedState
 import me.hektortm.wossystems.systems.quests.QuestHooks
 import me.hektortm.wossystems.systems.stats.model.GlobalStat
 import me.hektortm.wossystems.systems.stats.model.Stat
+import me.hektortm.wossystems.util.IdRules
 import me.hektortm.wossystems.util.Operations
-import org.bukkit.Bukkit
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Logger
@@ -28,8 +28,13 @@ import java.util.logging.Logger
  * resulting absolute value is persisted, so a replayed write can never
  * double-count. Global stats are shared by every server of a realm: a give or
  * take is sent as a delta (see [modifyGlobalStatValue]).
+ *
+ * A stat with the prefix `global_` has one value for the realm, in [SharedState]; it answers to
+ * the player stat methods (whoever the player is) and to the global stat ones. Points a player
+ * gives also count as theirs, for leaderboards. The separate
+ * global stats are the older way to do the same.
  */
-class StatsDAO(s: ApiServices) {
+class StatsDAO(s: ApiServices, private val shared: SharedState) {
     private val globalValues = ConcurrentHashMap<String, Long>()
     private val sessions: PlayerSessions = s.sessions
     private val writer: ApiWriter = s.writer
@@ -56,7 +61,8 @@ class StatsDAO(s: ApiServices) {
 
     // ─── Player stats ───────────────────────────────────────────────────────────
 
-    fun getPlayerStatValue(uuid: UUID, statId: String): Long = sessions.getOrFetch(uuid)?.stats?.getOrDefault(statId, 0L) ?: 0
+    fun getPlayerStatValue(uuid: UUID, statId: String): Long =
+        if (IdRules.of(statId).global) shared.stat(statId) else sessions.getOrFetch(uuid)?.stats?.getOrDefault(statId, 0L) ?: 0
 
     fun isStatLimitReached(uuid: UUID, statId: String): Boolean {
         val stat = statDefinitions.get(statId)
@@ -67,6 +73,12 @@ class StatsDAO(s: ApiServices) {
     fun modifyPlayerStat(uuid: UUID, statId: String, amount: Long, operation: Operations) {
         val stat = statDefinitions.get(statId)
         val max = if (stat != null && stat.capped) stat.max else Long.MAX_VALUE
+        if (IdRules.of(statId).global) {
+            val value = apply(shared.stat(statId), amount, operation, max)
+            val delta = deltaOf(operation, amount)
+            if (delta == null) shared.setStat(statId, value) else shared.addStat(statId, delta, value, uuid.takeIf { it != NOBODY })
+            return
+        }
         val s = sessions.getOrFetch(uuid)
         if (s == null) {
             log.warning("[Stats] cannot modify $statId for unknown player $uuid")
@@ -77,19 +89,15 @@ class StatsDAO(s: ApiServices) {
         QuestHooks.report(uuid, "stat", "reached", mapOf("stat" to statId, "value" to value.toString()))
     }
 
-    /** Clears every `daily_*` stat and unlockable for all players. */
-    fun resetDailyStats() {
-        for (s in onlineSessions()) s.stats.keys.removeIf { it.startsWith("daily_") }
-        // One API call resets the daily stats, unlockables and cooldowns of this server's realm, so only
-        // this method posts; UnlockableDAO / CooldownDAO resetDaily… just clear their caches.
-        if (JobRules.runsScheduled()) writer.post("/v1/server/daily-reset", null)
-    }
-
     // ─── Global stats ───────────────────────────────────────────────────────────
 
-    fun getGlobalStatValue(statId: String): Long = globalValues.getOrDefault(statId, 0L)
+    fun getGlobalStatValue(statId: String): Long = if (isShared(statId)) shared.stat(statId) else globalValues.getOrDefault(statId, 0L)
+
+    /** A stat with the prefix `global_`; an older global stat of that name goes first until it is moved. */
+    private fun isShared(statId: String): Boolean = IdRules.of(statId).global && !globalStatDefinitions.exists(statId)
 
     fun isGlobalStatLimitReached(statId: String): Boolean {
+        if (isShared(statId)) return isStatLimitReached(NOBODY, statId)
         val stat = globalStatDefinitions.get(statId)
         if (stat == null || !stat.capped) return false
         return getGlobalStatValue(statId) >= stat.max
@@ -103,6 +111,10 @@ class StatsDAO(s: ApiServices) {
      * so a read right after the change sees it.
      */
     fun modifyGlobalStatValue(statId: String, amount: Long, operation: Operations) {
+        if (isShared(statId)) {
+            modifyPlayerStat(NOBODY, statId, amount, operation)
+            return
+        }
         val stat = globalStatDefinitions.get(statId)
         val max = if (stat != null && stat.capped) stat.max else Long.MAX_VALUE
         val value = globalValues.compute(statId) { _, current -> apply(current ?: 0, amount, operation, max) }!!
@@ -114,11 +126,19 @@ class StatsDAO(s: ApiServices) {
         }
     }
 
+    /** The API has cleared a `global_` stat (a leaderboard on it ended or was reset). */
+    fun forgetSharedStat(statId: String) = shared.forgetStat(statId)
+
     // ─── Definitions ────────────────────────────────────────────────────────────
 
     fun getAllStats(): Map<String, Stat> = statDefinitions.asMap()
 
-    fun getAllGlobalStats(): Map<String, GlobalStat> = globalStatDefinitions.asMap()
+    /** The global stats and the stats with the prefix `global_`. */
+    fun getAllGlobalStats(): Map<String, GlobalStat> {
+        val old = globalStatDefinitions.asMap()
+        val shared = statDefinitions.asMap().filterKeys { IdRules.of(it).global }
+        return shared.mapValues { (id, stat) -> GlobalStat(id, stat.max, stat.capped) } + old
+    }
 
     /** Force-refresh stat definitions from the API. Blocking — call off the main thread. */
     fun reloadStatDefinitions() {
@@ -130,9 +150,10 @@ class StatsDAO(s: ApiServices) {
         }
     }
 
-    private fun onlineSessions(): List<PlayerSession> = Bukkit.getOnlinePlayers().mapNotNull { sessions.get(it.uniqueId) }
-
     companion object {
+        /** Stands in for the player where a `global_` stat needs none. */
+        private val NOBODY = UUID(0, 0)
+
         /** The delta a give / take sends; null for set and reset (absolute). */
         fun deltaOf(operation: Operations, amount: Long): Long? =
             when (operation) {

@@ -5,6 +5,7 @@ import me.hektortm.wossystems.content.Json
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
 import me.hektortm.wossystems.systems.fishing.model.JournalEntry
 import me.hektortm.wossystems.systems.moderation.ModerationEntry
+import me.hektortm.wossystems.util.IdRules
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -26,14 +27,21 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
 
     val balances: MutableMap<String, Long> = ConcurrentHashMap()
     val stats: MutableMap<String, Long> = ConcurrentHashMap()
+
+    /** Also holds the ones with the prefix `temp_`: those count as unlocked until the player leaves. */
     val permanentUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Unlockables ticked "temporary" in the portal. */
     val tempUnlocks: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Owned cosmetics keyed by [cosmeticKey]. */
     val cosmetics: MutableMap<String, OwnedCosmetic> = ConcurrentHashMap()
     val equippedCosmetics: MutableMap<CosmeticType, String> = ConcurrentHashMap()
 
-    /** Global cooldown id → start. */
+    /**
+     * Global cooldown id → start. A `present_` cooldown's start is moved forward by the time the
+     * player was away, so every cooldown runs out at its start plus its duration.
+     */
     val cooldowns: MutableMap<String, Instant> = ConcurrentHashMap()
 
     /** [localCooldownKey] → start. */
@@ -89,6 +97,14 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
 
     fun activeMute(now: Instant): ModerationEntry? = mute?.takeIf { it.activeAt(now) }
 
+    /** Drops what the reset of `periods` clears: the ids with their prefix. */
+    fun clear(periods: Collection<IdRules.Period>) {
+        // A local cooldown's key starts with its cooldown id, so it is read the same way.
+        for (ids in listOf(stats.keys, permanentUnlocks, tempUnlocks, cooldowns.keys, localCooldowns.keys)) {
+            ids.removeIf { IdRules.of(it).period in periods }
+        }
+    }
+
     fun nickname(): String? = nickname
 
     fun setNickname(nickname: String?) {
@@ -115,7 +131,9 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
             for (b in objects(json, "balances")) s.balances[Json.str(b, "currency")!!] = Json.lng(b, "amount", 0)
             for (st in objects(json, "stats")) s.stats[Json.str(st, "stat_id")!!] = Json.lng(st, "value", 0)
             for (u in objects(json, "unlockables")) {
-                (if (Json.bool(u, "temp", false)) s.tempUnlocks else s.permanentUnlocks).add(Json.str(u, "unlockable_id")!!)
+                if (Json.bool(u, "hidden", false)) continue // taken away until the player rejoins (tempremove_)
+                val id = Json.str(u, "unlockable_id")!!
+                (if (Json.bool(u, "temp", false) && !IdRules.of(id).temp) s.tempUnlocks else s.permanentUnlocks).add(id)
             }
             for (c in objects(json, "cosmetics")) {
                 val type = try {
@@ -129,7 +147,8 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
             }
             s.nickname = Json.str(json, "nickname")
             for (c in objects(json, "cooldowns")) {
-                s.cooldowns[Json.str(c, "cooldown_id")!!] = Instant.parse(Json.str(c, "started_at"))
+                val id = Json.str(c, "cooldown_id")!!
+                s.cooldowns[id] = cooldownStart(id, c)
             }
             for (t in objects(json, "timers")) {
                 s.timers[Json.str(t, "timer_id")!!] = Instant.parse(Json.str(t, "started_at"))
@@ -140,8 +159,8 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
                 s.fishing[fishId] = JournalEntry(Json.integer(f, "caught", 0), Json.field(f, "best_size")?.asDouble)
             }
             for (c in objects(json, "local_cooldowns")) {
-                s.localCooldowns[localCooldownKey(Json.str(c, "cooldown_id"), Json.str(c, "interaction_key"))] =
-                    Instant.parse(Json.str(c, "started_at"))
+                val id = Json.str(c, "cooldown_id")!!
+                s.localCooldowns[localCooldownKey(id, Json.str(c, "interaction_key"))] = cooldownStart(id, c)
             }
             val p = Json.`object`(json, "profile")
             s.bio = Json.str(p, "bio")
@@ -159,6 +178,11 @@ class PlayerSession(private val uuid: UUID, private val username: String?) {
             s.warnings.addAll(objects(moderation, "warnings").mapNotNull(ModerationEntry::fromJson))
             return s
         }
+
+        /** When the cooldown started; a `present_` one as if it had run without a break until now. */
+        private fun cooldownStart(id: String, cooldown: JsonObject): Instant =
+            if (IdRules.of(id).present) Instant.now().minusMillis(Json.lng(cooldown, "online_ms", 0))
+            else Instant.parse(Json.str(cooldown, "started_at"))
 
         private fun objects(json: JsonObject, field: String): List<JsonObject> = Json.array(json, field).map { it.asJsonObject }
     }

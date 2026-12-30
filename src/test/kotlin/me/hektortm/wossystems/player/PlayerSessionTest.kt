@@ -3,12 +3,41 @@ package me.hektortm.wossystems.player
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import me.hektortm.wossystems.systems.cosmetic.model.CosmeticType
+import me.hektortm.wossystems.util.IdRules
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
 class PlayerSessionTest {
+
+    @Test
+    fun prefixesDecideHowSavedStateIsRead() {
+        val s = PlayerSession.fromJson(
+            obj(
+                """
+            {
+              "player": {"uuid": "$UUID_STR", "username": "Steve"},
+              "stats": [{"stat_id": "weekly_fish", "value": 7}, {"stat_id": "fish", "value": 9}],
+              "unlockables": [{"unlockable_id": "temp_pass", "temp": true}, {"unlockable_id": "tempremove_door", "temp": false, "hidden": true},
+                {"unlockable_id": "old", "temp": true}],
+              "cooldowns": [{"cooldown_id": "present_chest", "started_at": "2020-01-01T10:00:00Z", "online_ms": 60000}],
+              "local_cooldowns": [{"cooldown_id": "weekly_lever", "interaction_key": "world,1,2,3", "started_at": "2026-01-01T11:00:00Z"}]
+            }
+                """,
+            ),
+        )
+        assertThat(s.permanentUnlocks).containsExactly("temp_pass")
+        assertThat(s.tempUnlocks).containsExactly("old")
+        // It ran for a minute while they were online, however long they were away.
+        assertThat(Duration.between(s.cooldowns["present_chest"], Instant.now()).toSeconds()).isBetween(60L, 65L)
+
+        s.clear(setOf(IdRules.Period.WEEKLY))
+        assertThat(s.stats).containsOnlyKeys("fish")
+        assertThat(s.localCooldowns).isEmpty()
+        assertThat(s.cooldowns).containsOnlyKeys("present_chest")
+    }
 
     @Test
     fun parsesTheFullSessionDocument() {

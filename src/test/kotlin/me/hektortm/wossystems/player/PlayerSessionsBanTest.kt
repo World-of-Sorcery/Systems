@@ -15,6 +15,7 @@ import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import java.time.Instant
@@ -68,6 +69,17 @@ class PlayerSessionsBanTest {
         verify(event, never()).disallow(any(Result::class.java), any(Component::class.java))
         assertThat(loaded).hasSize(1)
         assertThat(sessions.get(STEVE)).isNotNull()
+    }
+
+    @Test
+    fun aNewVisitEndsTheLastOneAndASwitchDoesNot() {
+        sessionWithBanUntil("\"2020-01-02T00:00:00Z\"")
+        sessions.onPreLogin(event)
+        verify(api).send("DELETE", "/v1/players/$STEVE/visit", null)
+
+        `when`(handoff.switchedHere(STEVE)).thenReturn(true)
+        sessions.onPreLogin(event)
+        verify(api, times(1)).send("DELETE", "/v1/players/$STEVE/visit", null)
     }
 
     @Test

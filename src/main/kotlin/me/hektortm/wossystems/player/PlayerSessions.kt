@@ -3,6 +3,7 @@ package me.hektortm.wossystems.player
 import me.hektortm.wosCore.Utils
 import me.hektortm.wosCore.api.ApiException
 import me.hektortm.wosCore.api.WosApi
+import me.hektortm.wossystems.util.IdRules
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
@@ -119,6 +120,12 @@ class PlayerSessions(private val plugin: Plugin, private val api: WosApi) : List
         frozen.freeze(uuid)
     }
 
+    /** Drops what the reset of `periods` clears from every session here. */
+    fun clear(periods: Collection<IdRules.Period>) {
+        for (session in online.values) session.clear(periods)
+        offline.clear()
+    }
+
     /** Every player with a loaded session (shutdown: their leases are released). */
     fun onlineIds(): Set<UUID> = java.util.Set.copyOf(online.keys)
 
@@ -169,6 +176,9 @@ class PlayerSessions(private val plugin: Plugin, private val api: WosApi) : List
         frozen.unfreeze(uuid) // the lease is ours: writes for this player go out again
         try {
             api.send("PUT", "/v1/players/$uuid", mapOf("username" to event.name))
+            // A new visit starts without the last one's temp_ things. Their quit ended it already,
+            // unless the server crashed or was stopped. A switch of servers is the same visit.
+            if (h == null || !h.switchedHere(uuid)) api.send("DELETE", visitPath(uuid), null)
             val session = fetch(uuid)
             val refused = refusal(session)
             if (refused != null) {
@@ -271,6 +281,9 @@ class PlayerSessions(private val plugin: Plugin, private val api: WosApi) : List
     }
 
     companion object {
+        /** DELETE: the player left the network. Removes what is `temp_` and gives back what was `tempremove_`d. */
+        fun visitPath(uuid: UUID): String = "/v1/players/$uuid/visit"
+
         private const val OFFLINE_TTL_MS = 30_000L
         const val KICK_MESSAGE = "§cYour player data could not be loaded right now.\n§7Please try again in a moment."
     }

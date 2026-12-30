@@ -2,11 +2,11 @@ package me.hektortm.wossystems.systems.cooldowns.cmd.sub
 
 import me.hektortm.wosCore.Utils
 import me.hektortm.wossystems.WoSSystems
+import me.hektortm.wossystems.command.PlayerAndId
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabArg
 import me.hektortm.wossystems.database.DAOHub
 import me.hektortm.wossystems.permission.Permissions
-import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import java.util.logging.Level
 import org.bukkit.plugin.java.JavaPlugin
@@ -20,30 +20,27 @@ class Remove(private val hub: DAOHub) : SubCommand() {
     override val permission: Permissions
         get() = Permissions.COOLDOWNS_REMOVE
 
-    override fun arguments(): List<TabArg> = listOf(TabArg.PLAYER, TabArg.content("cooldowns"))
+    override fun arguments(): List<TabArg> = listOf(PlayerAndId.first("cooldowns"), TabArg.content("cooldowns"))
 
-    @Suppress("DEPRECATION") // getOfflinePlayer(name), as before
     override fun execute(sender: CommandSender, args: Array<String>) {
-        if (args.size < 2) {
+        val target = PlayerAndId.of(args) { hub.cooldownDAO.getCooldown(it) != null }
+        if (target == null) {
             Utils.info(sender, "cooldowns", "info.usage.remove")
             return
         }
 
-        val player = Bukkit.getOfflinePlayer(args[0])
-        val cooldownId = args[1]
-
+        val cooldownId = target.id
         if (hub.cooldownDAO.getCooldown(cooldownId) == null) {
             Utils.error(sender, "cooldowns", "error.exists")
             return
         }
 
         try {
-            hub.cooldownDAO.removeCooldown(player, cooldownId)
+            hub.cooldownDAO.removeCooldown(target.player, cooldownId)
+            Utils.success(sender, "cooldowns", "remove", "%player%", target.owner, "%cooldown%", cooldownId)
         } catch (e: Exception) {
             Utils.error(sender, "cooldowns", "error.internal")
-            plugin.writeLog(LOG_NAME, Level.SEVERE, "Failed to remove cooldown from player: " + player.name + " with ID: " + cooldownId + e)
-        } finally {
-            Utils.success(sender, "cooldowns", "remove", "%player%", player.name, "%cooldown%", cooldownId)
+            plugin.writeLog(LOG_NAME, Level.SEVERE, "Failed to remove cooldown from player: " + target.owner + " with ID: " + cooldownId + e)
         }
     }
 

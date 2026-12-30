@@ -24,8 +24,11 @@ class QuitListener(
         coinflip.challengeQueue.remove(uuid)
 
         plugin.bossBarManager.removeBossBar(p)
-        // Queued write, non-blocking. Skipped when it already ran for a hand-off to another server.
-        if (!hub.sessions.wasLeavingSaved(uuid)) hub.unlockableDAO.removeAllTemps(uuid)
+        // Queued writes, non-blocking. After a hand-off to another server the visit goes on there.
+        if (!hub.sessions.wasLeavingSaved(uuid)) {
+            hub.cooldownDAO.savePresent(uuid)
+            hub.unlockableDAO.endVisit(uuid)
+        }
         plugin.interactionManager.hologramManager.removeAllHolograms(p)
         plugin.interactionManager.displayManager.removeAllDisplays(p)
         plugin.interactionManager.removeClickCooldowns(p)

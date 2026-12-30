@@ -3,8 +3,8 @@ error:
   has-unlockable: "%player% already has the Unlockable %id%."
   has-not-unlockable: "%player% does not have the Unlockable %id%."
   usage:
-    give: "Usage: /unlockable give <Player> <ID>"
-    take: "Usage: /unlockable take <Player> <ID>"
+    give: "Usage: /unlockable give <Player> <ID> (a global_ ID needs no Player)"
+    take: "Usage: /unlockable take <Player> <ID> (a global_ ID needs no Player)"
 
 give: "§aYou have given §e%player%§a the §e%id% §aUnlockable."
 take: "§cYou have taken the §e%id% §cUnlockable from §e%player%§c."
