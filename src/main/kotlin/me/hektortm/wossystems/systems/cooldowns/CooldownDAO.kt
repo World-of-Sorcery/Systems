@@ -9,10 +9,11 @@ import me.hektortm.wossystems.player.ApiWriter.Companion.body
 import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSession
 import me.hektortm.wossystems.player.PlayerSessions
+import me.hektortm.wossystems.player.SharedState
 import me.hektortm.wossystems.systems.cooldowns.model.Cooldown
 import me.hektortm.wossystems.systems.interactions.model.InteractionKey
 import me.hektortm.wossystems.systems.quests.QuestHooks
-import org.bukkit.Bukkit
+import me.hektortm.wossystems.util.IdRules
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import java.time.Instant
@@ -26,10 +27,14 @@ import java.util.UUID
  * - **Local cooldowns** — additionally scoped to an [InteractionKey],
  *   so the same cooldown can run independently per location or NPC.
  *
+ * Prefixes of the id add to that ([IdRules]): a `global_` cooldown is the server's, not a
+ * player's: it runs for everyone at once, is in [SharedState] and needs no player here; a `present_` one only runs while the player is online, so the time it has run
+ * is saved with it ([savePresent]).
+ *
  * Cooldowns that ran out while the player was offline are dropped silently when
  * their session loads (end interactions only fire for online players).
  */
-class CooldownDAO(s: ApiServices) {
+class CooldownDAO(s: ApiServices, private val shared: SharedState) {
     /** A cooldown that has just run out and been removed. */
     data class Expired(val player: UUID, val cooldownId: String)
 
@@ -66,45 +71,71 @@ class CooldownDAO(s: ApiServices) {
 
     // ─── Start / remove ─────────────────────────────────────────────────────────
 
-    /** Starts (or restarts) a global cooldown now. */
-    fun giveCooldown(p: OfflinePlayer, id: String) {
+    /** Starts (or restarts) a cooldown now. `p` may only be null for a `global_` id. */
+    fun giveCooldown(p: OfflinePlayer?, id: String) {
+        if (IdRules.of(id).global) {
+            shared.startCooldown(id, null)
+            reportStarted(id)
+            return
+        }
         val now = Instant.now()
-        sessions.get(p.uniqueId)?.cooldowns?.put(id, now)
-        writer.put(path(p.uniqueId, id), body("started_at", now.toString()))
+        sessions.get(p!!.uniqueId)?.cooldowns?.put(id, now)
+        writer.put(path(p.uniqueId, id), startBody(id, now))
         QuestHooks.report(p.uniqueId, "cooldown", "started", mapOf("cooldown" to id))
     }
 
-    /** Starts (or restarts) a cooldown scoped to one location/NPC now. */
-    fun giveLocalCooldown(p: OfflinePlayer, id: String, key: InteractionKey?) {
-        val now = Instant.now()
+    /** Starts (or restarts) a cooldown scoped to one location/NPC now. `p` may only be null for a `global_` id. */
+    fun giveLocalCooldown(p: OfflinePlayer?, id: String, key: InteractionKey?) {
         val binding = key!!.key
-        sessions.get(p.uniqueId)?.localCooldowns?.put(PlayerSession.localCooldownKey(id, binding), now)
-        writer.put(localPath(p.uniqueId, id, binding), body("started_at", now.toString()))
+        if (IdRules.of(id).global) {
+            shared.startCooldown(id, binding)
+            reportStarted(id)
+            return
+        }
+        val now = Instant.now()
+        sessions.get(p!!.uniqueId)?.localCooldowns?.put(PlayerSession.localCooldownKey(id, binding), now)
+        writer.put(localPath(p.uniqueId, id, binding), startBody(id, now))
         QuestHooks.report(p.uniqueId, "cooldown", "started", mapOf("cooldown" to id))
     }
 
-    fun removeCooldown(p: OfflinePlayer, id: String) {
-        sessions.get(p.uniqueId)?.cooldowns?.remove(id)
+    /** The server's own cooldown started: it did for every player here. */
+    private fun reportStarted(id: String) {
+        for (uuid in sessions.onlineIds()) QuestHooks.report(uuid, "cooldown", "started", mapOf("cooldown" to id))
+    }
+
+    /** `p` may only be null for a `global_` id. */
+    fun removeCooldown(p: OfflinePlayer?, id: String) {
+        if (IdRules.of(id).global) {
+            shared.removeCooldown(id, null)
+            return
+        }
+        sessions.get(p!!.uniqueId)?.cooldowns?.remove(id)
         writer.delete(path(p.uniqueId, id))
     }
 
     fun removeLocalCooldown(p: OfflinePlayer, id: String, key: InteractionKey?) {
         val binding = key!!.key
+        if (IdRules.of(id).global) {
+            shared.removeCooldown(id, binding)
+            return
+        }
         sessions.get(p.uniqueId)?.localCooldowns?.remove(PlayerSession.localCooldownKey(id, binding))
         writer.delete(localPath(p.uniqueId, id, binding))
     }
 
     /**
-     * The daily reset (00:00, request #7): drops the online players' `daily_*` cooldowns, global
-     * and local, so they can be used again. The API clears the stored ones in the same reset
-     * (StatsDAO.resetDailyStats posts it). End interactions don't run, as for stats and unlockables.
+     * Saves how long the player's `present_` cooldowns have run: when they leave this server, and
+     * every few minutes so a crash costs little.
      */
-    fun resetDailyCooldowns() {
-        for (p in Bukkit.getOnlinePlayers()) {
-            val s = sessions.get(p.uniqueId) ?: continue
-            s.cooldowns.keys.removeIf { it.startsWith(DAILY) }
-            // A local key starts with its cooldown id (PlayerSession.localCooldownKey).
-            s.localCooldowns.keys.removeIf { it.startsWith(DAILY) }
+    fun savePresent(uuid: UUID) {
+        val s = sessions.get(uuid) ?: return
+        val now = Instant.now()
+        for ((id, start) in s.cooldowns) {
+            if (IdRules.of(id).present) writer.put(path(uuid, id), presentBody(start, now))
+        }
+        for ((key, start) in s.localCooldowns) {
+            val id = CooldownRules.cooldownId(key, true)
+            if (IdRules.of(id).present) writer.put(localPath(uuid, id, key.substring(id.length + 1)), presentBody(start, now))
         }
     }
 
@@ -114,28 +145,35 @@ class CooldownDAO(s: ApiServices) {
 
     fun isLocalCooldownActive(p: OfflinePlayer, id: String?, key: InteractionKey?): Boolean {
         if (id == null) return false
-        val start = sessions.getOrFetch(p.uniqueId)?.localCooldowns?.get(PlayerSession.localCooldownKey(id, key!!.key))
-        return start != null && remainingSeconds(start, id) > 0
+        return getRemainingLocalSeconds(p, id, key) != null
+    }
+
+    /** Whether a `global_` cooldown runs, everywhere or at one location / NPC. */
+    fun isSharedRunning(id: String, key: InteractionKey?): Boolean {
+        val start = shared.cooldown(if (key == null) id else PlayerSession.localCooldownKey(id, key.key)) ?: return false
+        return remainingSeconds(start, id) > 0
     }
 
     /** Seconds left on the player's cooldown at one location / NPC, or `null` if it is not running. */
     fun getRemainingLocalSeconds(p: OfflinePlayer, id: String, key: InteractionKey?): Long? {
-        val start = sessions.getOrFetch(p.uniqueId)?.localCooldowns?.get(PlayerSession.localCooldownKey(id, key!!.key)) ?: return null
+        val local = PlayerSession.localCooldownKey(id, key!!.key)
+        val start = (if (IdRules.of(id).global) shared.cooldown(local) else sessions.getOrFetch(p.uniqueId)?.localCooldowns?.get(local)) ?: return null
         val remaining = remainingSeconds(start, id)
         return if (remaining > 0) remaining else null
     }
 
-    /** Seconds left on the player's global cooldown, or `null` if it is not running. */
-    fun getRemainingSeconds(p: OfflinePlayer, id: String?): Long? {
+    /** Seconds left on the cooldown, or `null` if it is not running. `p` may only be null for a `global_` id. */
+    fun getRemainingSeconds(p: OfflinePlayer?, id: String?): Long? {
         if (id == null) return null
-        val start = sessions.getOrFetch(p.uniqueId)?.cooldowns?.get(id) ?: return null
+        val start = (if (IdRules.of(id).global) shared.cooldown(id) else sessions.getOrFetch(p!!.uniqueId)?.cooldowns?.get(id)) ?: return null
         val remaining = remainingSeconds(start, id)
         return if (remaining > 0) remaining else null
     }
 
     /**
      * Removes every run-out cooldown of the online players and returns them, so
-     * the caller can fire their end interactions. Pure in-memory scan.
+     * the caller can fire their end interactions. Pure in-memory scan. For `global_`
+     * ones see [expireShared].
      */
     fun expireDue(online: Iterable<Player>): List<Expired> {
         val now = System.currentTimeMillis()
@@ -151,6 +189,12 @@ class CooldownDAO(s: ApiServices) {
         }
         return out ?: emptyList()
     }
+
+    /**
+     * Removes every run-out `global_` cooldown and gives the ids. Only for the server that runs the
+     * realm's scheduled work ([me.hektortm.wossystems.job.JobRules]).
+     */
+    fun expireShared(): List<String> = shared.expire { id, start -> remainingSeconds(start, id) }
 
     // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -181,8 +225,12 @@ class CooldownDAO(s: ApiServices) {
         CooldownRules.remainingSeconds(start, getCooldownDuration(id), System.currentTimeMillis())
 
     private companion object {
-        /** The id prefix of cooldowns the daily reset clears, as for stats and unlockables. */
-        const val DAILY = "daily_"
+        fun startBody(id: String, now: Instant): Any =
+            if (IdRules.of(id).present) presentBody(now, now) else body("started_at", now.toString())
+
+        /** A `present_` cooldown: how long it has run counts, not when it started. */
+        fun presentBody(start: Instant, now: Instant): Any =
+            body("started_at", start.toString(), "online_ms", maxOf(0, now.toEpochMilli() - start.toEpochMilli()))
 
         fun path(uuid: UUID, id: String): String = "/v1/players/" + uuid + "/cooldowns/" + seg(id)
 

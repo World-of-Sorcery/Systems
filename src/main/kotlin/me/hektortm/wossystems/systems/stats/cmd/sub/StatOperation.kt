@@ -1,12 +1,12 @@
 package me.hektortm.wossystems.systems.stats.cmd.sub
 
 import me.hektortm.wosCore.Utils
+import me.hektortm.wossystems.command.PlayerAndId
 import me.hektortm.wossystems.command.SubCommand
 import me.hektortm.wossystems.command.TabArg
 import me.hektortm.wossystems.permission.Permissions
 import me.hektortm.wossystems.systems.stats.StatsManager
 import me.hektortm.wossystems.util.Operations
-import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.Locale
@@ -15,7 +15,8 @@ import java.util.Locale
  * `give|take|set|reset` of `/stats <player> <id> [amount]` and of `/globalstats <id> [amount]`:
  * one class for the eight, driven by [Operations] and `global`. The amount is a whole number,
  * 0 or more (reset has none); the stat id is matched in lower case. A player sender is told
- * the result.
+ * the result. `/stats` takes a `global_` stat without a player: it is the server's. With one, a
+ * give counts as added by that player (what a leaderboard on the stat ranks).
  */
 class StatOperation(private val manager: StatsManager, private val op: Operations, private val global: Boolean) : SubCommand() {
 
@@ -35,21 +36,22 @@ class StatOperation(private val manager: StatsManager, private val op: Operation
 
     override fun arguments(): List<TabArg> {
         val args = ArrayList<TabArg>()
-        if (!global) args.add(TabArg.PLAYER)
+        if (!global) args.add(PlayerAndId.first("stats"))
         args.add(TabArg.content(if (global) "globalstats" else "stats"))
         if (op != Operations.RESET) args.add(TabArg.NONE)
         return args
     }
 
-    @Suppress("DEPRECATION") // getOfflinePlayer(name), as before
     override fun execute(sender: CommandSender, args: Array<String>) {
-        if (!argumentCountFits(args.size)) {
+        val target = if (global) null else PlayerAndId.of(args) { manager.getStats().containsKey(it.lowercase(Locale.ROOT)) }
+        // What follows the player: the stat id and the amount.
+        val rest = if (target == null) args.toList() else listOf(target.id) + target.rest
+        if ((target == null && !global) || !argumentCountFits(rest.size)) {
             usage(sender)
             return
         }
-        val first = if (global) 0 else 1 // where the stat id is
-        val player = if (global) null else Bukkit.getOfflinePlayer(args[0])
-        val id = args[first].lowercase(Locale.ROOT)
+        val player = target?.player
+        val id = rest[0].lowercase(Locale.ROOT)
 
         val known = if (global) manager.getGlobalStats().containsKey(id) else manager.getStats().containsKey(id)
         if (!known) {
@@ -59,7 +61,7 @@ class StatOperation(private val manager: StatsManager, private val op: Operation
 
         var amount = 0L
         if (op != Operations.RESET) {
-            val typed = args[first + 1].toLongOrNull()
+            val typed = rest[1].toLongOrNull()
             if (typed == null || typed < 0) {
                 Utils.error(sender, lang, "error.invalid-amount")
                 return
@@ -71,19 +73,18 @@ class StatOperation(private val manager: StatsManager, private val op: Operation
         if (sender !is Player) return
 
         val values = ArrayList<String?>()
-        if (player != null) values.addAll(listOf("%player%", player.name))
+        if (target != null) values.addAll(listOf("%player%", player?.name ?: target.owner))
         values.addAll(listOf("%stat%", id))
         if (op != Operations.RESET) values.addAll(listOf("%amount%", amount.toString()))
         Utils.success(sender, lang, word, *values.toTypedArray())
     }
 
-    /** Player stats: exactly player, id and amount (reset: no amount). Global: id and amount; reset takes 1 or 2. */
+    /** The id and the amount (reset: no amount; `/globalstats reset` lets one pass). */
     private fun argumentCountFits(count: Int): Boolean =
         when {
-            global && op == Operations.RESET -> count in 1..2
-            global -> count == 2
-            op == Operations.RESET -> count == 2
-            else -> count == 3
+            op != Operations.RESET -> count == 2
+            global -> count in 1..2
+            else -> count == 1
         }
 
     private fun usage(sender: CommandSender) {

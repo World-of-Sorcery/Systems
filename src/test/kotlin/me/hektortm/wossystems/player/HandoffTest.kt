@@ -234,6 +234,23 @@ class HandoffTest {
     }
 
     @Test
+    fun aSwitchIsToldApartFromANewVisit() {
+        leases.script("live", "", "live", "")
+        var online = true
+        bus.answer = { _, _ ->
+            CompletableFuture.completedFuture(JsonObject().also { it.addProperty("ok", true); it.addProperty(Handoff.ONLINE, online) })
+        }
+        val h = handoff()
+        assertThat(h.acquire(PLAYER, "Steve")).isTrue()
+        assertThat(h.switchedHere(PLAYER)).isTrue()
+
+        // The other server only had an old lease of theirs.
+        online = false
+        assertThat(h.acquire(PLAYER, "Steve")).isTrue()
+        assertThat(h.switchedHere(PLAYER)).isFalse()
+    }
+
+    @Test
     fun arrivedPackIsHandedToTheReceiver() {
         leases.script("server-a", "")
         bus.answer = { _, _ ->

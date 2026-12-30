@@ -51,6 +51,16 @@ class ActionLinesTest {
     }
 
     @Test
+    fun aGlobalCooldownNeedsNoPlayer() {
+        val boss = ActionLines.CooldownAction(true, "global_boss", false)
+        assertThat(ActionLines.cooldownAction("cooldown give global_boss")).isEqualTo(boss)
+        assertThat(ActionLines.cooldownAction("cooldown give @p global_boss")).isEqualTo(boss)
+        assertThat(ActionLines.cooldownAction("cooldown remove global_boss %local%")).isEqualTo(ActionLines.CooldownAction(false, "global_boss", true))
+        assertThat(ActionLines.cooldownAction("cooldown give global_bob daily")).isEqualTo(ActionLines.CooldownAction(true, "daily", false)) // a player's name
+        assertThat(ActionLines.cooldownAction("cooldown give daily")).isNull()
+    }
+
+    @Test
     fun aLoottableTriggerForTheActingPlayerIsRolledAsAnAction() {
         assertThat(ActionLines.loottableTrigger("loottable trigger @p Chest_1", "Alex")).isEqualTo("chest_1")
         assertThat(ActionLines.loottableTrigger("loottable TRIGGER alex box", "Alex")).isEqualTo("box")

@@ -3,11 +3,11 @@ error:
   not-found: "Stat not found."
   usage:
     general: "Usage: /%type% <give|take|set|reset|view|help>"
-    give: "Usage: /%type% give <player> <id> <amount>"
-    take: "Usage: /%type% take <player> <id> <amount>"
-    set: "Usage: /%type% set <player> <id> <amount>"
-    reset: "Usage: /%type% reset <player> <id>"
-    view: "Usage: /%type% view <player> <id>"
+    give: "Usage: /%type% give <player> <id> <amount> (a global_ id needs no player)"
+    take: "Usage: /%type% take <player> <id> <amount> (a global_ id needs no player)"
+    set: "Usage: /%type% set <player> <id> <amount> (a global_ id needs no player)"
+    reset: "Usage: /%type% reset <player> <id> (a global_ id needs no player)"
+    view: "Usage: /%type% view <player> <id> (a global_ id needs no player)"
 
 
 give: "§aYou have given §e%amount% §aof stat §e'%stat%'§a to §e%player%§a."

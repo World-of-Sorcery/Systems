@@ -13,6 +13,7 @@ import me.hektortm.wossystems.placeholder.ConstantDAO
 import me.hektortm.wossystems.player.ApiServices
 import me.hektortm.wossystems.player.ApiWriter
 import me.hektortm.wossystems.player.PlayerSessions
+import me.hektortm.wossystems.player.SharedState
 import me.hektortm.wossystems.systems.chat.NicknameDAO
 import me.hektortm.wossystems.systems.citems.CitemDAO
 import me.hektortm.wossystems.systems.commands.CommandsDAO
@@ -61,6 +62,9 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
     /** The ordered writer every DAO uses (magic writes its player data through it too). */
     val writer: ApiWriter
 
+    /** The values of the `global_` stats, unlockables and cooldowns. */
+    val shared: SharedState
+
     /** The resource pack service (set once the plugin has built it; null before that). */
     @Volatile
     var resourcePacks: ResourcePackService? = null
@@ -95,10 +99,11 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
         val log = plugin.logger
         val s = ApiServices(api, content, sessions, ApiWriter(api, log, sessions.frozen()), log)
         writer = s.writer
+        shared = SharedState({ path -> api.getJson(path).asJsonObject }, writer, log)
         conditionDAO = ConditionDAO(content, api)
         economyDAO = EconomyDAO(s)
-        unlockableDAO = UnlockableDAO(s)
-        statsDAO = StatsDAO(s)
+        unlockableDAO = UnlockableDAO(s, shared)
+        statsDAO = StatsDAO(s, shared)
         nicknameDAO = NicknameDAO(s)
         cosmeticsDAO = CosmeticsDAO(s)
         profileDAO = ProfileDAO(s)
@@ -107,7 +112,7 @@ class DAOHub(api: WosApi, val content: ContentRegistry) {
         interactionDAO = InteractionDAO(s, conditionDAO)
         guiDAO = GUIDAO(content, api, conditionDAO, log)
         cscreenDAO = CscreenDAO(content, api, conditionDAO, log)
-        cooldownDAO = CooldownDAO(s)
+        cooldownDAO = CooldownDAO(s, shared)
         timerDAO = TimerDAO(s)
         leaderboardDAO = LeaderboardDAO(s)
         timeDAO = TimeDAO(content, api, log)

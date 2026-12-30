@@ -3,9 +3,9 @@ error:
   internal: "An internal error has occured."
 info:
   usage:
-    give: "Usage: /cooldown give <Player> <ID> [%local%]"
-    remove: "Usage: /cooldown remove <Player> <ID>"
-    view: "Usage: /cooldown view <Player> <ID>"
+    give: "Usage: /cooldown give <Player> <ID> [%local%] (a global_ ID needs no Player)"
+    remove: "Usage: /cooldown remove <Player> <ID> (a global_ ID needs no Player)"
+    view: "Usage: /cooldown view <Player> <ID> (a global_ ID needs no Player)"
     general: "Usage: /cooldown <give|remove|view> <Player> <ID>"
 
 give: "§aYou have given §e%player%§a the cooldown: '§e%cooldown%§a'."

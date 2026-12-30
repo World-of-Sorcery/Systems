@@ -253,10 +253,7 @@ class GUIClickHandler(private val guis: GUIManager, private val items: GuiItems,
     /** Starts the item's cooldown and runs the cooldown's start interaction, as the cooldown action does. */
     private fun startCooldown(player: Player, b: GUIItemBehaviour) {
         if (b.cooldownId == null) return
-        hub.cooldownDAO.giveCooldown(player, b.cooldownId)
-        val cooldown = hub.cooldownDAO.getCooldown(b.cooldownId)
-        val start = cooldown?.start_interaction
-        if (start != null && start.isNotBlank()) plugin.interactionManager.triggerInteraction(start, player, null)
+        plugin.cooldownManager.give(player, b.cooldownId)
     }
 
     companion object {

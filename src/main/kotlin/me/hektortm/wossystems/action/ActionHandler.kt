@@ -71,7 +71,7 @@ class ActionHandler(private val hub: DAOHub) {
      * - `wait <time>` — runs the rest of the list later (`500ms`, `2s`, `40t`; a bare number is ms)
      * - `empty_line` — sends a blank chat line
      * - `cooldown give|remove @p <id> [%local%]` — starts / removes a cooldown; `%local%`: only at
-     *   the bound block / NPC (`key`)
+     *   the bound block / NPC (`key`). A `global_` id is the server's: `@p` may be left out
      * - `send_actionbar` — sends an action-bar message
      * - `send_title` — sends a title/subtitle pair (delimiter `-s`)
      * - `play_sound <sound> <volume> <pitch>` — plays a sound at the player's location
@@ -346,9 +346,7 @@ class ActionHandler(private val hub: DAOHub) {
             if (c.local) hub.cooldownDAO.removeLocalCooldown(player, c.id, key) else hub.cooldownDAO.removeCooldown(player, c.id)
             return
         }
-        if (c.local) hub.cooldownDAO.giveLocalCooldown(player, c.id, key) else hub.cooldownDAO.giveCooldown(player, c.id)
-        val start = hub.cooldownDAO.getCooldown(c.id)?.start_interaction
-        if (!start.isNullOrBlank()) plugin.interactionManager.triggerInteraction(start, player, if (c.local) key else null)
+        plugin.cooldownManager.give(player, c.id, if (c.local) key else null)
     }
 
     /**

@@ -4,7 +4,9 @@ import me.hektortm.wosCore.net.NetworkBus
 import me.hektortm.wossystems.player.ApiWriter
 import me.hektortm.wossystems.player.ApiWriter.Companion.seg
 import me.hektortm.wossystems.player.PlayerSessions
+import me.hektortm.wossystems.systems.stats.StatsDAO
 import me.hektortm.wossystems.systems.timers.TimerDAO
+import me.hektortm.wossystems.util.IdRules
 import java.util.concurrent.Executor
 
 /**
@@ -17,6 +19,7 @@ import java.util.concurrent.Executor
 class LeaderboardActions(
     private val boards: LeaderboardDAO,
     private val timers: TimerDAO,
+    private val stats: StatsDAO,
     private val sessions: PlayerSessions,
     private val writer: ApiWriter,
     private val bus: NetworkBus,
@@ -37,16 +40,20 @@ class LeaderboardActions(
         return true
     }
 
-    /** Removes the board's source data (the stat, or the timer's best times) from every loaded session. */
+    /** Removes the board's source data (the stat, or the timer's best times) from this server's copies. */
     fun clearSource(id: String) {
         val def = boards.get(id) ?: return
         if (def.isTimer) {
             timers.clearBests(def.sourceId!!)
             return
         }
-        val source = def.sourceId
+        val source = def.sourceId!!
+        if (IdRules.of(source).global) {
+            stats.forgetSharedStat(source)
+            return
+        }
         for (uuid in sessions.onlineIds()) {
-            sessions.get(uuid)?.stats?.remove(source!!)
+            sessions.get(uuid)?.stats?.remove(source)
         }
     }
 }

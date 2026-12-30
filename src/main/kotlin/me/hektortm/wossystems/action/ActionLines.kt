@@ -1,5 +1,6 @@
 package me.hektortm.wossystems.action
 
+import me.hektortm.wossystems.util.IdRules
 import java.util.Locale
 import java.util.function.Function
 import java.util.regex.Pattern
@@ -65,16 +66,20 @@ object ActionLines {
 
     /**
      * `cooldown give|remove @p <id> [%local%]` as an action, or null if
-     * it isn't one. The player word is ignored: it is always the acting player.
+     * it isn't one. The player word is ignored: it is always the acting player. A
+     * `global_` cooldown is the server's, so it may be left out: `cooldown give global_boss`.
      */
     fun cooldownAction(cmd: String): CooldownAction? {
         val parts = words(cmd.trim { it <= ' ' })
-        if (parts.size < 4 || parts[0] != "cooldown") return null
+        if (parts.size < 3 || parts[0] != "cooldown") return null
         val give = parts[1].equals("give", ignoreCase = true)
         if (!give && !parts[1].equals("remove", ignoreCase = true)) return null
-        val local = parts.size > 4 && parts[4].equals("%local%", ignoreCase = true)
-        return CooldownAction(give, parts[3], local)
+        val alone = IdRules.of(parts[2]).global && (parts.size == 3 || isLocal(parts[3]))
+        val id = parts.getOrNull(if (alone) 2 else 3) ?: return null
+        return CooldownAction(give, id, parts.getOrNull(if (alone) 3 else 4)?.let(::isLocal) == true)
     }
+
+    private fun isLocal(word: String): Boolean = word.equals("%local%", ignoreCase = true)
 
     /**
      * The loot table id of `loottable trigger @p <id>` for the acting player ([playerName] or `@p`),

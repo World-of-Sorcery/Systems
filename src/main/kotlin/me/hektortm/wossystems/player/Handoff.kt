@@ -63,6 +63,9 @@ class Handoff(
     /** Players whose quit-time writes already ran because another server took them over. */
     private val leavingSaved: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
+    /** Players whose last login here came from another server that still had them online. */
+    private val switched: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+
     /** Old server: the sha1 of the resource pack a player has loaded here, put into the release answer. */
     @Volatile
     private var packOf: (UUID) -> String? = { null }
@@ -111,6 +114,12 @@ class Handoff(
     /** True when the quit-time writes of this player already ran for a hand-off (the real quit skips them). */
     fun wasLeavingSaved(uuid: UUID): Boolean = leavingSaved.contains(uuid)
 
+    /**
+     * True when the player switched here from another server, false when they came onto the network
+     * (known once [acquire] returned true). Without Redis every login counts as coming onto the network.
+     */
+    fun switchedHere(uuid: UUID): Boolean = switched.contains(uuid)
+
     // ── taking the lease (new server) ────────────────────────────────────────
 
     /**
@@ -123,6 +132,7 @@ class Handoff(
         // Bumped before the first POST: a quit-release of an older generation that runs while we
         // take the lease sees the change and does not leave the lease dropped (see releaseAfterQuit).
         gen(uuid).incrementAndGet()
+        switched.remove(uuid)
         var asked: String? = null
         while (true) {
             var holder: String?
@@ -171,6 +181,7 @@ class Handoff(
             val answer: JsonObject? = bus.request(holder, RELEASE, body, Duration.ofMillis(timeoutMs)).get(timeoutMs + 500, TimeUnit.MILLISECONDS)
             val pack = answer?.get(PACK)
             if (pack != null && pack.isJsonPrimitive && pack.asString.isNotBlank()) packArrived(uuid, pack.asString)
+            if (answer?.get(ONLINE)?.asBoolean == true) switched.add(uuid)
             if (answer != null && answer.has("ok") && !answer.get("ok").asBoolean) {
                 log.info("[Handoff] $holder could not release $name yet; retrying")
             }
@@ -230,6 +241,7 @@ class Handoff(
                 }
                 if (online) scheduleReclaim(uuid)
                 answer.addProperty("ok", true)
+                answer.addProperty(ONLINE, online)
                 if (pack != null) answer.addProperty(PACK, pack)
                 answer
             }
@@ -271,6 +283,7 @@ class Handoff(
         val generation = generation(uuid)
         frozen.unfreeze(uuid)
         leavingSaved.remove(uuid)
+        switched.remove(uuid)
         return releaseAfterQuit(uuid, generation)
     }
 
@@ -329,6 +342,9 @@ class Handoff(
 
         /** Release answer field: the sha1 of the resource pack the player has loaded on the old server. */
         const val PACK = "pack"
+
+        /** Release answer field: whether the player was online on the old server (a switch, not a new visit). */
+        const val ONLINE = "online"
 
         val BUDGET: Duration = Duration.ofSeconds(5)
 

@@ -17,7 +17,8 @@ import me.hektortm.wossystems.condition.ConditionHandler
 import me.hektortm.wossystems.content.ContentRegistry
 import me.hektortm.wossystems.database.AsyncWriteQueue
 import me.hektortm.wossystems.database.DAOHub
-import me.hektortm.wossystems.job.DailyReset
+import me.hektortm.wossystems.job.JobRules
+import me.hektortm.wossystems.job.PeriodResets
 import me.hektortm.wossystems.network.NetworkJoinLeave
 import me.hektortm.wossystems.network.NetworkJoinLeaveListener
 import me.hektortm.wossystems.network.WosConsoleCommand
@@ -25,6 +26,7 @@ import me.hektortm.wossystems.permission.PermissionRegistry
 import me.hektortm.wossystems.placeholder.PlaceholderResolver
 import me.hektortm.wossystems.player.Handoff
 import me.hektortm.wossystems.player.JoinListener
+import me.hektortm.wossystems.player.NetworkShared
 import me.hektortm.wossystems.player.QuitListener
 import me.hektortm.wossystems.systems.backpack.BackpackListener
 import me.hektortm.wossystems.systems.bugs.BugCommand
@@ -119,6 +121,7 @@ import me.hektortm.wossystems.systems.fishing.cmd.FishingCommand
 import me.hektortm.wossystems.systems.profiles.ProfileCommand
 import me.hektortm.wossystems.systems.profiles.ProfileDialogs
 import me.hektortm.wossystems.systems.quests.QuestEngine
+import me.hektortm.wossystems.systems.quests.QuestHooks
 import me.hektortm.wossystems.systems.quests.QuestListener
 import me.hektortm.wossystems.systems.quests.cmd.QuestCommand
 import me.hektortm.wossystems.systems.regions.RegionBossBar
@@ -154,6 +157,7 @@ import java.io.IOException
 import java.sql.SQLException
 import java.time.Duration
 import java.time.Instant
+import java.time.ZonedDateTime
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
@@ -173,7 +177,8 @@ class WoSSystems : JavaPlugin() {
     private lateinit var warningDialogs: WarningDialogs
     private var handoff: Handoff? = null
     private var webhookServer: WebhookServer? = null
-    private lateinit var cooldownManager: CooldownManager
+    lateinit var cooldownManager: CooldownManager
+        private set
     private lateinit var chatManager: ChatManager
     private lateinit var msgService: MsgService
     private lateinit var chatLines: ChatLines
@@ -185,7 +190,7 @@ class WoSSystems : JavaPlugin() {
     private lateinit var tab: TablistManager
     private var networkTablist: NetworkTablist? = null
     private var crecipeManager: CrecipeManager? = null
-    private lateinit var dailyReset: DailyReset
+    private lateinit var periodResets: PeriodResets
 
     lateinit var core: WoSCore
         private set
@@ -289,7 +294,9 @@ class WoSSystems : JavaPlugin() {
                 logger,
             )
             // Tab completion suggests the ids of whatever content is loaded.
-            TabCompletion.contentSource { type -> content.store(type)?.asMap()?.keys ?: listOf() }
+            TabCompletion.contentSource { type ->
+                if (type == "globalstats") hub.statsDAO.getAllGlobalStats().keys else content.store(type)?.asMap()?.keys ?: listOf()
+            }
             // Session hand-off between servers sharing player data: a login takes the player's
             // lease first; other servers ask this one to release over the Redis bus.
             val sessions = hub.sessions
@@ -316,6 +323,17 @@ class WoSSystems : JavaPlugin() {
                 Bukkit.getPluginManager().disablePlugin(this)
                 return
             }
+            // Before players can join: what a reset due since the last start clears, then the global_ values.
+            periodResets = PeriodResets(
+                JobRules.runsScheduled(), hub.writer, { body -> core.api.send("POST", PeriodResets.PATH, body) },
+                { periods ->
+                    hub.sessions.clear(periods)
+                    hub.shared.clear(periods)
+                },
+                { task -> server.scheduler.runTask(this, task) }, ZonedDateTime::now, logger,
+            )
+            periodResets.catchUp()
+            hub.shared.load()
         } catch (e: SQLException) {
             println("Failed to connect to Database" + e.message)
             Bukkit.getPluginManager().disablePlugin(this)
@@ -350,7 +368,7 @@ class WoSSystems : JavaPlugin() {
         // Leaderboards: changes go to the API, then to the other servers of the realm (Redis; nothing without it).
         val onMain = Executor { task -> server.scheduler.runTask(this, task) }
         leaderboardActions = LeaderboardActions(
-            hub.leaderboardDAO, hub.timerDAO, hub.sessions, hub.writer, core.network(), WoSCore.identity().realm(), onMain,
+            hub.leaderboardDAO, hub.timerDAO, hub.statsDAO, hub.sessions, hub.writer, core.network(), WoSCore.identity().realm(), onMain,
         )
         NetworkLeaderboards(
             WoSCore.identity().id(), WoSCore.identity().realm(), onMain,
@@ -388,14 +406,13 @@ class WoSSystems : JavaPlugin() {
         magic = MagicSystem(this, hub)
         // The writes a quit makes (QuitListener, QuestListener); they also run when another
         // server takes a player over before this server sees the quit (session hand-off).
+        // Temporary things stay: switching servers is not leaving the network.
         hub.sessions.onLeaving { uuid ->
-            hub.unlockableDAO.removeAllTemps(uuid)
+            hub.cooldownDAO.savePresent(uuid)
             quests.saveForLeaving(uuid)
         }
         // "Reset my test progress" while online: the quest runs held here are the deleted ones.
         hub.sessions.onReset { session -> Bukkit.getPlayer(session.uuid())?.let { quests.resetRuns(it) } }
-
-        dailyReset = DailyReset(hub)
 
         for (file in LANG_FILES) lang.loadLangFileExternal(this, file, core)
 
@@ -438,7 +455,8 @@ class WoSSystems : JavaPlugin() {
         hub.timerDAO.onNewBest { id -> hub.leaderboardDAO.refreshSource("timer", id) }
         server.scheduler.runTaskTimerAsynchronously(this, Runnable { hub.leaderboardDAO.refreshAll() }, 20L, 600L)
         crecipeManager?.start()
-        dailyReset.startResetTimer()
+        server.scheduler.runTaskTimer(this, Runnable { periodResets.tick() }, 20L, 20L)
+        shareGlobals()
 
         // Optional: without it, portal edits just don't hot-reload — never disable the plugin over it.
         try {
@@ -475,6 +493,7 @@ class WoSSystems : JavaPlugin() {
         webhookServer?.stop()
         crecipeManager?.stop()
         PermissionRegistry.unregisterAll()
+        if (::hub.isInitialized) for (uuid in hub.sessions.onlineIds()) hub.cooldownDAO.savePresent(uuid)
         AsyncWriteQueue.shutdown() // flush all pending writes before the JVM exits
         handoff?.let { h ->
             // Players are still online here (plugins stop before players are kicked): their
@@ -508,6 +527,20 @@ class WoSSystems : JavaPlugin() {
             Bukkit.getLogger().warning("Flag conflict with incompatible type!")
             null
         }
+    }
+
+    /** Keeps the global_ stats, unlockables and cooldowns the same on every server, and tells quests about them. */
+    private fun shareGlobals() {
+        val shared = hub.shared
+        val everyone = { source: String, entry: String, facts: Map<String, String?> ->
+            for (p in Bukkit.getOnlinePlayers()) QuestHooks.report(p.uniqueId, source, entry, facts)
+        }
+        shared.onStat = { id, value -> everyone("stat", "reached", mapOf("stat" to id, "value" to value.toString())) }
+        shared.onUnlock = { id -> everyone("unlockable", "unlocked", mapOf("unlockable" to id)) }
+        val network = NetworkShared(WoSCore.identity().id(), WoSCore.identity().realm(), shared::refresh)
+        network.register(core.network())
+        shared.onSaved = { network.publish(core.network()) }
+        server.scheduler.runTaskTimerAsynchronously(this, Runnable { shared.refresh() }, 200L, 200L)
     }
 
     /** Registers a command for each custom (portal-made) command, bound to its interaction. */
