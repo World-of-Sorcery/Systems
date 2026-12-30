@@ -64,14 +64,16 @@ class SharedState(private val read: (String) -> JsonObject, private val writer: 
      *           leaderboard on the stat ranks. Null: the server itself
      */
     fun addStat(id: String, delta: Long, value: Long, by: UUID?) {
-        val change = changes.incrementAndGet()
+        changes.incrementAndGet()
         stats[id] = value
+        // Before the write: its answer comes on the write thread, and must not be told first.
+        onStat(id, value)
+        val change = changes.incrementAndGet() // again: onStat may have made changes of its own
         writer.post("$PATH/stats/" + seg(id) + "/delta", if (by == null) body("delta", delta) else body("delta", delta, "by", by.toString())) { answer ->
             if (answer == null || !answer.isJsonObject || changes.get() != change) return@post // a later answer or read has it
             val now = Json.lng(answer.asJsonObject, "value", value)
             if (stats.put(id, now) != now) onStat(id, now)
         }
-        onStat(id, value)
     }
 
     /** The API has cleared the stat (a leaderboard on it ended or was reset). */
